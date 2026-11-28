@@ -83,9 +83,11 @@ neighbour notification.
   concentrated around current paths.
 - **Hello messages** (footnote 1): broadcast every `t_hello` seconds (e.g.
   1 s); a hello from an unknown node adds it as a destination; a neighbour is
-  removed after **2** missed expected hellos. Hellos guide ants near the
-  destination — the paper frames this as **pheromone diffusion** (to be
-  extended in future work) — and detect broken links.
+  removed after **2** missed expected hellos. In [1] hellos only create
+  neighbour entries and detect broken links; **pheromone diffusion** is named
+  as future work. The diffusion this repo ships is IJCIA §3.2 eq. (7)
+  (<https://doi.org/10.1142/s1469026805001556>) and thesis §4.2.3 eq. (4.4),
+  p. 97 (#1284).
 
 ### §3.4 Link failures
 - Detection: failed unicast (data or ant), or missed hellos.
@@ -174,7 +176,10 @@ were `scenario-matrix.yml` (campaign plans on `benchmark-cell.yml` since v2.5.0)
   factor (1–2). No numeric tables are given; results are read from plots.
 
 Repo relevance (#91 ledger): the repo currently reproduces the delivery-ratio
-and overhead claims but not yet the delay-tail/jitter claim (#21) — note the
+claim but not yet the delay-tail/jitter claim (#21). [1] reports **no overhead
+metric** (§4.2, Fig. 1 caption, p. 8), so the overhead comparison rests on
+thesis §5.2.1, p. 122 (fewer control packets than AODV, slightly more control
+bytes; #1284). Note the
 paper's own caveat that AntHocNet's *mean* delay is allowed to be higher in
 easy regimes; the claim to reproduce is the **bounded tail** in hard regimes.
 
