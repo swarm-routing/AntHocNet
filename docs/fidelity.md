@@ -9,13 +9,17 @@ Networks*, PPSN VIII, LNCS 3242, 2004, <https://doi.org/10.1007/978-3-540-30217-
 The living compliance ledger is [issue #91](https://github.com/swarm-routing/AntHocNet/issues/91).
 
 > **What v1.0 claims.** A faithful, simulator-agnostic implementation of the
-> AntHocNet algorithm with NS-2 and NS-3 adapters, whose **mechanisms follow
-> [1]** and whose **delivery-ratio advantage over AODV reproduces** the paper.
+> AntHocNet algorithm with NS-2 and NS-3 adapters, whose **mechanisms are based
+> on [1]**, with the deviations listed under *Known deviations* (evaporation on
+> by default, a timer instead of [1]'s per-n-packets proactive clocking, among
+> others), and whose **delivery-ratio advantage over AODV reproduced** the paper
+> in the configuration measured before the #169 and #88 corrections (pending a
+> current run; see *Correction pending re-measurement*).
 > Several **parameters do not come from [1]**: the acceptance factors 0.9 / 2,
 > β = 20 and virtual-pheromone diffusion come from the later journal versions
 > (ETT, IJCIA) or the 2007 thesis (review: [#1284](https://github.com/swarm-routing/AntHocNet/issues/1284)).
 > The overhead comparison is checked against the thesis, because [1] reports no
-> overhead metric (§4.2, Fig. 1 caption, p. 8). It does **not** claim
+> overhead metric (§4.2, Fig. 1 caption). It does **not** claim
 > bit-for-bit reproduction of the paper's Qualnet numbers, nor that every
 > headline metric is reproduced on every ns-3 channel model — see *Known
 > deviations* below.
@@ -70,7 +74,7 @@ table. **[1]** above is `DDG04`; the thesis is `ducatelle2007`.
 | Pheromone deposit `τ=((T̂+h·T_hop)/2)⁻¹`, running avg γ | 3.1 | `pheromone_engine` | ✅ |
 | Stochastic data routing, pheromone² | 3.2 | `betaData=20` (#179) | ⚠️ **deliberate deviation** — follows the thesis's β₃ = 20 instead of [1]'s squared rule; measured, see below |
 | Proactive ants, unsquared pheromone, broadcast≤2 | 3.3 | `betaAnts=20`, `proactiveMaxBroadcasts=2` (#45/#179) | ⚠️ **deliberate deviation** on the exponent (thesis β₁=β₂=20); broadcast≤2 ✅ |
-| Pheromone diffusion via hello ants | IJCIA §3.2 eq. (7); thesis §4.2.3 eq. (4.4), p. 97 | `enableDiffusion` (ADR-0007) | ✅ — **not a [1] mechanism**: in [1] hellos only create neighbour entries and diffusion is future work (#1284) |
+| Pheromone diffusion via hello ants | IJCIA §3.2 eq. (7); thesis §4.2.3 eq. (4.4) | `enableDiffusion` (ADR-0007) | ✅ — **not a [1] mechanism**: in [1] hellos only create neighbour entries and diffusion is future work (#1284) |
 | Reactive ant floods when it has no pheromone | 3.1 | default behaviour; `enableDirectedReactive` steers instead (ADR-0016) | ✅ faithful by default — the deviation is **off** |
 | Hello beacons (1 s, 2 missed → remove) | 3.3 fn.1 | `helloInterval`, `allowedHelloLoss` | ✅ |
 | Link-failure detection + notification | 3.4 | detectors A/D (#19/#44/#54) | ✅ |
@@ -89,7 +93,7 @@ The thesis's field uses a 250 m range instead (§5.1.3; `--scenario=thesis`).
 | Source claim | Reproduced? | Evidence (this repo, ns-3, 5 seeds) |
 |---|---|---|
 | **PDR ≥ AODV**, gap grows with difficulty ([1] §4.2) | ✅ | 92.1 vs 81.4 (disk); 92.9 vs 83.4 (two-ray). #22 (mobility), taxonomy |
-| **Overhead below AODV** — *not a [1] claim* ([1] has no overhead metric). Thesis §5.2.1, p. 122: fewer control **packets** than AODV, slightly more control **bytes** | ✅ on packets (NRL counts packets) | 45 vs 61 (disk); 44 vs 75 (two-ray) |
+| **Overhead below AODV** — *not a [1] claim* ([1] has no overhead metric). Thesis §5.2.1: lower control overhead than AODV counted in **packets**, slightly higher counted in **bytes** | ✅ on packets (NRL counts control packets per delivered data packet) | 45 vs 61 (disk); 44 vs 75 (two-ray) |
 | **Delay tail** ([1] §4.2): in the base scenario AntHocNet's *mean* delay is higher and AODV's 95th percentile "usually lower"; the tail advantage appears only in the longer, more mobile or larger scenarios. Jitter is discussed qualitatively only | 🟡 partial | **two-ray (paper PHY): mean-delay parity** with AODV (52.8 vs 52.6 ms), jitter within 11 %, after the #21 reconv hold cap (#104). **Disk model**: tail narrowed (delay99 −37 %, jitter −26 % via `ReconvHoldCap`, measured at the then-default 1 s; 200 ms since [#371](https://github.com/swarm-routing/AntHocNet/issues/371)) but still above AODV |
 
 ## Correction pending re-measurement (#169, 2026-07-25)
@@ -99,8 +103,8 @@ The thesis's field uses a 250 m range instead (§5.1.3; `--scenario=thesis`).
 broadcasts at every node lacking pheromone for the destination — was a *hop
 limit on route discovery*: destinations more than ~5 hops away were never
 found at all. Neither primary source bounds the reactive flood by a broadcast
-count: [1] §3.1 (p. 4) admits later copies only within a 1.5× acceptance band,
-and thesis §4.2.2 (p. 93) forwards the first copy only. Neither states a
+count: [1] §3.1 admits later copies only within a 1.5× acceptance band,
+and thesis §4.2.2 forwards the first copy only. Neither states a
 maximum path length (ETT §3.1 mentions a diameter-related hop limit with no
 value), so `maxPathLength` is this repo's backstop, not a sourced bound. The
 2-broadcast rule belongs to *proactive* ants ([1] §3.3). The default is now
@@ -129,7 +133,7 @@ are not representative either. ([#177](https://github.com/swarm-routing/AntHocNe
 later retired the count — default now `-1`, unbounded — because, measured on
 this harness, the thesis's `a1 = 0.9` acceptance band bounded the flood on its
 own; see [`configuration.md`](configuration.md) §4. That is this repo's
-measurement, not a thesis claim: thesis §4.3.4 (p. 111) states only the intent
+measurement, not a thesis claim: thesis §4.3.4 states only the intent
 of the band, and reports high overhead with that design.)
 
 ## Where we ship [1]'s algorithm and the 2007 thesis superseded it
@@ -193,7 +197,7 @@ longer sample more evenly than data, because they use the identical exponent.
 The thesis does not lose exploration, it relocates it — proactive ants there
 route on `max(regular, virtual)` pheromone (eq 4.5), so exploration comes from
 the virtual pheromone rather than from a flatter distribution. They are "never
-broadcast" (§4.2.3, p. 99; §4.3.4, p. 111): the 0.1 broadcast probability
+broadcast" (§4.2.3; §4.3.4): the 0.1 broadcast probability
 belongs to the older version (item 2 above).
 
 Unlike the three items above, this one is **measured, not just sourced**. A
@@ -225,10 +229,10 @@ be split before anyone deviates per ant type.
    pending a re-run (#88).
 2. **`T_hop` — resolved from the primary source (#88, 2026-07-25).** [1] defines
    the constant but states no number. [IJCIA](https://doi.org/10.1142/s1469026805001556)
-   eq. (5), p. 6, states 0.003 s in [1]'s deposit formula itself, "for the
+   eq. (5) states 0.003 s in [1]'s deposit formula itself, "for the
    2 Mbps experiments". The **2007 Ducatelle thesis** keeps 0.003 s in its
-   delay+hops link metric (eq. 4.10, p. 105); its repair timer uses a different
-   t_hop = 50 ms (eq. 4.7, p. 103), which is the likely origin of the repo's
+   delay+hops link metric (eq. 4.10); its repair timer uses a different
+   t_hop = 50 ms (eq. 4.7), which is the likely origin of the repo's
    earlier value. The repo's provisional **50 ms was 16.7× too large** for the
    deposit and is now corrected to **3 ms**. Because `T_hop` weights hop count
    against measured delay in every pheromone deposit, this changes all routing
@@ -339,7 +343,7 @@ be split before anyone deviates per ant type.
 - **Numbers on the paper's own 900 s / large-scale field**: ⏳ `--scenario=thesis`
   preset exists; the multi-hour run is future work.
 
-v1.0 is the milestone where the mechanisms are faithful to [1], the
-delivery claim reproduces and the overhead comparison holds on control packets; the thesis parameter
+v1.0 is the milestone where the mechanisms are based on [1] (with the
+deviations listed above), the delivery claim reproduced and the overhead comparison holds on control packets; the thesis parameter
 cross-check and the full disk-model delay-tail closure are the roadmap beyond it
 (#91).

@@ -20,11 +20,11 @@ fragments ("unloaded", "we kept") rather than typeset symbols.
 
 | Ticket | Question | Status |
 |---|---|---|
-| #88 | Numeric `T_hop` | ✅ **Answered and shipped.** `t_hop = 0.003 s` in the delay+hops link metric (eq. 4.10, p. 105; its repair timer uses a separate t_hop = 50 ms, eq. 4.7, p. 103). IJCIA eq. (5), p. 6, states the same 0.003 s in [1]'s deposit formula (<https://doi.org/10.1142/s1469026805001556>; #1284). The repo's provisional 50 ms was **16.7× too large**; `Config::hopTimeSec` now carries the thesis value. Issue closed 2026-07-25 |
+| #88 | Numeric `T_hop` | ✅ **Answered and shipped.** `t_hop = 0.003 s` in the delay+hops link metric (eq. 4.10; its repair timer uses a separate t_hop = 50 ms, eq. 4.7). IJCIA eq. (5) states the same 0.003 s in [1]'s deposit formula (<https://doi.org/10.1142/s1469026805001556>; #1284). The repo's provisional 50 ms was **16.7× too large**; `Config::hopTimeSec` now carries the thesis value. Issue closed 2026-07-25 |
 | #58 | The full scenario/parameter table | ✅ **Mined and encoded.** `--scenario=thesis` in ns3-tools' `ns3/routing-bench/model/routing-bench-harness.cc` now carries §5.1.3's values verbatim (below). Issue stays open for its *remaining* half — documenting the calibration-vs-fidelity distinction and actually running the preset |
 | #89 | The "average delay jitter" estimator | ✅ **Definition recovered** (§5.1.5, equation 5.1 — below). ⚠️ It does **not** match what the harness measures; the issue stays open on that mismatch, which is now a decision rather than a lookup |
 | #70 | A2 `(Q_mac+1)·T̂_mac` details vs the thesis version | ⏳ still to check against the source |
-| — | Pheromone diffusion / bootstrapping constants; any evaporation the thesis adds | 🟡 Diffusion located: §4.2.3, eq. (4.4), p. 97 (also IJCIA §3.2 eq. (7); #1284). Constants and evaporation still to check (ADR-0007, ADR-0012 gates) |
+| — | Pheromone diffusion / bootstrapping constants; any evaporation the thesis adds | 🟡 Diffusion located: §4.2.3, eq. (4.4) (also IJCIA §3.2 eq. (7); #1284). Constants and evaporation still to check (ADR-0007, ADR-0012 gates) |
 
 ## §5.1.3 — the base scenario (#58)
 
