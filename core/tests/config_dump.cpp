@@ -87,7 +87,8 @@ namespace {
     X(repairTimeout)               \
     X(networkDiameter)             \
     X(maxPathLength)               \
-    X(maxHistory)
+    X(maxHistory)                  \
+    X(deterministicMath)
 
 // Number of members of the aggregate T: the largest N for which T{a1..aN}
 // compiles, with each ai convertible to any member type.

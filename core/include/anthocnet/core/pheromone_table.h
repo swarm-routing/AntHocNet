@@ -139,6 +139,11 @@ public:
     /// owned by the caller and must outlive its use.
     void setLinkWeights(const std::map<NodeAddress, double>* weights) { linkWeights_ = weights; }
 
+    /// AHN-001 (#1294): raise the selection weights with swarm-core's
+    /// deterministic det::pow instead of std::pow (Config::deterministicMath).
+    /// Off (the default) is the libm, as before.
+    void setDeterministicMath(bool on) { deterministicMath_ = on; }
+
 private:
     /// One neighbour's pheromone toward a row's destination. An absent value
     /// is has* == false (and reads as 0), as a missing map key used to.
@@ -161,6 +166,7 @@ private:
         return it == linkWeights_->end() ? ph : ph * it->second;
     }
     const std::map<NodeAddress, double>* linkWeights_ = nullptr;  ///< #574, optional
+    bool deterministicMath_ = false;                              ///< AHN-001, #1294
     /// Scratch buffer for nextNeighborNode, kept to avoid an allocation per
     /// decision. Not part of the table's state.
     mutable std::vector<Term> terms_;
