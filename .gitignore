@@ -69,8 +69,9 @@ __pycache__/
 .campaign-artifacts/
 
 # the browser adapter + learn site, fetched from swarm-routing.github.io (#850):
-# tools/checks/fetch-site-web.sh
+# tools/checks/fetch-site-web.sh; sim/ is the site's shared simulator (its site/sim/, #1289)
 /web/
+/sim/
 
 # the routing-bench harness and the ns3_tool readers, fetched from the
 # swarm-routing/ns3-tools release ns3-tools.lock pins (ns3-tools#29):
