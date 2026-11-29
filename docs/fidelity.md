@@ -93,7 +93,7 @@ The thesis's field uses a 250 m range instead (§5.1.3; `--scenario=thesis`).
 | Source claim | Reproduced? | Evidence (this repo, ns-3, 5 seeds) |
 |---|---|---|
 | **PDR ≥ AODV**, gap grows with difficulty ([1] §4.2) | ✅ | 92.1 vs 81.4 (disk); 92.9 vs 83.4 (two-ray). #22 (mobility), taxonomy |
-| **Overhead below AODV** — *not a [1] claim* ([1] has no overhead metric). Thesis §5.2.1: lower control overhead than AODV counted in **packets**, slightly higher counted in **bytes** | ✅ on packets (NRL counts control packets per delivered data packet) | 45 vs 61 (disk); 44 vs 75 (two-ray) |
+| **Overhead below AODV** — *not a [1] claim* ([1] has no overhead metric). Thesis §5.2.1 (RWP max-speed sweep on the §5.1.3 base scenario; ratios defined in §5.1.5): lower control overhead than AODV in control packets per delivered data packet, slightly higher in control bytes per delivered data byte | ✅ on packets (NRL counts control packets per delivered data packet) | 45 vs 61 (disk); 44 vs 75 (two-ray) |
 | **Delay tail** ([1] §4.2): in the base scenario AntHocNet's *mean* delay is higher and AODV's 95th percentile "usually lower"; the tail advantage appears only in the longer, more mobile or larger scenarios. Jitter is discussed qualitatively only | 🟡 partial | **two-ray (paper PHY): mean-delay parity** with AODV (52.8 vs 52.6 ms), jitter within 11 %, after the #21 reconv hold cap (#104). **Disk model**: tail narrowed (delay99 −37 %, jitter −26 % via `ReconvHoldCap`, measured at the then-default 1 s; 200 ms since [#371](https://github.com/swarm-routing/AntHocNet/issues/371)) but still above AODV |
 
 ## Correction pending re-measurement (#169, 2026-07-25)

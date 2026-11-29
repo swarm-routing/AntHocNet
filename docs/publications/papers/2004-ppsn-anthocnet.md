@@ -178,8 +178,9 @@ were `scenario-matrix.yml` (campaign plans on `benchmark-cell.yml` since v2.5.0)
 Repo relevance (#91 ledger): the repo currently reproduces the delivery-ratio
 claim but not yet the delay-tail/jitter claim (#21). [1] reports **no overhead
 metric** (§4.2, Fig. 1 caption), so the overhead comparison rests on
-thesis §5.2.1 (lower control overhead than AODV counted in packets, slightly
-higher counted in bytes; #1284). Note the
+thesis §5.2.1, the RWP max-speed sweep (lower control overhead than AODV in
+control packets per delivered data packet, slightly higher in control bytes per
+delivered data byte, both defined in §5.1.5; #1284). Note the
 paper's own caveat that AntHocNet's *mean* delay is allowed to be higher in
 easy regimes; the claim to reproduce is the **bounded tail** in hard regimes.
 
