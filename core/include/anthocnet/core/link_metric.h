@@ -18,6 +18,7 @@
 #include <cmath>
 #include <limits>
 
+#include "swarm-det-math.h"
 #include "swarm-energy-metric.h"
 #include "swarm-link-metric.h"
 
@@ -41,10 +42,18 @@ using swarm::core::LinkObservation;
 
 /// The canonical AntHocNet metric (Eq.2): blend the path-time estimate with the
 /// hop-count estimate and invert. Identical to the post-item-02 inline formula.
+/// `deterministic` (Config::deterministicMath, AHN-001 #1294) takes the
+/// inverse with swarm-core's det::pow; off (the default) it is std::pow.
 struct ClassicMetric : ILinkMetric {
+    explicit ClassicMetric(bool deterministic = false) : deterministic_(deterministic) {}
     double pheromone(const LinkObservation& o) const override {
-        return std::pow((o.pathTime + o.hops * o.hopTime) / 2.0, -1.0);
+        const double x = (o.pathTime + o.hops * o.hopTime) / 2.0;
+        return deterministic_ ? swarm::core::det::pow(x, -1.0) : std::pow(x, -1.0);
     }
+    bool deterministic() const { return deterministic_; }
+
+private:
+    bool deterministic_;
 };
 
 /// Eq. 4.11: 1 for a link whose SINR is above `criticalDb`, `penalty` for one

@@ -15,7 +15,7 @@ One struct, two surfaces:
 
 | Layer | File | What it is |
 |---|---|---|
-| Core | [`core/include/anthocnet/core/config.h`](../core/include/anthocnet/core/config.h) | `anthocnet::core::Config` — **55 fields**, plain C++23 aggregate with default member initializers. The single source of truth; `AntRouterLogic` reads nothing else. |
+| Core | [`core/include/anthocnet/core/config.h`](../core/include/anthocnet/core/config.h) | `anthocnet::core::Config` — **56 fields**, plain C++23 aggregate with default member initializers. The single source of truth; `AntRouterLogic` reads nothing else. |
 | NS-3 | [`ns3/anthocnet/model/anthocnet-routing-protocol.cc`](../ns3/anthocnet/model/anthocnet-routing-protocol.cc) | 30 `AddAttribute` blocks on `ns3::anthocnet::RoutingProtocol`. **24** of them write into `Config`; the other 6 are adapter-side state (queue timeouts, hold caps, the MAC failure detector, the MAC service-time EWMA, the adapter's own reactive-retry timer). |
 
 So a field is either a core default only or reachable as an ns-3 attribute —
@@ -103,7 +103,7 @@ The `ns-3 attribute` column is the name you pass to
 `--ns3::anthocnet::RoutingProtocol::<name>`; `—` means the field is core-only
 (edit `config.h` and rebuild).
 
-### 3.1 All 55 fields
+### 3.1 All 56 fields
 
 | parameter | default | unit | ns-3 attribute | source | what it affects |
 |---|---|---|---|---|---|
@@ -142,6 +142,7 @@ The `ns-3 attribute` column is the name you pass to
 | `adaptiveEvapRefChurn` | `0.1` | 1/s | `AdaptiveEvapRefChurn` | **`repo choice`** — one best-hop change per 10 s. | The churn at which the fixed rate applies. |
 | `adaptiveEvapMin` / `adaptiveEvapMax` | `0.25` / `4` | × | `AdaptiveEvapMin` / `AdaptiveEvapMax` | **`repo choice`** | The bounds on the decay multiplier. |
 | `adaptiveEvapTau` | `10` | s | `AdaptiveEvapTau` | **`repo choice`** | The time constant of the churn estimate. It is tick-period-independent. |
+| `deterministicMath` | `false` | bool | `DeterministicMath` | **`repo choice`** — a reproducibility fix with no paper counterpart: the corrective action for RCAPA AHN-001 ([#1294](https://github.com/swarm-routing/AntHocNet/issues/1294)), on swarm-core v2.2.0's `swarm::core::det::pow` / `det::exp` (`swarm-det-math.h`, SWC-001). | Computes every `pow`/`exp` behind a routing decision with swarm-core's deterministic functions instead of the libm: the evaporation factor `alpha^(dt/evaporationInterval)` (and its #572 per-destination form), the Eq.1 selection weight `ph^beta`, the quiet-mode back-off `quietBackoffFactor^stable`, the adaptive-evaporation EWMA weight `1 − exp(−dt/adaptiveEvapTau)`, and `ClassicMetric`'s Eq.2 inverse. glibc and Emscripten's musl round some of these differently, so with it on a native and a WebAssembly build of the same seed take the same decisions bit for bit. **Default off**, byte-identical when off; an A/B in every family comes before any default moves (golden rule 8). |
 | `proactiveBroadcastProb` | `0.1` | probability per hop | `ProactiveBroadcastProb` | `thesis §4.3.4 (superseded version)` — mechanism `[1] §3.3` ("a small probability of being broadcast"), which states no value; the thesis *does* state our exact 10%, but in **§4.3.4, "Older versions of AntHocNet"**. In the shipped thesis algorithm the mechanism does not exist: proactive forward ants are "**never broadcast**: when they arrive at a node that does not have any routing information for their destination, they are discarded" ([#182](https://github.com/swarm-routing/AntHocNet/issues/182)). Read as [1]'s algorithm, not the thesis's — see [`fidelity.md`](fidelity.md). | How often an in-transit proactive ant explores by broadcast instead of following pheromone. Higher = more exploration, more control overhead. |
 | `proactiveVirtualMargin` | `0.0` | fraction | `ProactiveVirtualMargin` | Mechanism **`thesis`** (lines 4084-4088); **shape is `measured` — per-link, not the thesis's best-vs-best** ([ADR-0018](adr/0018-emission-gate-compares-per-link.md)); **the 0 default is `repo choice`** — see [`fidelity.md`](fidelity.md) deviation 4b. | Fraction by which some neighbour's *virtual* pheromone must exceed the *regular* pheromone **on that same link** before a considered proactive ant is emitted (a hint on an unsampled link passes trivially). `0` = gate off, emit every tick. The thesis's literal best-vs-best form has a structural ceiling ≈ h/(h−1), so any fixed margin silently disabled the gate beyond 1+1/m hops — measured on `exp_uniformity_probe` after the #262/#279 table fixes; the historical 0.10 damage (pass rate 0-3.8%, NRL +36-68%, PDR −5 to −6.4 pp) is PR #188's record. Per-link, the probe puts the meaningful range at **m ≈ 0.2-0.5**; adopting a non-zero default was tested on the MANET taxonomy by [#180](https://github.com/swarm-routing/AntHocNet/issues/180) and **rejected**: at m=0.3 with the 2 s rate, 5 of 6 scenarios are PAIRED-WORSE and NRL rises on 6 of 6, so the gate stays default-off and regime-conditional — the 2026-08-02 satellite-corridor win (m=0.3, −35 % proactive traffic) keeps its own measured basis and does **not** generalise to contended wireless fields. |
 | `sessionTtl` | `5.0` | s | `SessionTtl` | `repo choice` — an implementation *necessity* with no source, which is a different thing from an unexplained number ([#182](https://github.com/swarm-routing/AntHocNet/issues/182)). The thesis's simulator knows session boundaries directly — proactive ants are scheduled "only from the moment a session is started, and until the end of it" — so it never needs an inactivity timeout; we have no such oracle. [1] §3.3 clocks proactive ants to the *data rate* (one per n packets) and has no session-TTL concept either. The 5 s value is still not sweep-backed. | How long after the last locally-originated data packet a destination keeps being probed by proactive ants. |
@@ -544,6 +545,15 @@ scenario twice and diffs the per-protocol metric rows; it is a blocking CI gate
 ([#129](https://github.com/swarm-routing/AntHocNet/issues/129)). Every relative
 comparison in the benchmark pages is made on identical per-protocol
 realisations, so a determinism break invalidates all of them at once.
+
+Same seed, same binary is one guarantee; same seed across libms is another.
+`std::pow` and `std::exp` are not specified to the last bit, so a native
+(glibc) and a WebAssembly (musl) build can round a decision's weight
+differently (RCAPA AHN-001,
+[#1294](https://github.com/swarm-routing/AntHocNet/issues/1294)).
+`deterministicMath` (default off) routes every such call through swarm-core's
+`det::pow` / `det::exp`, which give the same bits on every IEEE binary64
+target.
 
 ## 8. Adding or extending a parameter
 

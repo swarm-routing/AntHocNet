@@ -1097,6 +1097,7 @@ public:
             {"AdaptiveEvapMin", static_cast<double>(c.adaptiveEvapMin)},
             {"AdaptiveEvapMax", static_cast<double>(c.adaptiveEvapMax)},
             {"AdaptiveEvapTau", static_cast<double>(c.adaptiveEvapTau)},
+            {"DeterministicMath", static_cast<double>(c.deterministicMath)},
             {"ProactiveBroadcastProb", static_cast<double>(c.proactiveBroadcastProb)},
             {"ProactiveVirtualMargin", static_cast<double>(c.proactiveVirtualMargin)},
             {"MaxHelloAdverts", static_cast<double>(c.maxHelloAdverts)},

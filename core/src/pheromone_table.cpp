@@ -7,6 +7,8 @@
 #include <cmath>
 #include <vector>
 
+#include "swarm-det-math.h"
+
 namespace anthocnet {
 namespace core {
 
@@ -119,7 +121,8 @@ void PheromoneTable::selectionTerms(NodeAddress dest, bool isProactiveAnt, doubl
         double phV = 0.0;
         if (isProactiveAnt && v != vir.end() && v->neighbor == neighbor) phV = v->value;
         const double phR = useR ? r->value : 0.0;
-        const double p = std::pow(weighted(neighbor, phR > phV ? phR : phV), beta);
+        const double w = weighted(neighbor, phR > phV ? phR : phV);
+        const double p = deterministicMath_ ? swarm::core::det::pow(w, beta) : std::pow(w, beta);
         // sumMaxProbability counted every neighbour; sumProbability only those
         // with a regular entry.
         if (isProactiveAnt || useR) phSum += p;

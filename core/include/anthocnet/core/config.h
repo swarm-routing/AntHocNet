@@ -446,6 +446,19 @@ struct Config {
     /// limit (a latent issue in the original fixed-size malloc arrays).
     std::size_t maxPathLength = 100;
     std::size_t maxHistory = 4096;
+
+    /// AHN-001 (#1294): compute every pow/exp that shapes a routing decision
+    /// with swarm-core's deterministic swarm::core::det::pow / det::exp
+    /// (swarm-det-math.h, SWC-001) instead of the libm, so a native and a
+    /// WebAssembly build of the same seed take the same decisions bit for
+    /// bit. The sites: the evaporation factor alpha^(dt/interval) (and its
+    /// per-destination #572 variant), the Eq.1 selection weight ph^beta, the
+    /// quiet-mode back-off quietBackoffFactor^stable, the adaptive-evaporation
+    /// EWMA weight 1 - exp(-dt/tau), and ClassicMetric's Eq.2 inverse.
+    /// `repo choice`, a reproducibility fix with no paper counterpart. Default
+    /// off: byte-identical when off (golden rule 8; A/B before any default
+    /// moves).
+    bool deterministicMath = false;
 };
 
 }  // namespace core

@@ -8,7 +8,10 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <typeinfo>
 #include <utility>
+
+#include "swarm-det-math.h"
 
 namespace anthocnet {
 namespace core {
@@ -21,13 +24,16 @@ AntRouterLogic::AntRouterLogic(NodeAddress address, const Config& config, const 
       clock_(clock),
       rng_(rng),
       engine_(config_),
+      defaultMetric_(config_.deterministicMath),
       sinrMetric_(config_.sinrCriticalDb, config_.sinrPenaltyCost),
       energyMetric_(config_.energyCostFloor),
       metric_(resolveMetric(metric)),
       linkState_(linkState),
       linkQuality_(linkQuality),
       history_(dedupCapacity(config_.maxHistory)),
-      genQuality_(config_.maxHistory) {}
+      genQuality_(config_.maxHistory) {
+    table_.setDeterministicMath(config_.deterministicMath);
+}
 
 // The injected metric is a shared, stateless strategy (link_metric_registry.h).
 // The SINR and energy metrics price a link against thresholds this node's
@@ -37,6 +43,10 @@ AntRouterLogic::AntRouterLogic(NodeAddress address, const Config& config, const 
 // metric is swapped for this router's own instance holding its Config's values.
 const ILinkMetric* AntRouterLogic::resolveMetric(const ILinkMetric* metric) const {
     if (metric == nullptr) return &defaultMetric_;
+    // The registry's shared "classic" computes with the libm; this router's
+    // own instance follows Config::deterministicMath (AHN-001, #1294). Off,
+    // the two compute the same bits.
+    if (typeid(*metric) == typeid(ClassicMetric)) return &defaultMetric_;
     if (dynamic_cast<const SinrMetric*>(metric) != nullptr) return &sinrMetric_;
     if (dynamic_cast<const EnergyMetric*>(metric) != nullptr) return &energyMetric_;
     return metric;
@@ -500,7 +510,9 @@ bool AntRouterLogic::quietAllows(NodeAddress dest) {
     q.stable = same ? q.stable + 1 : 0;
     q.best = best;
     q.pheromone = bestPh;
-    double backoff = std::pow(config_.quietBackoffFactor, q.stable);
+    double backoff = config_.deterministicMath
+                         ? swarm::core::det::pow(config_.quietBackoffFactor, q.stable)
+                         : std::pow(config_.quietBackoffFactor, q.stable);
     if (backoff > config_.quietMaxBackoff) backoff = config_.quietMaxBackoff;
     if (q.skipped + 1 >= backoff) {
         q.skipped = 0;
@@ -514,7 +526,8 @@ void AntRouterLogic::updateChurn(double dt) {
     if (dt <= 0.0) return;
     // EWMA of an event rate: each tick contributes changed/dt with weight
     // 1 - exp(-dt/tau), so the estimate is independent of the tick period.
-    const double w = 1.0 - std::exp(-dt / config_.adaptiveEvapTau);
+    const double x = -dt / config_.adaptiveEvapTau;
+    const double w = 1.0 - (config_.deterministicMath ? swarm::core::det::exp(x) : std::exp(x));
     evapMultiplier_.clear();
     for (NodeAddress dest : table_.regularDestinations()) {
         NodeAddress best = kInvalidAddress;

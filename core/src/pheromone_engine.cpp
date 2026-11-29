@@ -6,6 +6,8 @@
 #include <cmath>
 #include <vector>
 
+#include "swarm-det-math.h"
+
 namespace anthocnet {
 namespace core {
 
@@ -38,13 +40,17 @@ void PheromoneEngine::evaporateAll(PheromoneTable& table, double dtSeconds,
     if (dtSeconds <= 0.0 || config_.evaporationInterval <= 0.0) return;
     // Time-proportional retention: alpha per evaporationInterval, scaled by the
     // actual elapsed time so the same tick that expires neighbours can age.
-    const double factor = std::pow(config_.alpha, dtSeconds / config_.evaporationInterval);
+    // AHN-001 (#1294): swarm-core's deterministic pow when deterministicMath.
+    auto power = [&](double x, double y) {
+        return config_.deterministicMath ? swarm::core::det::pow(x, y) : std::pow(x, y);
+    };
+    const double factor = power(config_.alpha, dtSeconds / config_.evaporationInterval);
     // #572: this destination's factor, or the common one when it has none.
     auto factorFor = [&](NodeAddress dest) {
         if (!rateMultiplier) return factor;
         auto it = rateMultiplier->find(dest);
         if (it == rateMultiplier->end()) return factor;
-        return std::pow(config_.alpha, dtSeconds / config_.evaporationInterval * it->second);
+        return power(config_.alpha, dtSeconds / config_.evaporationInterval * it->second);
     };
 
     // Regular and virtual pheromone age together, on the identical clock
