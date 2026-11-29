@@ -10,7 +10,8 @@
 #        (swarm-core v2.2.0 det::pow / det::exp at every site #1298 lists).
 #
 # Both arms run one commit, 28a7bd4 (main after #1298), in one campaign image
-# built from it on ns3-dev:latest (campaign-image.yml); only the attribute
+# built from it on ns3-dev:latest-optimized = sha256:f28ca1b3… (ns-3.49;
+# campaign-image run 46292897571, tag 28a7bd4-f28ca1b-optimized); only the attribute
 # differs. Cells, blocks and protocol lists: v2.7.x-swarm-core-port-rerun.yaml's
 # (port1019b), one cell per family, 20 paired seeds each (identical seeds in
 # both arms). The baselines run in both arms as the attribution control.
@@ -36,7 +37,7 @@ generation: detmath-ab-28a7bd4
 ref: main
 repo: swarm-routing/AntHocNet
 source_sha: 28a7bd437b6f70b7c9afc3bf04e08145c7512a6d
-image: IMAGE_PENDING
+image: ghcr.io/swarm-routing/anthocnet-dev@sha256:1b88b50bfda5a81e73dd86fd82464810f9e3cc0724d075e540d45a3625a7a1c7
 program: routing-compare
 cap: 4
 control: "off"
