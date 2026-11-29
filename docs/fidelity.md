@@ -9,11 +9,27 @@ Networks*, PPSN VIII, LNCS 3242, 2004, <https://doi.org/10.1007/978-3-540-30217-
 The living compliance ledger is [issue #91](https://github.com/swarm-routing/AntHocNet/issues/91).
 
 > **What v1.0 claims.** A faithful, simulator-agnostic implementation of the
-> AntHocNet algorithm with NS-2 and NS-3 adapters, whose **mechanisms and
-> parameters match [1]** and whose **delivery-ratio and overhead advantages over
-> AODV reproduce** the paper. It does **not** claim bit-for-bit reproduction of
-> the paper's Qualnet numbers, nor that every headline metric is reproduced on
-> every ns-3 channel model — see *Known deviations* below.
+> AntHocNet algorithm with NS-2 and NS-3 adapters, whose **mechanisms are based
+> on [1]**, with the deviations listed under *Known deviations* (evaporation on
+> by default, a timer instead of [1]'s per-n-packets proactive clocking, among
+> others), and whose **delivery-ratio advantage over AODV reproduced** the paper
+> in the configuration measured before the #169 and #88 corrections (pending a
+> current run; see *Correction pending re-measurement*).
+> Several **parameters do not come from [1]**: the acceptance factors 0.9 / 2,
+> β = 20 and virtual-pheromone diffusion come from the later journal versions
+> (ETT, IJCIA) or the 2007 thesis (review: [#1284](https://github.com/swarm-routing/AntHocNet/issues/1284)).
+> The overhead comparison is checked against the thesis, because [1] reports no
+> overhead metric (§4.2, Fig. 1 caption). It does **not** claim
+> bit-for-bit reproduction of the paper's Qualnet numbers, nor that every
+> headline metric is reproduced on every ns-3 channel model — see *Known
+> deviations* below.
+
+Beyond [1], two later sources are cited by locator below: **ETT** is the
+IDSIA-27-04-2004 preprint of `DDG05` (<https://doi.org/10.1002/ett.1062>;
+locators are the preprint's), and **IJCIA** is Ducatelle, Di Caro &
+Gambardella, *Using ant agents to combine reactive and proactive strategies for
+routing in mobile ad-hoc networks*, IJCIA 5(2), 2005, pp. 169–184,
+<https://doi.org/10.1142/s1469026805001556> (not yet in `references.bib`; #1284).
 
 ## Sources
 
@@ -54,11 +70,11 @@ table. **[1]** above is `DDG04`; the thesis is `ducatelle2007`.
 | Reactive path setup (forward/backward ants) | 3.1 | `core/ant_router_logic` | ✅ core-tested |
 | **Multipath** setup (hops+time acceptance filter; [1] states 1.5×) | 3.1 | `GenerationTracker`, `enableMultipath` (#96/#97) | ✅ default on — factors are the thesis's `a1 = 0.9` / `a2 = 2.0` since #177 |
 | MAC-queue-aware per-hop cost `(Q+1)·T̂_mac` (A2) | 3.1 | `enableMacMetric` (#67/#70) | ✅ formula matches; default off (gated) |
-| SINR link metric (thesis eq. 4.11: 1 above SINR_c = 17 dB, else c_const = 3; each node's own estimate of the link a backward ant came over, §4.2.2) | thesis 4.2.6 | `LinkMetric=sinr` (#181, [ADR-0024](adr/0024-per-neighbour-link-quality-port.md)) | ✅ formula and constants match; selectable; default stays `classic` after the v2.2.0 A/B ([results](benchmarks/v2.2.0-campaign.md#results): −1.6 pp PDR on urban VANET, a small gain on clean Wi-Fi channels) |
+| SINR link metric (thesis eq. 4.11: 1 above SINR_c = 17 dB, else c_const = 3; each node's own estimate of the link a backward ant came over, §4.2.2) | thesis 4.2.6 | `LinkMetric=sinr` (#181, [ADR-0024](adr/0024-per-neighbour-link-quality-port.md)) | ✅ formula and constants match; selectable — SINR is the thesis's **default** metric in its chs. 5–6; ours stays `classic` after the v2.2.0 A/B ([results](benchmarks/v2.2.0-campaign.md#results): −1.6 pp PDR on urban VANET, a small gain on clean Wi-Fi channels) |
 | Pheromone deposit `τ=((T̂+h·T_hop)/2)⁻¹`, running avg γ | 3.1 | `pheromone_engine` | ✅ |
 | Stochastic data routing, pheromone² | 3.2 | `betaData=20` (#179) | ⚠️ **deliberate deviation** — follows the thesis's β₃ = 20 instead of [1]'s squared rule; measured, see below |
 | Proactive ants, unsquared pheromone, broadcast≤2 | 3.3 | `betaAnts=20`, `proactiveMaxBroadcasts=2` (#45/#179) | ⚠️ **deliberate deviation** on the exponent (thesis β₁=β₂=20); broadcast≤2 ✅ |
-| Pheromone diffusion via hello ants | 3.3 | `enableDiffusion` (ADR-0007) | ✅ |
+| Pheromone diffusion via hello ants | IJCIA §3.2 eq. (7); thesis §4.2.3 eq. (4.4) | `enableDiffusion` (ADR-0007) | ✅ — **not a [1] mechanism**: in [1] hellos only create neighbour entries and diffusion is future work (#1284) |
 | Reactive ant floods when it has no pheromone | 3.1 | default behaviour; `enableDirectedReactive` steers instead (ADR-0016) | ✅ faithful by default — the deviation is **off** |
 | Hello beacons (1 s, 2 missed → remove) | 3.3 fn.1 | `helloInterval`, `allowedHelloLoss` | ✅ |
 | Link-failure detection + notification | 3.4 | detectors A/D (#19/#44/#54) | ✅ |
@@ -70,13 +86,15 @@ Every pinned-down parameter and its match/deviation status is tabulated in the
 choice / **unknown**) and how to calibrate one are in
 [`configuration.md`](configuration.md).
 
-## Headline results vs AODV (paper regime: 50 nodes, 1500×300 m, RWP 20 m/s, 20 CBR flows)
+## Headline results vs AODV (paper regime: 50 nodes, 1500×300 m, 300 m radio range, RWP 20 m/s, 20 CBR flows)
 
-| Paper claim ([1] §4.2) | Reproduced? | Evidence (this repo, ns-3, 5 seeds) |
+The thesis's field uses a 250 m range instead (§5.1.3; `--scenario=thesis`).
+
+| Source claim | Reproduced? | Evidence (this repo, ns-3, 5 seeds) |
 |---|---|---|
-| **PDR ≥ AODV**, gap grows with difficulty | ✅ | 92.1 vs 81.4 (disk); 92.9 vs 83.4 (two-ray). #22 (mobility), taxonomy |
-| **Overhead (NRL) below AODV** | ✅ | 45 vs 61 (disk); 44 vs 75 (two-ray) |
-| **Delay/jitter QoS advantage** (bounded tail) | 🟡 partial | **two-ray (paper PHY): mean-delay parity** with AODV (52.8 vs 52.6 ms), jitter within 11 %, after the #21 reconv hold cap (#104). **Disk model**: tail narrowed (delay99 −37 %, jitter −26 % via `ReconvHoldCap`, measured at the then-default 1 s; 200 ms since [#371](https://github.com/swarm-routing/AntHocNet/issues/371)) but still above AODV |
+| **PDR ≥ AODV**, gap grows with difficulty ([1] §4.2) | ✅ | 92.1 vs 81.4 (disk); 92.9 vs 83.4 (two-ray). #22 (mobility), taxonomy |
+| **Overhead below AODV** — *not a [1] claim* ([1] has no overhead metric). Thesis §5.2.1 (RWP max-speed sweep on the §5.1.3 base scenario; ratios defined in §5.1.5): lower control overhead than AODV in control packets per delivered data packet, slightly higher in control bytes per delivered data byte | ✅ on packets (NRL counts control packets per delivered data packet) | 45 vs 61 (disk); 44 vs 75 (two-ray) |
+| **Delay tail** ([1] §4.2): in the base scenario AntHocNet's *mean* delay is higher and AODV's 95th percentile "usually lower"; the tail advantage appears only in the longer, more mobile or larger scenarios. Jitter is discussed qualitatively only | 🟡 partial | **two-ray (paper PHY): mean-delay parity** with AODV (52.8 vs 52.6 ms), jitter within 11 %, after the #21 reconv hold cap (#104). **Disk model**: tail narrowed (delay99 −37 %, jitter −26 % via `ReconvHoldCap`, measured at the then-default 1 s; 200 ms since [#371](https://github.com/swarm-routing/AntHocNet/issues/371)) but still above AODV |
 
 ## Correction pending re-measurement (#169, 2026-07-25)
 
@@ -84,9 +102,13 @@ choice / **unknown**) and how to calibrate one are in
 `reactiveMaxBroadcasts = 2`**, which — because a reactive forward ant
 broadcasts at every node lacking pheromone for the destination — was a *hop
 limit on route discovery*: destinations more than ~5 hops away were never
-found at all. Both primary sources bound the reactive flood by duplicate
-suppression and `maxPathLength`, never by a broadcast count; the 2-broadcast
-rule belongs to *proactive* ants ([1] §3.3). The default is now unbounded.
+found at all. Neither primary source bounds the reactive flood by a broadcast
+count: [1] §3.1 admits later copies only within a 1.5× acceptance band,
+and thesis §4.2.2 forwards the first copy only. Neither states a
+maximum path length (ETT §3.1 mentions a diameter-related hop limit with no
+value), so `maxPathLength` is this repo's backstop, not a sourced bound. The
+2-broadcast rule belongs to *proactive* ants ([1] §3.3). The default is now
+unbounded.
 
 This most likely explains the sparse/long-path results that were previously
 read as protocol character — in particular the static-network inversion
@@ -108,9 +130,11 @@ became a **per-(node, generation)** broadcast count (default 2 at the time)
 rather than a per-path budget — bounding the flood without reintroducing the
 #169 hop limit. Numbers measured between those two fixes carry the flood and
 are not representative either. ([#177](https://github.com/swarm-routing/AntHocNet/issues/177)
-later retired the count — default now `-1`, unbounded — because the thesis's
-`a1 = 0.9` acceptance band bounds the flood on its own; see
-[`configuration.md`](configuration.md) §4.)
+later retired the count — default now `-1`, unbounded — because, measured on
+this harness, the thesis's `a1 = 0.9` acceptance band bounded the flood on its
+own; see [`configuration.md`](configuration.md) §4. That is this repo's
+measurement, not a thesis claim: thesis §4.3.4 states only the intent
+of the band, and reports high overhead with that design.)
 
 ## Where we ship [1]'s algorithm and the 2007 thesis superseded it
 
@@ -159,19 +183,22 @@ The sources disagree on a *ratio*, not just a value:
 
 | | data exponent | ant exponent | relationship |
 |---|---|---|---|
-| **[1] PPSN 2004** | pheromone **squared** (§3.2, "to be more greedy with respect to the better paths") | **unsquared** (§3.3, "not squared, so that they sample the paths more evenly") | asymmetric, 2 : 1 — ants explore wider than data |
+| **[1] PPSN 2004** | pheromone **squared**, exponent 2 (§3.2, "to be more greedy with respect to the better paths") | **unsquared**, exponent 1 (§3.3, "not squared, so that they sample the paths more evenly") | asymmetric, 2 : 1 — ants explore wider than data |
+| **ETT preprint** | β₂ = **2** | β₁ = **1** | the same 2 : 1, written as numbers |
 | **2007 thesis** | β₃ = **20** (eq 4.6, "we normally keep β₃ on 20") | β₁ = **20** (eq 4.1), β₂ = **20** (eq 4.5) | symmetric, 1 : 1 |
 
-[1] gives no absolute values, only the squared/unsquared form; the thesis gives
-numbers. That is the same situation as `hopTimeSec` (#88), where the thesis's
-3 ms replaced a value [1] defines but never states — and the same resolution.
+"Squared" and "unsquared" *are* values — exponents 2 and 1, which the ETT
+preprint writes out as β₂ = 2 and β₁ = 1. So β = 20 **replaces values the
+earlier sources state**; it does not fill a gap. That differs from `hopTimeSec`
+(#88), where [1] defines the constant but states no number.
 
 What we give up by adopting 20/20 is [1]'s *reason* for the asymmetry: ants no
 longer sample more evenly than data, because they use the identical exponent.
 The thesis does not lose exploration, it relocates it — proactive ants there
-route on `max(regular, virtual)` pheromone (eq 4.5) and carry a per-node
-broadcast probability, so exploration comes from the virtual pheromone rather
-than from a flatter distribution.
+route on `max(regular, virtual)` pheromone (eq 4.5), so exploration comes from
+the virtual pheromone rather than from a flatter distribution. They are "never
+broadcast" (§4.2.3; §4.3.4): the 0.1 broadcast probability
+belongs to the older version (item 2 above).
 
 Unlike the three items above, this one is **measured, not just sourced**. A
 20-seed × 900 s paired A/B across all six discrete scenarios
@@ -201,9 +228,13 @@ be split before anyone deviates per ant type.
    now been corrected to the thesis value; the benchmark impact on this tail is
    pending a re-run (#88).
 2. **`T_hop` — resolved from the primary source (#88, 2026-07-25).** [1] defines
-   the constant but states no number. The **2007 Ducatelle thesis** does: *"we
-   kept thop on 0.003 sec"*. The repo's provisional **50 ms was 16.7× too
-   large** and is now corrected to **3 ms**. Because `T_hop` weights hop count
+   the constant but states no number. [IJCIA](https://doi.org/10.1142/s1469026805001556)
+   eq. (5) states 0.003 s in [1]'s deposit formula itself, "for the
+   2 Mbps experiments". The **2007 Ducatelle thesis** keeps 0.003 s in its
+   delay+hops link metric (eq. 4.10); its repair timer uses a different
+   t_hop = 50 ms (eq. 4.7), which is the likely origin of the repo's
+   earlier value. The repo's provisional **50 ms was 16.7× too large** for the
+   deposit and is now corrected to **3 ms**. Because `T_hop` weights hop count
    against measured delay in every pheromone deposit, this changes all routing
    goodness values — **every benchmark number in this document predates the fix
    and must be re-measured** before being cited as current. A prior sweep
@@ -215,7 +246,9 @@ be split before anyone deviates per ant type.
 4. **Proactive ant clocking** — [1] emits one proactive ant per *n* data
    packets; the repo clocks it on a **timer** (`proactiveInterval`). #26 item 04.
    Note the *mechanism* is not a deviation against the **thesis**, which uses a
-   plain periodic timer as we do; what differs there is only the interval.
+   plain periodic timer as we do; what differs there is only the interval: the
+   thesis's default period is **1 s** (best results at 1–2 s), and the repo's
+   10 s appears in no source.
    **The #248 sweep measured it** (7 points, paper field, 900 s, paired seeds):
    the thesis's §5.3.3 "2 s almost always best" *inverts* on our field — the
    curve is strictly monotone toward less proactive, with
@@ -296,7 +329,10 @@ be split before anyone deviates per ant type.
 - **Algorithm mechanisms**: ✅ covered by `core/tests` (unit + randomized
   property/invariant sweeps), ns-3 e2e delivery smokes in CI (and NS-2 through
   v1.9.0), and the native-vs-WASM decision-trace parity gate.
-- **Parameters vs [1] (2004 paper)**: ✅ verified — see the digest table.
+- **Parameters vs [1] (2004 paper)**: ✅ checked — see the digest table. Several
+  shipped parameters come from later sources rather than [1] (acceptance
+  factors, β, diffusion); the 2026-11 review of every row against the held
+  papers is [#1284](https://github.com/swarm-routing/AntHocNet/issues/1284).
 - **Parameters vs 2007 thesis**: 🟡 partial — thesis obtained 2026-07-25.
   `T_hop` ✅ adopted (3 ms). Jitter estimator ✅ *defined* in the thesis
   (eq. 5.1, `Σ|(tᵢ−tᵢ₋₁)−(tᵢ₋₁−tᵢ₋₂)|`) but **not yet reconciled** with our
@@ -307,7 +343,7 @@ be split before anyone deviates per ant type.
 - **Numbers on the paper's own 900 s / large-scale field**: ⏳ `--scenario=thesis`
   preset exists; the multi-hour run is future work.
 
-v1.0 is the milestone where the mechanisms and 2004-paper parameters are
-faithful and the delivery/overhead claims reproduce; the thesis parameter
+v1.0 is the milestone where the mechanisms are based on [1] (with the
+deviations listed above), the delivery claim reproduced and the overhead comparison holds on control packets; the thesis parameter
 cross-check and the full disk-model delay-tail closure are the roadmap beyond it
 (#91).
