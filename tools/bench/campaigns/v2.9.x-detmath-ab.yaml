@@ -1,0 +1,82 @@
+# swarm-routing/AntHocNet#1294 (RCAPA AHN-001): the A/B the maintainer's
+# decision requires before `Config::deterministicMath` (#1298, ns-3 attribute
+# DeterministicMath, default false) can move its default: "A/B in every family
+# before the default moves" (golden rule 8;
+# https://github.com/swarm-routing/AntHocNet/issues/1294#issuecomment-7257673511).
+# No default changes with this plan.
+#
+#   off: the shipped default (libm std::pow / std::exp at every site);
+#   on:  --ns3::anthocnet::RoutingProtocol::DeterministicMath=true
+#        (swarm-core v2.2.0 det::pow / det::exp at every site #1298 lists).
+#
+# Both arms run one commit, 28a7bd4 (main after #1298), in one campaign image
+# built from it on ns3-dev:latest (campaign-image.yml); only the attribute
+# differs. Cells, blocks and protocol lists: v2.7.x-swarm-core-port-rerun.yaml's
+# (port1019b), one cell per family, 20 paired seeds each (identical seeds in
+# both arms). The baselines run in both arms as the attribution control.
+#
+# Reading, fixed before dispatch:
+#   - `ns3-campaign verdicts` per family, `on - off`, anthocnet: the expected
+#     outcome is no difference, or noise (det:: differs from libm by at most
+#     an ULP or so); any PAIRED-WORSE/IMPROVED verdict is reported as is and
+#     the default stays where it is until the maintainer decides;
+#   - every baseline's ##RUN## rows identical between the arms (the switch
+#     reaches AntHocNet only), else the delta is not attributable;
+#   - the `on` cells' ##ARGS## line carries DeterministicMath=true (and their
+#     ##CONFIG## line, where the harness prints one, deterministicMath=1), so
+#     a bit-identical outcome is not a switch that never took effect.
+#
+#   P=tools/bench/campaigns/v2.9.x-detmath-ab.yaml
+#   ns3-campaign plan     $P
+#   ns3-campaign dispatch $P --cap 4
+#   ns3-campaign status   $P --brief
+#   ns3-campaign collect  $P --out results/cells
+#   ns3-campaign verdicts $P --dir results/cells
+generation: detmath-ab-28a7bd4
+ref: main
+repo: swarm-routing/AntHocNet
+source_sha: 28a7bd437b6f70b7c9afc3bf04e08145c7512a6d
+image: IMAGE_PENDING
+program: routing-compare
+cap: 4
+control: "off"
+arms:
+  "off": ""
+  "on": "--ns3::anthocnet::RoutingProtocol::DeterministicMath=true"
+
+cells:
+  grid-rwp-tworay:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --pause=30 --propagation=tworay --mobility=rwp --transport=udp --protocols=anthocnet,aodv,olsr,dsdv,aomdv,oracle"}
+    blocks: [1, 11]
+  static-mesh:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=5 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --pause=900 --propagation=range --mobility=rwp --transport=udp --standard=80211a --rateManager=constant6 --ns3::dot11s::PeerLink::MaxBeaconLoss=20 --protocols=anthocnet,olsr,hwmp,oracle"}
+    blocks: [1, 6, 11, 16]
+  fanet-main:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=fanet --runs=20 --nNodes=30 --time=900 --areaX=1000 --areaY=1000 --pause=0 --speed=30 --range=350 --propagation=range --mobility=gaussmarkov --transport=udp --protocols=anthocnet,aodv,olsr,gpsr3d,oracle"}
+    blocks: [1]
+  vanet-sparse:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=vanet --runs=10 --nNodes=40 --time=900 --areaX=800 --areaY=800 --pause=0 --speed=20 --range=300 --propagation=urban --mobility=manhattan --transport=udp --protocols=anthocnet,aodv,gpsr,gpcr,oracle"}
+    blocks: [1, 11]
+  disaster-main:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=disaster --runs=10 --nNodes=47 --time=900 --areaX=1000 --areaY=500 --speed=20 --pause=30 --range=300 --propagation=urban --mobility=trace --transport=udp --traceFile=$GITHUB_WORKSPACE/ns3/tools/fixtures/disaster/disaster.ns2 --flowsFile=$GITHUB_WORKSPACE/ns3/tools/fixtures/disaster/disaster.flows --buildings=120,170,320,330;680,170,880,330 --protocols=anthocnet,aodv,olsr,oracle"}
+    blocks: [1, 11]
+  sat-failcell:
+    workflow: benchmark-cell.yml
+    inputs: {harness: isl-grid, args: "--torus=true --islDelayMs=5 --islRate=10Mbps --time=900 --runs=20 --cbrBps=4096 --rows=4 --cols=4 --flows=8 --breakLink=0,0,3,0 --breakAt=450 --protocols=anthocnet,oracle"}
+    # no blocks: isl-grid takes no --firstRun (seeds 1..runs)
+  leo-walker16-anthocnet:
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01 --protocols=anthocnet"}
+    blocks: [1]
+  sagin-walker16-anthocnet:
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin --protocols=anthocnet"}
+    blocks: [1]
+
+jobs:
+  - {arms: ["off", "on"], cells: "*"}
