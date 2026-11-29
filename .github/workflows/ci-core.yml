@@ -40,7 +40,7 @@ jobs:
           sudo apt-get install -y cmake g++
       - name: vcpkg (swarm-routing/.github#489)
         id: vcpkg
-        uses: swarm-routing/.github/.github/actions/setup-vcpkg@9fa0b4cc9aa060dc987e06307cb9f0d83dd59ca8 # main@2026-11-29
+        uses: swarm-routing/.github/.github/actions/setup-vcpkg@ef66e272f136bb66a8dc44f36bcad2e4f7325da8 # main@2026-11-29
         timeout-minutes: 8
         with:
           # The NuGet cache needs mono on the runner (28-50 s to install); the
@@ -98,7 +98,7 @@ jobs:
           sudo apt-get install -y cmake g++
       - name: vcpkg (swarm-routing/.github#489)
         id: vcpkg
-        uses: swarm-routing/.github/.github/actions/setup-vcpkg@9fa0b4cc9aa060dc987e06307cb9f0d83dd59ca8 # main@2026-11-29
+        uses: swarm-routing/.github/.github/actions/setup-vcpkg@ef66e272f136bb66a8dc44f36bcad2e4f7325da8 # main@2026-11-29
         timeout-minutes: 8
         with:
           # The NuGet cache needs mono on the runner (28-50 s to install); the
