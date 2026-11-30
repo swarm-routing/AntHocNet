@@ -143,6 +143,7 @@ nav:
   - Workshop:
       - Overview: places/workshop.md
       - API reference: https://swarm-routing.github.io/AntHocNet/api/
+      - install.md
       - configuration.md
       - wire-format.md
       - porting-notes.md

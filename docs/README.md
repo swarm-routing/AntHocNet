@@ -36,6 +36,7 @@ learned and secure protocols, and the game campaign ([learn-campaign.md](learn-c
 
 | Page | What it is |
 |---|---|
+| [install.md](install.md) | Install the core (vcpkg port `anthocnet-core`, or CMake from a checkout) and the ns-3 module, per ns-3 release CI builds on; the known simulator bugs; troubleshooting. |
 | [porting-notes.md](porting-notes.md) | Bugs fixed in extraction, what an adapter does, wire-format and version caveats. |
 | [development.md](development.md) | Build, test and verify in detail: coverage, validating an adapter change through CI, the browser adapter and learn site, the docs and release-package checks. The long form of AGENTS.md's "Build & verify". |
 | [where-to-look.md](where-to-look.md) | Every task in AGENTS.md's "Where to look" with its full entry: files, commands, decisions and issues. |
