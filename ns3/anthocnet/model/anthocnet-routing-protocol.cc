@@ -80,7 +80,7 @@ RoutingProtocol::RoutingProtocol()
       m_adaptiveEvapMin(0.25),
       m_adaptiveEvapMax(4.0),
       m_adaptiveEvapTau(10.0),
-      m_deterministicMath(false),
+      m_deterministicMath(true),
       m_proactiveBroadcastProb(0.1),
       m_proactiveVirtualMargin(0.0),
       m_maxHelloAdverts(10),
@@ -284,8 +284,8 @@ TypeId RoutingProtocol::GetTypeId() {
                           "selection weights, quiet-mode back-off, churn EWMA, the classic "
                           "metric) with swarm-core's deterministic det::pow/det::exp instead "
                           "of the libm, so native and WebAssembly builds agree bit for bit "
-                          "(AHN-001, #1294). Default off.",
-                          BooleanValue(false),
+                          "(AHN-001, #1294). Default on.",
+                          BooleanValue(true),
                           MakeBooleanAccessor(&RoutingProtocol::m_deterministicMath),
                           MakeBooleanChecker())
             .AddAttribute("ProactiveBroadcastProb",

@@ -132,8 +132,8 @@ std::vector<int> expectedQuietPattern(const Config& c, int rounds) {
 }  // namespace
 
 int main() {
-    // 0. The switch exists and is off by default.
-    CHECK(!Config{}.deterministicMath);
+    // 0. The switch exists and is on by default (#1294 decision).
+    CHECK(Config{}.deterministicMath);
 
     for (bool on : {false, true}) {
         const Config c = withDet(on);

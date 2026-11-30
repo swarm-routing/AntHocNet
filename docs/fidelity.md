@@ -323,6 +323,18 @@ be split before anyone deviates per ant type.
    Unrelated to `Config::alpha`, which is an evaporation
    factor the thesis does not have; the naming collision is now called out on
    both fields.
+10. **`pow`/`exp` come from swarm-core's deterministic math, not the libm**
+   (`DeterministicMath`, default on; RCAPA AHN-001,
+   [#1294](https://github.com/swarm-routing/AntHocNet/issues/1294)). No paper
+   specifies the rounding of the evaporation factor, the Eq.1 weight `ph^β`,
+   the quiet-mode back-off, the churn EWMA or the Eq.2 inverse; the repo
+   computes them with `swarm::core::det::pow` / `det::exp` so a native and a
+   WebAssembly build of one seed take the same decisions. The math is the
+   paper's; only the last-bit rounding differs from glibc. The default moved
+   after a paired A/B in every family (generation `detmath-ab-28a7bd4`, 8
+   families × 20 seeds) read noise, the one difference a 2-transmission change
+   at static-mesh seed 17
+   ([decision](https://github.com/swarm-routing/AntHocNet/issues/1294#issuecomment-7267172401)).
 
 ## Verification status
 

@@ -172,6 +172,10 @@ std::size_t countRows(const PheromoneTable& t) {
 
 int main() {
     Config cfg;
+    // The references compute with std::pow: compare on the libm path
+    // (deterministicMath is on by default since #1294; test_deterministic_math
+    // covers the det:: path).
+    cfg.deterministicMath = false;
     const PheromoneEngine engine(cfg);
 
     // 1. In-place evaporation == the destinations x neighbours loop, over
