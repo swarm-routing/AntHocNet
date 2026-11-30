@@ -130,6 +130,10 @@ checked by its SHA256; offline, pass a local checkout:
 
 ### Install on NS-3
 
+The full install guide, for the core as a library (the vcpkg port
+`anthocnet-core`, or CMake) and for the ns-3 module on each ns-3 release CI
+builds on, with troubleshooting: [docs/install.md](docs/install.md).
+
 From a checkout:
 
 ```bash

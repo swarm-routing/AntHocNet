@@ -424,7 +424,7 @@ private:
     double m_adaptiveEvapMin;          ///< #572
     double m_adaptiveEvapMax;          ///< #572
     double m_adaptiveEvapTau;          ///< #572
-    bool m_deterministicMath;          ///< det::pow/det::exp (AHN-001, #1294)
+    bool m_deterministicMath;          ///< %det::pow / %det::exp (AHN-001, #1294)
     Callback<double> m_energyProbe;    ///< residual energy fraction source (#145)
     double m_proactiveBroadcastProb;
     double m_proactiveVirtualMargin;
