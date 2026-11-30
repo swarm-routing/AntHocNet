@@ -8,6 +8,19 @@ Note: the **software release version** (below) is distinct from the **on-wire
 protocol version** (`kWireVersion`, see [docs/wire-format.md](docs/wire-format.md)),
 which gates packet compatibility independently.
 
+## v2.10.0 (2026-11-30)
+
+### Feat
+
+- **core**: deterministicmath on by default (#1303)
+- **core**: add a default-off deterministicMath switch for pow/exp (#1298)
+
+### Fix
+
+- **ci**: release the bump commit wherever it sits in a batched push (#1277)
+- **ci**: release on a bump commit anywhere in a batched push (#1275)
+- **ns3**: gates back on seeds 1 and 1-2 (sim-tools v1.1.4), livelock watch in manet-baselines (#1245)
+
 ## v2.9.0 (2026-11-24)
 
 ### Feat
