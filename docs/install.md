@@ -308,7 +308,10 @@ Fixed upstream, but present in an older ns-3 release you may still pin:
   prefixes.
 - **`ANTHOCNET_CORE_INSTALL needs swarm-core from its package, not
   SWARM_CORE_DIR`**: the installed package links an installed swarm-core.
-  Configure without `-DSWARM_CORE_DIR` (and install swarm-core first);
+  Install swarm-core first, then configure with `-DSWARM_CORE_DIR=` (empty:
+  the value is cached, so leaving the flag out of a reconfigure keeps it) or
+  in a fresh build directory, e.g.
+  `cmake -S core -B build-anthocnet-core -DSWARM_CORE_DIR= -DANTHOCNET_CORE_INSTALL=ON -DANTHOCNET_CORE_TESTS=OFF -DCMAKE_PREFIX_PATH="$prefix"`.
   `SWARM_CORE_DIR` is for development against a local swarm-core checkout.
 - **swarm-core's tests fail to compile on GCC 13.3**
   (`-Werror=stringop-overflow` in `test/test-wire.cc`): configure swarm-core
