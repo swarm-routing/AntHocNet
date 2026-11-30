@@ -455,10 +455,11 @@ struct Config {
     /// per-destination #572 variant), the Eq.1 selection weight ph^beta, the
     /// quiet-mode back-off quietBackoffFactor^stable, the adaptive-evaporation
     /// EWMA weight 1 - exp(-dt/tau), and ClassicMetric's Eq.2 inverse.
-    /// `repo choice`, a reproducibility fix with no paper counterpart. Default
-    /// off: byte-identical when off (golden rule 8; A/B before any default
-    /// moves).
-    bool deterministicMath = false;
+    /// `repo choice`, a reproducibility fix with no paper counterpart. Shipped
+    /// off (byte-identical when off, golden rule 8); default on since the
+    /// paired A/B in every family read noise (generation detmath-ab-28a7bd4,
+    /// maintainer decision on #1294). Off restores the libm path.
+    bool deterministicMath = true;
 };
 
 }  // namespace core
