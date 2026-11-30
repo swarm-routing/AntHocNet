@@ -1,0 +1,15 @@
+AntHocNet 2.10.0 — drop-in ns-3 modules
+
+  tar -xzf anthocnet-ns3-modules-2.10.0.tar.gz -C /path/to/ns-3/contrib
+  cd /path/to/ns-3
+  ./ns3 configure --enable-examples --enable-tests && ./ns3 build
+  ./test.py -s anthocnet && ./ns3 run anthocnet-example
+
+Contents: contrib/anthocnet (the module + harnesses; it carries the algorithm
+core/), contrib/swarm-core (the module it links, at the release
+swarm-adapter-ns3.lock names, swarm-routing/swarm-adapter-ns3 v2.2.2 36d9d75eddbd2c8489bfaba822f7abd89163463a) and the comparison
+modules contrib/aomdv, contrib/gpsr, contrib/oracle, contrib/adaptive and the harness
+module contrib/routing-bench (swarm-routing/sim-tools v1.2.0 8c1a9b36d1aa4f20242b24b8692c69256b1f8564, from
+ns3-tools.lock). Delete those five to
+build AntHocNet alone; ns-3 then skips the comparison harnesses.
+Tested on ns-3.36 to ns-3.48. Docs: https://swarm-routing.github.io/AntHocNet/docs/

@@ -1,0 +1,12 @@
+# The swarm-core release this ns-3 module builds on (#231; swarm-routing/.github
+# CONTRIBUTING "Dependencies"): CMakeLists.txt fetches its tarball by URL and
+# checks it against the SHA256 below, read from the release's SHA256SUMS, then
+# links its core/ (the target swarm::core) as a PUBLIC dependency. The `core`
+# check verifies the lock against the release. Never edit it by hand: write it
+# with swarm-routing/.github tools/checks/release_lock.py (render, bump).
+SWARM_CORE_REPO=swarm-routing/swarm-core
+SWARM_CORE_TAG=v2.2.0
+SWARM_CORE_COMMIT=c54cbbcd97b8277db6423ddd070a214f407aeda5
+SWARM_CORE_VERSION=2.2.0
+SWARM_CORE_ASSET=swarm-core-2.2.0.tar.gz
+SWARM_CORE_SHA256=f71ca2fe95fa285e36525bca461d1f510b8b4307b39ec6b0c4a684fb77859431
