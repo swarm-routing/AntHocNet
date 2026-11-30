@@ -27,6 +27,17 @@
 #     ##CONFIG## line, where the harness prints one, deterministicMath=1), so
 #     a bit-identical outcome is not a switch that never took effect.
 #
+# Result (2026-11-30, results/cells/*-detmath-ab-28a7bd4{,-on}.txt, 28 runs,
+# every ##PROV## commit=28a7bd4 image=sha256:1b88b50b…): `verdicts` reads
+# PAIRED-NOISE for every arm x cell x protocol, anthocnet included, in all
+# eight families. The switch took effect in every `on` cell (##ARGS## carries
+# it; the routing-compare cells also print `##CONFIG## attr
+# DeterministicMath=true`, isl-grid and leo-walker print no attr line). Every
+# baseline's ##RUN## rows are identical between the arms. Apart from ##ARGS##,
+# ##CONFIG## attr, ##PROV## and ##PERF##, the arms are byte-identical in seven
+# families; static-mesh differs only in seed 17's anthocnet rows (e.g. NRL
+# 6.5306 -> 6.5160, PDR 99.9 unchanged). Recorded on #1294.
+#
 #   P=tools/bench/campaigns/v2.9.x-detmath-ab.yaml
 #   ns3-campaign plan     $P
 #   ns3-campaign dispatch $P --cap 4
