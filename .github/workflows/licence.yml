@@ -25,4 +25,4 @@ jobs:
       core-roots: core/
       gpl-only: docs/tools/mkdocs_hooks.py
       exclude: '^(\.claude|\.devcontainer)/'
-      core-deps: swarm-routing/swarm-core@c54cbbcd97b8277db6423ddd070a214f407aeda5:core
+      core-deps: swarm-routing/swarm-core@0cdb853111fbbc00b8217ed0f67c82549ad197c7:core
