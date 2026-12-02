@@ -124,9 +124,10 @@ ns3-campaign verdicts $P --dir results/cells    # bench_parse --ab per arm x cel
 - **A frozen campaign (`freeze: true`) is tagged by `campaign-tag.yml`**
   (#1321): an agent session cannot push a tag, so the workflow makes it with
   its own token. An agent never dispatches it: ask the maintainer to, with
-  `generation` and `ref` (the plan's `source_sha`, or the frozen arm's
-  `pins.<arm>.source_sha` when the plan has no plan-wide one; if the arms pin
-  different commits, ask the maintainer which commit the tag names). It
+  `generation` and `ref` (the frozen arm's `pins.<arm>.source_sha` when the
+  arm has one, otherwise the plan's `source_sha`, as `tools/bench/campaign.py`
+  resolves it; if the arms run different commits, ask the maintainer which
+  commit the tag names). It
   creates `campaign/<generation>` on that commit, which must be on `main`,
   does nothing if the tag already names it, and refuses a tag that names
   another commit.
