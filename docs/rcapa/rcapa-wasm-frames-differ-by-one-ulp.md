@@ -7,7 +7,7 @@
 | ID | AHN-001 |
 | RCAPA ticket | [swarm-routing/AntHocNet#1294](https://github.com/swarm-routing/AntHocNet/issues/1294): `[rcapa] AHN-001 core: libm pow/exp make the browser build differ from native by 1 ULP (golden rule 9)` |
 | Status | fixed in v2.10.0 |
-| Releases | fails: every release from v0.1.0 to v2.9.0 (GitHub release, Zenodo DOI; the `anthocnet-core` vcpkg port 2.8.0 and 2.9.0); last good: none, the defect is latent since the first `core/` release; introduced by commits `6406f8ae` and `b7bfdd1c` (v0.1.0), widened by `1ae077c0` (v2.3.0) |
+| Releases | fails: v2.9.0 (GitHub release, Zenodo DOI, `anthocnet-core` vcpkg port 2.9.0), the only release with a recorded frame-gated run; every release from v0.1.0 to v2.8.0 (port 2.8.0 included) carries the same libm call sites but has no recorded parity run; last good: none known, the defect is latent since the first `core/` release; introduced by commits `6406f8ae` and `b7bfdd1c` (v0.1.0), widened by `1ae077c0` (v2.3.0) |
 | Found | 2026-11-29, in [swarm-routing/swarm-routing.github.io#400](https://github.com/swarm-routing/swarm-routing.github.io/issues/400) (the site's simulator split) |
 | Last checked | 2026-12-02 (frame-gated parity re-run on v2.9.0, v2.10.0 and `main` 683c56b, see Reproduction) |
 | Impact | the learn site's browser build (golden rule 9): its frames differ from the native build's in the last bit of pheromone doubles; decisions have not diverged on any gated seed, so no published number and no ns-3 result moves. Any consumer comparing a WebAssembly build of `core/` with a native one byte for byte |
@@ -54,7 +54,7 @@ release:
 ```bash
 git worktree add --detach ../wt-v2.9.0  v2.9.0     # fa613439629132895cb14b9b6476cea3e1741d73
 git worktree add --detach ../wt-v2.10.0 v2.10.0    # af52d52e76411cbfef413676b238a17967453848
-tools/checks/fetch-site-web.sh                     # the site adapter: web/ and sim/
+tools/checks/fetch-site-web.sh d424f66d9776d87588171929fac3bd2737b6210c   # the site adapter: web/ and sim/
 cp -r web sim ../wt-v2.9.0/ && cp -r web sim ../wt-v2.10.0/
 source "$EMSDK/emsdk_env.sh"                       # emsdk 4.0.10, the .github/actions/setup-emsdk pin
 (cd ../wt-v2.9.0  && FRAMES_GATE=1 web/test/parity.sh 120 "1 2 7 42")
@@ -67,9 +67,9 @@ source "$EMSDK/emsdk_env.sh"                       # emsdk 4.0.10, the .github/a
   swarm-routing.github.io `d424f66d9776d87588171929fac3bd2737b6210c`;
   emsdk 4.0.10, Node 22, Ubuntu glibc 2.39. No image is involved.
 - Seed / run: seeds 1, 2, 7, 42; 120 s of every built-in scenario.
-- Expected: decision traces and frame bytes identical in both builds. No
-  earlier release meets it (Root cause, why 3), so the fix release v2.10.0
-  is the passing side.
+- Expected: decision traces and frame bytes identical in both builds. Every
+  earlier release carries the libm call sites (Root cause, why 3) and none has
+  a recorded parity run, so the fix release v2.10.0 is the passing side.
 - Actual, v2.9.0 (exit 1):
 
   ```
@@ -124,8 +124,10 @@ against Emscripten `3fef95773b49fe8e`.
    (swarm-routing/AntHocNet#684), first tagged v2.3.0 (`git tag --contains`,
    logged on
    [swarm-routing/AntHocNet#1294](https://github.com/swarm-routing/AntHocNet/issues/1294#issuecomment-7342009010)).
-   So no release is good: this is a latent defect that a stricter consumer
-   check exposed, not a change between two releases.
+   So no release is known good: every release before v2.10.0 carries the
+   calls, though only v2.9.0 has a recorded frame-gated run. This is a latent
+   defect that a stricter consumer check exposed, not a change between two
+   releases.
 4. **Why was no deterministic replacement used?** Golden rule 9 as it read at
    v2.9.0 kept determinism rules for the browser adapter only: libm *trig*
    replaced by `detSin`/`detCos`, `-ffp-contract=off` (`AGENTS.md:182-186` at
@@ -216,7 +218,7 @@ classDiagram
 | Action | Where | Status |
 |--------|-------|--------|
 | `core/tests/test_deterministic_math.cpp`: each site bit-exact against `std::` when off and against `det::` when on | [swarm-routing/AntHocNet#1298](https://github.com/swarm-routing/AntHocNet/pull/1298) | done |
-| AntHocNet's own parity job gates on frame bytes (`FRAMES_GATE=1` in `ci-web.yml`), so a libm call that reaches a frame fails the PR that adds it | this RCAPA's pull request, [swarm-routing/AntHocNet#1294](https://github.com/swarm-routing/AntHocNet/issues/1294) | done |
+| AntHocNet's own parity job gates on frame bytes (`FRAMES_GATE=1` in `ci-web.yml`), so a frame whose bytes differ between the builds in its sampled runs (four seeds, 120 s of every built-in scenario) fails the PR; a call whose difference those runs do not hit can still pass, as seed 7 did on v2.9.0 | this RCAPA's pull request, [swarm-routing/AntHocNet#1294](https://github.com/swarm-routing/AntHocNet/issues/1294) | done |
 | The site's AntHocNet parity step gates on frame bytes too, as it does for BeeAdHoc | swarm-routing/swarm-routing.github.io, `pages.yml` (the site's to change; asked through the coordinator) | open |
 
 ## Timeline
