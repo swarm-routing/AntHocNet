@@ -7,7 +7,7 @@
 | ID | AHN-001 |
 | RCAPA ticket | [swarm-routing/AntHocNet#1294](https://github.com/swarm-routing/AntHocNet/issues/1294): `[rcapa] AHN-001 core: libm pow/exp make the browser build differ from native by 1 ULP (golden rule 9)` |
 | Status | fixed in v2.10.0 |
-| Releases | fails: v2.9.0 (GitHub release, Zenodo DOI, `anthocnet-core` vcpkg port 2.9.0), the only release with a recorded frame-gated run; every release from v0.1.0 to v2.8.0 (port 2.8.0 included) carries the same libm call sites but has no recorded parity run; last good: none known, the defect is latent since the first `core/` release; introduced by commits `6406f8ae` and `b7bfdd1c` (v0.1.0), widened by `1ae077c0` (v2.3.0) |
+| Releases | fails: v2.9.0 (GitHub release, Zenodo DOI, `anthocnet-core` vcpkg port 2.9.0), the only pre-fix release with a recorded frame-gated run; every release from v0.1.0 to v2.8.0 (port 2.8.0 included) carries the same libm call sites but has no recorded parity run; last good: none known, the defect is latent since the first `core/` release; introduced by commits `6406f8ae` and `b7bfdd1c` (v0.1.0), widened by `1ae077c0` (v2.3.0) |
 | Found | 2026-11-29, in [swarm-routing/swarm-routing.github.io#400](https://github.com/swarm-routing/swarm-routing.github.io/issues/400) (the site's simulator split) |
 | Last checked | 2026-12-02 (frame-gated parity re-run on v2.9.0, v2.10.0 and `main` 683c56b, see Reproduction) |
 | Impact | the learn site's browser build (golden rule 9): its frames differ from the native build's in the last bit of pheromone doubles; decisions have not diverged on any gated seed, so no published number and no ns-3 result moves. Any consumer comparing a WebAssembly build of `core/` with a native one byte for byte |
@@ -68,8 +68,9 @@ source "$EMSDK/emsdk_env.sh"                       # emsdk 4.0.10, the .github/a
   emsdk 4.0.10, Node 22, Ubuntu glibc 2.39. No image is involved.
 - Seed / run: seeds 1, 2, 7, 42; 120 s of every built-in scenario.
 - Expected: decision traces and frame bytes identical in both builds. Every
-  earlier release carries the libm call sites (Root cause, why 3) and none has
-  a recorded parity run, so the fix release v2.10.0 is the passing side.
+  release before v2.10.0 carries the libm call sites (Root cause, why 3), and
+  v0.1.0 to v2.8.0 have no recorded parity run, so the fix release v2.10.0 is
+  the passing side.
 - Actual, v2.9.0 (exit 1):
 
   ```
@@ -124,8 +125,9 @@ against Emscripten `3fef95773b49fe8e`.
    (swarm-routing/AntHocNet#684), first tagged v2.3.0 (`git tag --contains`,
    logged on
    [swarm-routing/AntHocNet#1294](https://github.com/swarm-routing/AntHocNet/issues/1294#issuecomment-7342009010)).
-   So no release is known good: every release before v2.10.0 carries the
-   calls, though only v2.9.0 has a recorded frame-gated run. This is a latent
+   So no pre-fix release is known good: every release before v2.10.0
+   carries the calls; v2.9.0 is the only one of them with a recorded
+   frame-gated run, and v0.1.0 to v2.8.0 have none. This is a latent
    defect that a stricter consumer check exposed, not a change between two
    releases.
 4. **Why was no deterministic replacement used?** Golden rule 9 as it read at
