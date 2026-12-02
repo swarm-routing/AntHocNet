@@ -65,6 +65,13 @@ jobs:
           fi
           tag="campaign/$GENERATION"
 
+          # A ref is a commit SHA or a branch/tag name: only characters that
+          # cannot change the API request path (no ?, #, %, spaces, no '..'
+          # segment, no leading or trailing slash).
+          if ! [[ "$REF" =~ ^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$ ]] || [[ "$REF" == *..* ]]; then
+            echo "::error::ref '$REF' is not a commit SHA or a plain branch/tag name"
+            exit 1
+          fi
           sha=$(gh api "repos/$repo/commits/$REF" --jq .sha) || {
             echo "::error::ref '$REF' does not name a commit in $repo"; exit 1; }
 
