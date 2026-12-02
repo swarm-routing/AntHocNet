@@ -121,6 +121,12 @@ ns3-campaign collect $P --out results/cells --redispatch   # ... and re-queues t
 ns3-campaign verdicts $P --dir results/cells    # bench_parse --ab per arm x cell x protocol
 ```
 
+- **A frozen campaign (`freeze: true`) is tagged by `campaign-tag.yml`**
+  (#1321): an agent session cannot push a tag, so the workflow makes it with
+  its own token. Dispatch it with `generation` and `ref` (the plan's
+  `source_sha`); it creates `campaign/<generation>` on that commit, which must
+  be on `main`, does nothing if the tag already names it, and refuses a tag
+  that names another commit.
 - **A legacy arm goes through `tools/bench/campaign.py`.** `ns3-campaign`
   refuses an arm with no image (and a plan with a plan-wide `legacy_images`).
   An arm in the plan's `legacy_arms` (arm -> {version -> `ghcr.io/...@sha256:...`})
