@@ -41,7 +41,9 @@
 #      swarm-routing/sim-tools for ns-3, in AntHocNet for the protocol.
 #      Nothing is re-tuned.
 #
-# Images: campaign-image.yml (`harness: commit`), one per arm, pinned below.
+# Images: campaign-image.yml (`harness: commit`), one per arm, pinned below:
+# run 48130054772 (2fc688c) and run 48130059917 (6b05bff); the anthocnet and
+# oracle suites passed on each (the commits register no other suite).
 # 15 jobs (one 20-seed job per cell, as in v240), --cap 8.
 #
 #   P=tools/bench/campaigns/v2.4.0-leo-confirm349.yaml
@@ -62,8 +64,8 @@ arms:
   c6b05bff: ""
 
 pins:
-  c2fc688c: {source_sha: 2fc688ceff12c57fef37960f7bf4d806e106f483, image: IMAGE_2FC688C}
-  c6b05bff: {source_sha: 6b05bff6a95cbcd8c1c5cc53a1cea88a780c7602, image: IMAGE_6B05BFF}
+  c2fc688c: {source_sha: 2fc688ceff12c57fef37960f7bf4d806e106f483, image: ghcr.io/swarm-routing/anthocnet-dev@sha256:823711cda0de7c93041f01fff74890d2b26ce6958785804132c6b6d10fb2083d}
+  c6b05bff: {source_sha: 6b05bff6a95cbcd8c1c5cc53a1cea88a780c7602, image: ghcr.io/swarm-routing/anthocnet-dev@sha256:4dbaf714b15abfed759518b80317373140060a0098bea08ceb623cb081291d55}
 
 cells:
   leo-walker16-anthocnet:

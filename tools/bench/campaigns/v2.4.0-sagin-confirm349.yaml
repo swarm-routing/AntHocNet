@@ -45,7 +45,9 @@
 #   4. A number that moves gets an RCAPA before any reading (sim-tools for
 #      ns-3, AntHocNet for the protocol). Nothing is re-tuned.
 #
-# Images: campaign-image.yml (`harness: commit`), one per arm, pinned below.
+# Images: campaign-image.yml (`harness: commit`), one per arm, pinned below:
+# run 48130066259 (cd4a765) and run 48130073030 (d90798f); the anthocnet and
+# oracle suites passed on each (the commits register no other suite).
 # 15 jobs (one 20-seed job per cell, as in v240), --cap 8.
 #
 #   P=tools/bench/campaigns/v2.4.0-sagin-confirm349.yaml
@@ -66,8 +68,8 @@ arms:
   cd90798f: ""
 
 pins:
-  ccd4a765: {source_sha: cd4a765c009377ded9c5297b18d1022bcdebac01, image: IMAGE_CD4A765}
-  cd90798f: {source_sha: d90798f2db4d28c8f403cfbe2460ce1735a17a40, image: IMAGE_D90798F}
+  ccd4a765: {source_sha: cd4a765c009377ded9c5297b18d1022bcdebac01, image: ghcr.io/swarm-routing/anthocnet-dev@sha256:cf82ffafb5c2398e37eef2ce135c66d823edf810cddf4048724fd6bd009f4fed}
+  cd90798f: {source_sha: d90798f2db4d28c8f403cfbe2460ce1735a17a40, image: ghcr.io/swarm-routing/anthocnet-dev@sha256:4f84f02f4de4843db8c9cb85d095281ba181a2a175327829311c5da8bffa70a6}
 
 cells:
   sagin-walker16-anthocnet:
