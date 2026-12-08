@@ -106,9 +106,10 @@ jobs:
           fi
 
   # The table runs on the campaign image of this commit (#866): the modules
-  # built once FROM the digest ns3-dev:latest-optimized resolves to (the
-  # taxonomy's AODV runs behind routing-bench's ICMP no-route guard, so
-  # ns-3.49's livelock #843 does not hang it), reused when it already exists.
+  # built once FROM the org's shared ns-3.49 image by digest (campaign-image.yml's
+  # default base-digest, maintainer decision 2026-12-08; the taxonomy's AODV
+  # runs behind routing-bench's ICMP no-route guard, so ns-3.49's livelock
+  # #843 does not hang it), reused when it already exists.
   # A table from another ns-3 release than the last one is not compared with
   # it (the cross-image rule, docs/benchmarks/methodology.md). The job builds nothing, and the numbers are measured in
   # ns-3's release profile, as every campaign's (bit-identical metrics, #124).
@@ -123,9 +124,8 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+    # No inputs: campaign-image.yml's defaults are the org's shared base.
     uses: ./.github/workflows/campaign-image.yml
-    with:
-      ns3-version: 'latest'
 
   # The validation anchors gate everything after them (#59): if an anchor
   # regresses (cf. the #51 ~50% single-hop loss that silently depressed every
