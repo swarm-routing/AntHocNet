@@ -94,7 +94,8 @@ it was dispatched at, fails unless HEAD is that commit, and stamps it as
 A single run: `mcp__github__actions_run_trigger` on `benchmark-cell.yml` with
 those inputs. To build an image for a commit, dispatch `campaign-image.yml`
 with `commit=<40 hex>` (the base defaults to the org's shared ns-3.49 image by digest,
-`base-digest`; another `ns3-version` and its `base-digest` only to pair with a 3.48 campaign); its
+`base-digest`; another `ns3-version` and its `base-digest` only to pair with a 3.48 campaign;
+`harness: lock` for a confirmation of a published commit, #1337: routing-bench from `ns3-tools.lock`'s release); its
 summary and `campaign-image` artifact give the digest. `open_pr=true` with
 `cell=<name>` opens a PR adding `results/cells/<name>.txt`.
 paper-benchmark / satellite-benchmark / scenario-matrix were removed in v2.5.0

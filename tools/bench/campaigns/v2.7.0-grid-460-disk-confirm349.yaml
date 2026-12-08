@@ -1,0 +1,92 @@
+# #1337: confirmation of the g460d grid numbers (grid.md's gap decomposition
+# on the 300 m disk oracle, "Current table, measured 2026-11-13 for v2.7.0")
+# on the org's shared ns-3.49 image. Pre-registered on #1337 before dispatch.
+#
+# The published side: tools/bench/campaigns/v2.7.0-grid-460-disk.yaml
+# (generation g460d, never edited), source_sha = this plan's, ns3-dev:3.48-optimized
+# (base sha256:5585a93c...), cells results/cells/grid-<mobility>-<channel>-g460d.txt.
+#
+# This plan is v2.7.0-grid-460-confirm349.yaml (generation g460-c349) with
+# g460d's ONE change, every cell appending
+#   --ns3::oracle::Topology::LinkRangeM=300
+# Same source_sha, same image digest as g460-c349, same six cells, same five
+# arms in one run, same seeds 1-20 in two blocks of 10.
+#
+# What it changes against g460d, and only this:
+#   - image: a campaign image built FROM the shared base
+#     ghcr.io/swarm-routing/ns3-dev@sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b
+#     (ns-3.49 optimized; methodology.md, "One org-wide image (2026-12-08)").
+#   - HARNESS CHANGE: AntHocNet's modules at the published source_sha, but
+#     routing-bench from ns3-tools.lock's release on main at this plan's merge
+#     (swarm-routing/sim-tools v1.2.0, aodv behind IcmpErrorGuardHelper,
+#     NS3-001, #843) instead of the ns3-tools v0.1.0 that commit installs
+#     (decision on #1337, issuecomment-7518236137). campaign-image.yml with
+#     `harness: lock`; the image's io.github.swarm-routing.dependencies label
+#     names the harness.
+#
+# Reading, fixed before dispatch (g460d's own, on these cells; cross-image
+# rule: a different ns-3 release together with a harness change):
+#   1. Control: anthocnet, aodv, olsr and dsdv ##RUN## rows identical to the
+#      g460-c349 cells' (all 80 rows per cell). If not, nothing is composed.
+#   2. tools/bench/gap_decomposition.py per cell: oracle PDR, and for
+#      anthocnet and aodv total, channel and routing pp and the routing share,
+#      routing's per-seed paired 95 % t interval; the sensitivity row on the
+#      g460-c349 cells.
+#   3. CONFIRMED when routing dominates the gap in every cell, as in g460d,
+#      and each interval's sign is g460d's; otherwise the 3.49 table
+#      supersedes it, with the reason. No 3.48 -> 3.49 delta is quoted as an
+#      effect.
+#   4. A number that moves gets an RCAPA before any reading (sim-tools for the
+#      harness or ns-3, AntHocNet for the protocol). Nothing is re-tuned.
+#   Known in advance, as for g460d: scenario_check's matched-set hop gate
+#   FAILs on the disk cells; nothing about hops is read from them.
+#
+# Image: the g460-c349 image (campaign-image.yml run 48103425088), by digest.
+# 6 cells x 2 blocks = 12 jobs, ~4 h each (g460d's estimate), --cap 6.
+#
+#   P=tools/bench/campaigns/v2.7.0-grid-460-disk-confirm349.yaml
+#   ns3-campaign plan     $P
+#   ns3-campaign dispatch $P --cap 6
+#   ns3-campaign status   $P --brief
+#   ns3-campaign collect  $P --out results/cells
+#   ns3-campaign verdicts $P --dir results/cells
+generation: g460d-c349
+ref: main
+repo: swarm-routing/AntHocNet
+source_sha: 00ae02f5b0c16fc2800d060b01c7ecc70b4e3439
+image: ghcr.io/swarm-routing/anthocnet-dev@sha256:ff9fa5d243d5f415a28587cd1d0a4998ef98d8cb091dbef7908f89c71e99927e
+program: routing-compare
+cap: 6
+control: main
+
+arms:
+  main: ""
+
+cells:
+  grid-rwp-tworay:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --pause=30 --propagation=tworay --diag --mobility=rwp --transport=udp --protocols=anthocnet,aodv,olsr,dsdv,oracle --ns3::oracle::Topology::LinkRangeM=300"}
+    blocks: [1, 11]
+  grid-rwp-nakagami:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --pause=30 --propagation=nakagami --diag --mobility=rwp --transport=udp --protocols=anthocnet,aodv,olsr,dsdv,oracle --ns3::oracle::Topology::LinkRangeM=300"}
+    blocks: [1, 11]
+  grid-ssrwp-tworay:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --pause=30 --propagation=tworay --diag --mobility=ssrwp --transport=udp --protocols=anthocnet,aodv,olsr,dsdv,oracle --ns3::oracle::Topology::LinkRangeM=300"}
+    blocks: [1, 11]
+  grid-ssrwp-nakagami:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --pause=30 --propagation=nakagami --diag --mobility=ssrwp --transport=udp --protocols=anthocnet,aodv,olsr,dsdv,oracle --ns3::oracle::Topology::LinkRangeM=300"}
+    blocks: [1, 11]
+  grid-gaussmarkov-tworay:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --pause=0 --propagation=tworay --diag --mobility=gaussmarkov --transport=udp --protocols=anthocnet,aodv,olsr,dsdv,oracle --ns3::oracle::Topology::LinkRangeM=300"}
+    blocks: [1, 11]
+  grid-gaussmarkov-nakagami:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --pause=0 --propagation=nakagami --diag --mobility=gaussmarkov --transport=udp --protocols=anthocnet,aodv,olsr,dsdv,oracle --ns3::oracle::Topology::LinkRangeM=300"}
+    blocks: [1, 11]
+
+jobs:
+  - {arms: [main], cells: "*"}

@@ -1,0 +1,89 @@
+# #1337: confirmation of the g460 grid numbers (grid.md, "The matched set at
+# v2.7.0: re-measured on ns-3 3.48", and methodology.md's hop-bound paragraph)
+# on the org's shared ns-3.49 image. Pre-registered on #1337 before dispatch.
+#
+# The published side: tools/bench/campaigns/v2.7.0-grid-460.yaml (generation
+# g460, never edited), source_sha = this plan's, ns3-dev:3.48-optimized (base
+# sha256:5585a93c...), cells results/cells/grid-<mobility>-<channel>-g460.txt.
+#
+# What this plan changes, and only this:
+#   - image: a campaign image built FROM the shared base
+#     ghcr.io/swarm-routing/ns3-dev@sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b
+#     (ns-3.49 optimized; methodology.md, "One org-wide image (2026-12-08)").
+#   - HARNESS CHANGE: AntHocNet's modules (anthocnet, oracle, and the vendored
+#     arms) are built at the published source_sha, but routing-bench is NOT
+#     the one that commit installs (swarm-routing/ns3-tools v0.1.0, which has
+#     no NS3-001 guard): it is ns3-tools.lock's release on main at this
+#     plan's merge, swarm-routing/sim-tools v1.2.0, whose aodv arm runs behind
+#     IcmpErrorGuardHelper (NS3-001, #843). Decision on #1337
+#     (issuecomment-7518236137). The image is built by campaign-image.yml with
+#     `harness: lock`; its io.github.swarm-routing.dependencies label names
+#     routing-bench=swarm-routing/sim-tools@<the lock's commit>.
+#   Same source_sha, same six cells, same five arms in one run, same seeds
+#   1-20 in two blocks of 10, so the pairing with g460 is by seed.
+#
+# Reading, fixed before dispatch (methodology.md, cross-image rule: 3.48 ->
+# 3.49 is a different ns-3 release, here together with a harness change):
+#   1. scenario_check.py results on each cell; ns3-campaign verdicts.
+#   2. g460's three claims re-read on these cells by the same scripts: the hop
+#      bound (oracle hopsC <= arm hopsC, k/20 per arm and cell) and the
+#      latency signs (anthocnet - oracle, meanC and p99C, paired 95 % t).
+#   3. Each claim is CONFIRMED when its outcome (k/20 per arm, each sign and
+#      whether its interval excludes zero) is the g460 one; otherwise the
+#      3.49 number supersedes it, with the reason. No delta between the 3.48
+#      and the 3.49 numbers is quoted as an effect.
+#   4. A number that moves gets an RCAPA before any reading: in
+#      swarm-routing/sim-tools when the cause is the harness or ns-3, in
+#      AntHocNet when it is the protocol. Nothing is re-tuned.
+#
+# Image: built by campaign-image.yml run 48103425088 (`harness: lock`,
+# commit = source_sha, tag 00ae02f-rb1.2.0-adf4c85-optimized) on the shared
+# base; its anthocnet, oracle, adaptive and routing-bench suites passed there.
+# 6 cells x 2 blocks = 12 jobs, ~4 h each (g460's estimate), --cap 6.
+#
+#   P=tools/bench/campaigns/v2.7.0-grid-460-confirm349.yaml
+#   ns3-campaign plan     $P
+#   ns3-campaign dispatch $P --cap 6
+#   ns3-campaign status   $P --brief
+#   ns3-campaign collect  $P --out results/cells
+#   ns3-campaign verdicts $P --dir results/cells
+generation: g460-c349
+ref: main
+repo: swarm-routing/AntHocNet
+source_sha: 00ae02f5b0c16fc2800d060b01c7ecc70b4e3439
+image: ghcr.io/swarm-routing/anthocnet-dev@sha256:ff9fa5d243d5f415a28587cd1d0a4998ef98d8cb091dbef7908f89c71e99927e
+program: routing-compare
+cap: 6
+control: main
+
+arms:
+  main: ""
+
+cells:
+  grid-rwp-tworay:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --pause=30 --propagation=tworay --diag --mobility=rwp --transport=udp --protocols=anthocnet,aodv,olsr,dsdv,oracle"}
+    blocks: [1, 11]
+  grid-rwp-nakagami:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --pause=30 --propagation=nakagami --diag --mobility=rwp --transport=udp --protocols=anthocnet,aodv,olsr,dsdv,oracle"}
+    blocks: [1, 11]
+  grid-ssrwp-tworay:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --pause=30 --propagation=tworay --diag --mobility=ssrwp --transport=udp --protocols=anthocnet,aodv,olsr,dsdv,oracle"}
+    blocks: [1, 11]
+  grid-ssrwp-nakagami:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --pause=30 --propagation=nakagami --diag --mobility=ssrwp --transport=udp --protocols=anthocnet,aodv,olsr,dsdv,oracle"}
+    blocks: [1, 11]
+  grid-gaussmarkov-tworay:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --pause=0 --propagation=tworay --diag --mobility=gaussmarkov --transport=udp --protocols=anthocnet,aodv,olsr,dsdv,oracle"}
+    blocks: [1, 11]
+  grid-gaussmarkov-nakagami:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --pause=0 --propagation=nakagami --diag --mobility=gaussmarkov --transport=udp --protocols=anthocnet,aodv,olsr,dsdv,oracle"}
+    blocks: [1, 11]
+
+jobs:
+  - {arms: [main], cells: "*"}

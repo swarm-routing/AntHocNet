@@ -191,8 +191,16 @@ shared ns-3 image and one harness:
   An older `source_sha` may install its in-tree routing-bench, without the
   NS3-001 guard: its AODV-family arms can livelock on 3.49. No confirmation
   runs such an arm unguarded, and none adds the guard to the historical tree
-  (that changes the source identity); the maintainer chooses the path on
-  #1337 before any confirmation is dispatched.
+  (that changes the source identity). The path, decided on
+  [#1337](https://github.com/swarm-routing/AntHocNet/issues/1337#issuecomment-7518236137):
+  a confirmation builds AntHocNet's modules at the published `source_sha`
+  and routing-bench from `ns3-tools.lock`'s release (`campaign-image.yml`
+  with `harness: lock`; the image's `io.github.swarm-routing.dependencies`
+  label names it), each plan states that harness change in its header, and
+  the result is read as a confirmation across the image and the harness. A
+  number that moves gets an RCAPA (swarm-routing/sim-tools for the harness
+  or ns-3, AntHocNet for the protocol), never a re-tune. The plans are
+  `tools/bench/campaigns/*-confirm349.yaml`.
 - A plan that already ran is the record and is never edited; a new plan
   pins a campaign image built on the shared digest.
 - A bug that shows up on 3.49 is not worked around here: it gets its RCAPA in
