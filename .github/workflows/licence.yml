@@ -19,10 +19,10 @@ permissions:
 
 jobs:
   headers:
-    uses: swarm-routing/.github/.github/workflows/reusable-licence-check.yml@ef66e272f136bb66a8dc44f36bcad2e4f7325da8 # main@2026-11-29
+    uses: swarm-routing/.github/.github/workflows/reusable-licence-check.yml@01ca90d7cb417b3a5806859f11ad54c5f6391024 # main@2026-12-06
     with:
       dual-roots: core/ tools/ ns3/tools/ docs/tools/ ci/
       core-roots: core/
       gpl-only: docs/tools/mkdocs_hooks.py
       exclude: '^(\.claude|\.devcontainer)/'
-      core-deps: swarm-routing/swarm-core@c54cbbcd97b8277db6423ddd070a214f407aeda5:core
+      core-deps: swarm-routing/swarm-core@da601f31f88c42574b65530b8e6f8fed1f546351:core
