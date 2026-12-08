@@ -41,8 +41,7 @@
 #   Known in advance, as for g460d: scenario_check's matched-set hop gate
 #   FAILs on the disk cells; nothing about hops is read from them.
 #
-# Image: `image:` is added by the PR that pins the g460-c349 image digest,
-# before any dispatch; ns3-campaign refuses to dispatch until then.
+# Image: the g460-c349 image (campaign-image.yml run 48103425088), by digest.
 # 6 cells x 2 blocks = 12 jobs, ~4 h each (g460d's estimate), --cap 6.
 #
 #   P=tools/bench/campaigns/v2.7.0-grid-460-disk-confirm349.yaml
@@ -55,6 +54,7 @@ generation: g460d-c349
 ref: main
 repo: swarm-routing/AntHocNet
 source_sha: 00ae02f5b0c16fc2800d060b01c7ecc70b4e3439
+image: ghcr.io/swarm-routing/anthocnet-dev@sha256:ff9fa5d243d5f415a28587cd1d0a4998ef98d8cb091dbef7908f89c71e99927e
 program: routing-compare
 cap: 6
 control: main

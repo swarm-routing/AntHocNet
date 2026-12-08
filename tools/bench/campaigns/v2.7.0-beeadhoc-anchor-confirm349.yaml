@@ -41,9 +41,9 @@
 #   reading (sim-tools for the harness or ns-3, AntHocNet for the protocol).
 #   Nothing is re-tuned.
 #
-# Image: `image:` is added by the PR that pins the campaign-image.yml
-# (`harness: lock`, commit = source_sha) digest, before any dispatch;
-# ns3-campaign refuses to dispatch until then.
+# Image: built by campaign-image.yml run 48103431607 (`harness: lock`,
+# commit = source_sha, tag f14d5cc-rb1.2.0-adf4c85-optimized) on the shared
+# base; its anthocnet, oracle, adaptive and routing-bench suites passed there.
 # 5 cells x 4 blocks x 2 arms = 40 jobs; v270a's run times are past their
 # retention, so no per-job estimate is recorded here. --cap 12.
 #
@@ -57,6 +57,7 @@ generation: v270a-c349
 ref: main
 repo: swarm-routing/AntHocNet
 source_sha: f14d5ccfead1a0a59547e3df564c51c486ddcec6
+image: ghcr.io/swarm-routing/anthocnet-dev@sha256:4bd7bca437d1b57829fa3054ddd6c2e67d5b0e2ba1dda5de1821e1603a8e3878
 program: routing-compare
 cap: 12
 control: control

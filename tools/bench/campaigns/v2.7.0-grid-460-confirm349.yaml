@@ -36,9 +36,9 @@
 #      swarm-routing/sim-tools when the cause is the harness or ns-3, in
 #      AntHocNet when it is the protocol. Nothing is re-tuned.
 #
-# Image: `image:` is added by the PR that pins the campaign-image.yml
-# (`harness: lock`, commit = source_sha) digest, before any dispatch;
-# ns3-campaign refuses to dispatch until then.
+# Image: built by campaign-image.yml run 48103425088 (`harness: lock`,
+# commit = source_sha, tag 00ae02f-rb1.2.0-adf4c85-optimized) on the shared
+# base; its anthocnet, oracle, adaptive and routing-bench suites passed there.
 # 6 cells x 2 blocks = 12 jobs, ~4 h each (g460's estimate), --cap 6.
 #
 #   P=tools/bench/campaigns/v2.7.0-grid-460-confirm349.yaml
@@ -51,6 +51,7 @@ generation: g460-c349
 ref: main
 repo: swarm-routing/AntHocNet
 source_sha: 00ae02f5b0c16fc2800d060b01c7ecc70b4e3439
+image: ghcr.io/swarm-routing/anthocnet-dev@sha256:ff9fa5d243d5f415a28587cd1d0a4998ef98d8cb091dbef7908f89c71e99927e
 program: routing-compare
 cap: 6
 control: main
