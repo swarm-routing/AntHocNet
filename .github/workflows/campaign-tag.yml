@@ -1,0 +1,113 @@
+name: Campaign tag
+run-name: campaign/${{ inputs.generation }} at ${{ inputs.ref }}
+
+# Tags the commit a frozen campaign ran (#1321). A campaign plan with
+# `freeze: true` (ns3-campaign, swarm-routing/ns3-tools) is pinned by a
+# `campaign/<generation>` tag on the commit its cells ran, so the numbers it
+# produced can always be traced back to that commit, even after the branch
+# it ran from is gone. Agent sessions cannot create tags (their git proxy
+# refuses the push), so the tag is made here with the workflow's own token
+# (maintainer decision 2026-12-02, swarm-routing/.github#921).
+#
+# The commit must be on main: a campaign tag never names a commit that main
+# does not hold. Dispatching again for a tag that already names the same
+# commit changes nothing; a tag that names a different commit is refused,
+# never moved.
+#
+# Dispatch: Actions -> Campaign tag -> Run workflow, or
+#   gh api -X POST repos/swarm-routing/AntHocNet/actions/workflows/campaign-tag.yml/dispatches \
+#     -f ref=main -f 'inputs[generation]=<generation>' -f 'inputs[ref]=<commit or ref>'
+
+on:
+  workflow_dispatch:
+    inputs:
+      generation:
+        description: "the campaign's generation (the tag is campaign/<generation>)"
+        type: string
+        required: true
+      ref:
+        description: "the commit (or a ref naming it) the campaign ran; must be on main"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: campaign-tag-${{ inputs.generation }}
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: create campaign/<generation>
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Harden the runner (audit egress)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        timeout-minutes: 2  # its download and start take seconds (swarm-routing/.github#164)
+        with:
+          egress-policy: audit
+      - name: Resolve the commit, check it is on main, create or confirm the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GENERATION: ${{ inputs.generation }}
+          REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          # A generation is one tag path segment: no slash, no leading dot or dash.
+          if ! [[ "$GENERATION" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ ]] || [[ "$GENERATION" == *..* ]] || [[ "$GENERATION" == *.lock ]]; then
+            echo "::error::generation '$GENERATION' is not a valid tag segment ([A-Za-z0-9._-], no '..', not ending .lock)"
+            exit 1
+          fi
+          tag="campaign/$GENERATION"
+
+          # A ref is a commit SHA or a branch/tag name: only characters that
+          # cannot change the API request path (no ?, #, %, spaces), and git's
+          # ref rules on each '/'-separated component (git check-ref-format):
+          # not empty, no leading '.', no trailing '.' or '.lock', no '..'.
+          bad_ref() { echo "::error::ref '$REF' is not a commit SHA or a valid branch/tag name"; exit 1; }
+          [[ "$REF" =~ ^[A-Za-z0-9._/-]+$ ]] && [[ "$REF" != *..* ]] || bad_ref
+          IFS=/ read -r -a parts <<<"$REF"
+          [[ "$REF" != /* && "$REF" != */ ]] || bad_ref
+          for p in "${parts[@]}"; do
+            [[ -n "$p" && "$p" != .* && "$p" != *. && "$p" != *.lock ]] || bad_ref
+          done
+          sha=$(gh api "repos/$repo/commits/$REF" --jq .sha) || {
+            echo "::error::ref '$REF' does not name a commit in $repo"; exit 1; }
+
+          # On main: main is the commit itself or a descendant of it.
+          status=$(gh api "repos/$repo/compare/main...$sha" --jq .status)
+          case "$status" in
+            identical|behind) ;;
+            *) echo "::error::$sha is not on main (compare main...$sha: $status)"; exit 1 ;;
+          esac
+
+          # An existing tag: same commit is a no-op, a different one is refused.
+          if existing=$(gh api "repos/$repo/git/ref/tags/$tag" 2>/dev/null); then
+            type=$(jq -r .object.type <<<"$existing")
+            at=$(jq -r .object.sha <<<"$existing")
+            # Peel annotated tags (nested ones too) down to the commit.
+            for _ in 1 2 3 4 5 6 7 8; do
+              [ "$type" = tag ] || break
+              obj=$(gh api "repos/$repo/git/tags/$at")
+              type=$(jq -r .object.type <<<"$obj")
+              at=$(jq -r .object.sha <<<"$obj")
+            done
+            if [ "$type" != commit ]; then
+              echo "::error::$tag exists but does not resolve to a commit ($type $at): refusing"
+              exit 1
+            fi
+            if [ "$at" = "$sha" ]; then
+              echo "$tag already names $sha: nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "::error::$tag already exists at $at, not $sha: refusing to move it"
+            exit 1
+          fi
+
+          gh api -X POST "repos/$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$sha" --jq .ref >/dev/null
+          echo "created $tag at $sha (ref '$REF')" | tee -a "$GITHUB_STEP_SUMMARY"
