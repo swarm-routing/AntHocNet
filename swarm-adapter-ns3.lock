@@ -8,8 +8,8 @@
 # (render, every value read from the release); org-bot's release-lock task
 # opens the bump PR when a newer adapter release is out.
 ADAPTER_REPO=swarm-routing/swarm-adapter-ns3
-ADAPTER_TAG=v2.2.2
-ADAPTER_COMMIT=36d9d75eddbd2c8489bfaba822f7abd89163463a
-ADAPTER_VERSION=2.2.2
-ADAPTER_ASSET=swarm-core-2.2.2.tar.gz
-ADAPTER_SHA256=1c81ae04142d7f757cebafdd9f59d4bd871f391166e401cfe88b192a86ddfe17
+ADAPTER_TAG=v2.2.4
+ADAPTER_COMMIT=8181a491cff4dbde8b0fdd7b11278fc022b0a172
+ADAPTER_VERSION=2.2.4
+ADAPTER_ASSET=swarm-core-2.2.4.tar.gz
+ADAPTER_SHA256=0a4bae913936ba26007926329e488dcbd0420e7e84848f01f5ac5a6869640c7e
