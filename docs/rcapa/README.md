@@ -14,10 +14,10 @@ This page is the project's flow and its index.
 ## The flow for this project
 
 The library other projects would consume from AntHocNet is its simulator-free
-`core/`, through the `anthocnet-core` vcpkg port. That port is not published yet (it
-waits in swarm-routing/vcpkg-registry `templates/` until a release installs
-`core/` as a CMake package), so **RCAPA does not apply yet**: the flow below
-starts with the first published port version. The ns-3 module, the GitHub
+`core/`, through the `anthocnet-core` vcpkg port, published in
+swarm-routing/vcpkg-registry from version 2.8.0
+([swarm-routing/vcpkg-registry#61](https://github.com/swarm-routing/vcpkg-registry/pull/61)),
+so the flow below applies from that version on. The ns-3 module, the GitHub
 releases and their Zenodo DOIs are not consumed at a version by another
 project; a defect there is an ordinary `bug` issue.
 
@@ -29,7 +29,7 @@ AntHocNet's failing check.
 
 | | |
 |---|---|
-| Published as | nothing yet: the `anthocnet-core` vcpkg port, from its first published version |
+| Published as | the `anthocnet-core` vcpkg port in swarm-routing/vcpkg-registry, from 2.8.0 |
 | ID prefix | `AHN-NNN` |
 | Ticket | an issue in swarm-routing/AntHocNet, form *Regression in a release (RCAPA)*, title `[rcapa] AHN-NNN <short description>`, labels `rcapa` and `bug`, opened from the consumer's finding |
 | Verified by | the consumer's failing build or test against the `anthocnet-core` version that broke and the one before it; then `make test` (core ctest), and in CI `ci-core.yml` (`core`, `core-sanitizers` under ASan + UBSan, `codec-fuzz`) and the ns-3 gates of `ci-ns3.yml` |
@@ -56,6 +56,7 @@ sequenceDiagram
 
 | ID | RCAPA | RCAPA ticket | Fixed in |
 |----|-------|--------------|----------|
+| AHN-001 | [The browser build sends different pheromone bytes than the native one (libm pow/exp, 1 ULP)](rcapa-wasm-frames-differ-by-one-ulp.md) | [swarm-routing/AntHocNet#1294](https://github.com/swarm-routing/AntHocNet/issues/1294) | v2.10.0 ([10.5281/zenodo.24731885](https://doi.org/10.5281/zenodo.24731885)); `anthocnet-core` 2.10.0 at registry baseline `10000f1` |
 
 ## Adding one: the ticket first
 
