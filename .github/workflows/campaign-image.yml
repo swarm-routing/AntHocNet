@@ -41,6 +41,18 @@ name: Campaign image
 # and `base-digest` together (`base-digest` empty resolves that tag's digest
 # once). Either way the digest, not the tag, is what the cells run
 # (docs/benchmarks/methodology.md, "One org-wide image").
+#
+# Harness (#1337): `harness: commit` (the default) builds the routing-bench
+# the commit itself installs. `harness: lock` is for a confirmation of a
+# published number on the shared image: AntHocNet's modules at the commit,
+# routing-bench from the dispatched ref's ns3-tools.lock release (its tagged
+# commit, built as a reusable-ns3-image.yml dependency, so the image's
+# io.github.swarm-routing.dependencies label names
+# routing-bench=<NS3_TOOLS_REPO>@<NS3_TOOLS_COMMIT>). Its tag carries the
+# harness version, `<commit7>-rb<version>-<base7>-optimized`, so it never
+# reuses a plain image of the same commit. The modules are the ones the
+# commit's own `make install-ns3 BASELINES=1` lays out, so a commit from
+# before swarm-core (#1019) builds too.
 on:
   workflow_dispatch:
     inputs:
@@ -56,6 +68,11 @@ on:
         description: "40-char commit to build; empty = the head of the dispatched ref"
         type: string
         default: ''
+      harness:
+        description: "routing-bench: `commit` (what the commit installs) or `lock` (the dispatched ref's ns3-tools.lock release; a confirmation, #1337)"
+        type: choice
+        options: [commit, lock]
+        default: commit
   workflow_call:
     inputs:
       ns3-version:
@@ -67,6 +84,9 @@ on:
       commit:
         type: string
         default: ''
+      harness:
+        type: string
+        default: commit
     outputs:
       image:
         description: "ghcr.io/<owner>/anthocnet-dev@sha256:..."
@@ -81,12 +101,17 @@ permissions:
 jobs:
   resolve:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5  # longest green run: 0.3 min (#982)
+    timeout-minutes: 10  # longest green run: 0.3 min (#982), before the module layout below
     outputs:
       commit: ${{ steps.c.outputs.commit }}
       commit7: ${{ steps.c.outputs.commit7 }}
       version: ${{ steps.c.outputs.version }}
       base-digest: ${{ steps.c.outputs.base-digest }}
+      harness: ${{ steps.c.outputs.harness }}
+      tag: ${{ steps.m.outputs.tag }}
+      modules: ${{ steps.m.outputs.modules }}
+      dependencies: ${{ steps.m.outputs.dependencies }}
+      suites: ${{ steps.m.outputs.suites }}
     steps:
       - name: Harden the runner (audit egress)
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -98,6 +123,7 @@ jobs:
           COMMIT_IN: ${{ inputs.commit }}
           VERSION_IN: ${{ inputs.ns3-version }}
           BASE_IN: ${{ inputs.base-digest }}
+          HARNESS_IN: ${{ inputs.harness }}
           # The org's shared image (maintainer decision 2026-12-08): ns-3.49 only.
           SHARED: sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b
         run: |
@@ -110,8 +136,56 @@ jobs:
           # The shared digest is ns-3.49's image: another release needs its own base.
           [ "$BASE_IN" != "$SHARED" ] || [ "$VERSION" = 3.49 ] \
             || { echo "::error::base-digest is the org's ns-3.49 image; for ns3-version $VERSION pass its own base-digest (empty resolves the tag)"; exit 1; }
-          printf 'commit=%s\ncommit7=%s\nversion=%s\nbase-digest=%s\n' "$c" "${c:0:7}" "$VERSION" "$BASE_IN" >> "$GITHUB_OUTPUT"
-          echo "building ${GITHUB_REPOSITORY}@$c on ns3-dev:${VERSION}-optimized${BASE_IN:+@$BASE_IN}"
+          HARNESS=${HARNESS_IN:-commit}
+          [[ "$HARNESS" =~ ^(commit|lock)$ ]] || { echo "::error::harness must be commit or lock (got '$HARNESS')"; exit 1; }
+          printf 'commit=%s\ncommit7=%s\nversion=%s\nbase-digest=%s\nharness=%s\n' "$c" "${c:0:7}" "$VERSION" "$BASE_IN" "$HARNESS" >> "$GITHUB_OUTPUT"
+          echo "building ${GITHUB_REPOSITORY}@$c on ns3-dev:${VERSION}-optimized${BASE_IN:+@$BASE_IN}, harness $HARNESS"
+      # The dispatched ref: its ns3-tools.lock names the harness for `lock`.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The modules the commit lays out, and the harness
+        id: m
+        env:
+          COMMIT: ${{ steps.c.outputs.commit }}
+          COMMIT7: ${{ steps.c.outputs.commit7 }}
+          HARNESS: ${{ steps.c.outputs.harness }}
+        run: |
+          set -euo pipefail
+          lockval() { sed -n "s/^$1=//p" ns3-tools.lock; }
+          deps=""
+          tag="${COMMIT7}-{base7}"
+          if [ "$HARNESS" = lock ]; then
+            repo=$(lockval NS3_TOOLS_REPO); rcommit=$(lockval NS3_TOOLS_COMMIT); ver=$(lockval NS3_TOOLS_VERSION)
+            [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ && "$rcommit" =~ ^[0-9a-f]{40}$ && "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+              || { echo "::error::ns3-tools.lock names no repo, commit and version"; exit 1; }
+            deps="routing-bench=${repo}@${rcommit}:ns3/routing-bench"
+            tag="${COMMIT7}-rb${ver}-{base7}"
+          fi
+          # Lay the commit out as the image job's stage does and keep, in build
+          # order, the modules it produced (routing-bench only for `commit`).
+          git fetch -q --depth 1 origin "$COMMIT"
+          git checkout -q FETCH_HEAD
+          mkdir -p .stage/contrib && touch .stage/CMakeLists.txt
+          make -s install-ns3 NS3DIR="$PWD/.stage" BASELINES=1
+          mods=()
+          for m in swarm-core routing-bench oracle aomdv gpsr adaptive anthocnet; do
+            [ "$m" != routing-bench ] || [ "$HARNESS" = commit ] || continue
+            [ ! -f ".stage/contrib/$m/CMakeLists.txt" ] || mods+=("$m=.stage/contrib/$m")
+          done
+          [ -f .stage/contrib/anthocnet/CMakeLists.txt ] || { echo "::error::$COMMIT lays out no anthocnet module"; exit 1; }
+          # The suites ci-ns3.yml runs (gpsr has none), of the modules built.
+          suites=()
+          for s in anthocnet oracle adaptive routing-bench; do
+            [ ! -f ".stage/contrib/$s/CMakeLists.txt" ] && [ "$s" != routing-bench ] || suites+=("$s")
+          done
+          {
+            echo "modules=${mods[*]}"
+            echo "dependencies=$deps"
+            echo "suites=${suites[*]}"
+            echo "tag=$tag"
+          } >> "$GITHUB_OUTPUT"
+          echo "modules: ${mods[*]}; dependencies: ${deps:-none}; suites: ${suites[*]}; tag: $tag"
 
   image:
     needs: resolve
@@ -119,7 +193,7 @@ jobs:
     # the second would move the tag. Serialised, the second finds the tag and
     # reuses it.
     concurrency:
-      group: campaign-image-${{ needs.resolve.outputs.commit }}-${{ needs.resolve.outputs.version }}
+      group: campaign-image-${{ needs.resolve.outputs.commit }}-${{ needs.resolve.outputs.version }}-${{ needs.resolve.outputs.harness }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -138,18 +212,17 @@ jobs:
         git checkout -q FETCH_HEAD &&
         mkdir -p .stage/contrib && touch .stage/CMakeLists.txt &&
         make -s install-ns3 NS3DIR="$PWD/.stage" BASELINES=1
-      modules: >-
-        swarm-core=.stage/contrib/swarm-core
-        routing-bench=.stage/contrib/routing-bench oracle=.stage/contrib/oracle
-        aomdv=.stage/contrib/aomdv gpsr=.stage/contrib/gpsr
-        adaptive=.stage/contrib/adaptive anthocnet=.stage/contrib/anthocnet
-      # The suites ci-ns3.yml runs (gpsr has none).
-      test-suites: anthocnet oracle adaptive routing-bench
+      # The modules the commit lays out (resolve), in build order; with
+      # `harness: lock`, routing-bench is the locked release, a dependency.
+      modules: ${{ needs.resolve.outputs.modules }}
+      dependencies: ${{ needs.resolve.outputs.dependencies }}
+      # The suites ci-ns3.yml runs (gpsr has none), of the modules built.
+      test-suites: ${{ needs.resolve.outputs.suites }}
       ns3-version: ${{ needs.resolve.outputs.version }}
       base-digest: ${{ needs.resolve.outputs.base-digest }}
       profiles: '["optimized"]'
       image: anthocnet-dev
-      tag: ${{ needs.resolve.outputs.commit7 }}-{base7}
+      tag: ${{ needs.resolve.outputs.tag }}
       push: true
       skip-existing: true
 
@@ -170,6 +243,7 @@ jobs:
           IMAGE: ${{ needs.image.outputs.image }}
           COMMIT: ${{ needs.resolve.outputs.commit }}
           VERSION: ${{ needs.resolve.outputs.version }}
+          DEPS: ${{ needs.resolve.outputs.dependencies }}
           OWNER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
@@ -179,7 +253,7 @@ jobs:
           echo "$IMAGE" > image.txt
           {
             echo "### Campaign image"
-            echo "\`$IMAGE\` (${GITHUB_REPOSITORY}@${COMMIT}, ns3-dev ${VERSION}-optimized)"
+            echo "\`$IMAGE\` (${GITHUB_REPOSITORY}@${COMMIT}, ns3-dev ${VERSION}-optimized${DEPS:+, harness $DEPS})"
             echo
             echo "Pin it in the campaign plan: \`source_sha: ${COMMIT}\`, \`image: $IMAGE\`; then \`ns3-campaign dispatch PLAN\`"
           } >> "$GITHUB_STEP_SUMMARY"
