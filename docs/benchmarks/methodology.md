@@ -188,6 +188,11 @@ shared ns-3 image and one harness:
   paired, same `source_sha`, ≥ 20 seeds, and read by the cross-image rule
   (3.48 → 3.49 is a different ns-3 release). That work is
   [#1337](https://github.com/swarm-routing/AntHocNet/issues/1337).
+  An older `source_sha` may install its in-tree routing-bench, without the
+  NS3-001 guard: its AODV-family arms can livelock on 3.49. No confirmation
+  runs such an arm unguarded, and none adds the guard to the historical tree
+  (that changes the source identity); the maintainer chooses the path on
+  #1337 before any confirmation is dispatched.
 - A plan that already ran is the record and is never edited; a new plan
   pins a campaign image built on the shared digest.
 - A bug that shows up on 3.49 is not worked around here: it gets its RCAPA in
