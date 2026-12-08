@@ -1,0 +1,152 @@
+# #1337: confirmation of the SAGIN v2.4.0 table (docs/benchmarks/satellite/
+# sagin.md, "Results (v2.4.0)") on the org's shared ns-3.49 image, without its
+# gpsr3d rows. Pre-registered on #1337 before dispatch.
+#
+# The published side: tools/bench/campaigns/v2.4.0-sagin.yaml (generation
+# v240, never edited), legacy in-job build on ghcr.io/danieljoppi/ns3:3.48
+# (ns-3 3.48), cells results/cells/sagin-<shell>-<arm>-v240.txt (each cell's
+# `source:` below). Its cells recorded three commits in their ##PROV##:
+# cd4a765 (11 cells), d90798f (5) and 770c85b (the two Starlink gpsr3d cells).
+#
+# Decisions on #1337 (issuecomment-7525554460):
+#   - Per-arm pins: each arm builds at the commit its published cells
+#     recorded, never one rebased commit. The arms are the commits; each cell
+#     runs in the arm of its published commit only (`jobs` below).
+#   - gpsr3d is NOT confirmed on ns-3.49: the historical leo-walker installs it
+#     outside the NS3-001 ICMP guard, and ns-3.49 livelocks a GPSR-family
+#     install without it (AGENTS.md "Build & verify"). Its three cells
+#     (sagin-walker16-gpsr3d, sagin-starlink1-gpsr3d,
+#     sagin-starlink1-storm-gpsr3d) are left out; their v2.4.0 numbers stay on
+#     sagin.md as numbers of their image, with a note that they are not a
+#     release result. 770c85b ran only gpsr3d, so it has no arm here.
+#
+# What this plan changes, and only this:
+#   - image: per arm, a campaign image built FROM the shared base
+#     ghcr.io/swarm-routing/ns3-dev@sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b
+#     (ns-3.49 optimized; methodology.md, "One org-wide image (2026-12-08)"),
+#     instead of the legacy in-job build.
+#   - HARNESS: none changed. The program is leo-walker, AntHocNet's own
+#     example at the pinned commit; it links no routing-bench. Images built
+#     with `harness: commit` (the commit's in-tree routing-bench is in the
+#     image, unused here). No arm run here is AODV- or GPSR-family (anthocnet,
+#     opspf, geo-greedy, oracle, oracle-delay).
+#   Same 15 non-gpsr3d cells, same flags, same seeds 1-20 in one job per cell.
+#
+# Reading, fixed before dispatch (cross-image rule: 3.48 -> 3.49 is a
+# different ns-3 release):
+#   1. scenario_check.py results on each cell.
+#   2. The page's claims re-read on these cells by the page's scripts, per
+#      shell and arm (PDR, mean delay, delay99, NRL with 95 % intervals, the
+#      paired comparisons the page quotes), gpsr3d's rows excepted.
+#   3. A claim is CONFIRMED when its sign and whether its interval excludes
+#      zero are v240's; otherwise the 3.49 number supersedes it, with the
+#      reason. A claim that needs a gpsr3d row is reported as not confirmed.
+#      No 3.48 -> 3.49 delta is quoted as an effect.
+#   4. A number that moves gets an RCAPA before any reading (sim-tools for
+#      ns-3, AntHocNet for the protocol). Nothing is re-tuned.
+#
+# Images: campaign-image.yml (`harness: commit`), one per arm, pinned below.
+# 15 jobs (one 20-seed job per cell, as in v240), --cap 8.
+#
+#   P=tools/bench/campaigns/v2.4.0-sagin-confirm349.yaml
+#   ns3-campaign plan     $P
+#   ns3-campaign dispatch $P --cap 8
+#   ns3-campaign status   $P --brief
+#   ns3-campaign collect  $P --out results/cells
+#   ns3-campaign verdicts $P --dir results/cells
+generation: v240sagin-c349
+ref: main
+repo: swarm-routing/AntHocNet
+program: leo-walker
+cap: 8
+control: ccd4a765
+
+arms:
+  ccd4a765: ""
+  cd90798f: ""
+
+pins:
+  ccd4a765: {source_sha: cd4a765c009377ded9c5297b18d1022bcdebac01, image: IMAGE_CD4A765}
+  cd90798f: {source_sha: d90798f2db4d28c8f403cfbe2460ce1735a17a40, image: IMAGE_D90798F}
+
+cells:
+  sagin-walker16-anthocnet:
+    source: sagin-walker16-anthocnet-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=anthocnet --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  sagin-walker16-opspf:
+    source: sagin-walker16-opspf-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  sagin-walker16-geo-greedy:
+    source: sagin-walker16-geo-greedy-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=geo-greedy --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  sagin-walker16-oracle:
+    source: sagin-walker16-oracle-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=oracle --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  sagin-walker16-oracle-delay:
+    source: sagin-walker16-oracle-delay-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=oracle-delay --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  sagin-starlink1-anthocnet:
+    source: sagin-starlink1-anthocnet-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=anthocnet --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  sagin-starlink1-opspf:
+    source: sagin-starlink1-opspf-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  sagin-starlink1-geo-greedy:
+    source: sagin-starlink1-geo-greedy-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=geo-greedy --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  sagin-starlink1-oracle:
+    source: sagin-starlink1-oracle-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=oracle --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  sagin-starlink1-oracle-delay:
+    source: sagin-starlink1-oracle-delay-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=oracle-delay --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  sagin-starlink1-storm-anthocnet:
+    source: sagin-starlink1-storm-anthocnet-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=anthocnet --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --massFailAt=150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  sagin-starlink1-storm-opspf:
+    source: sagin-starlink1-storm-opspf-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --massFailAt=150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  sagin-starlink1-storm-geo-greedy:
+    source: sagin-starlink1-storm-geo-greedy-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=geo-greedy --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --massFailAt=150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  sagin-starlink1-storm-oracle:
+    source: sagin-starlink1-storm-oracle-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=oracle --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --massFailAt=150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  sagin-starlink1-storm-oracle-delay:
+    source: sagin-starlink1-storm-oracle-delay-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=oracle-delay --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --massFailAt=150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+
+# Each cell in the arm of the commit its published cell recorded (##PROV##).
+jobs:
+  - {arms: [ccd4a765], cells: [sagin-walker16-anthocnet, sagin-walker16-opspf, sagin-walker16-geo-greedy, sagin-walker16-oracle, sagin-walker16-oracle-delay, sagin-starlink1-anthocnet, sagin-starlink1-opspf, sagin-starlink1-geo-greedy, sagin-starlink1-oracle, sagin-starlink1-oracle-delay]}
+  - {arms: [cd90798f], cells: [sagin-starlink1-storm-anthocnet, sagin-starlink1-storm-opspf, sagin-starlink1-storm-geo-greedy, sagin-starlink1-storm-oracle, sagin-starlink1-storm-oracle-delay]}
