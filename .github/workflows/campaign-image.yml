@@ -30,18 +30,28 @@ name: Campaign image
 # `image` (or `pins.<arm>.image`) beside `source_sha` = this commit, and
 # `ns3-campaign` passes both to every benchmark-cell.yml cell (#905).
 #
-# Version rule: the default is `latest`, the release ns-3 supports. The
-# AODV-family arms (aodv, aomdv) run behind routing-bench's ICMP no-route
-# guard, so ns-3.49's AODV livelock (#843, NS3-001) does not hang them; an
-# older release is a deliberate input (a control against a 3.48 campaign).
-# Either way the digest, not the tag, is what the cells run.
+# Base rule (maintainer decision 2026-12-08, swarm-routing/.github#1197): every
+# org campaign runs on one shared ns-3 image, so the default base is that
+# image by digest, ns3-dev 3.49-optimized =
+# sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b
+# (`base-digest`), whatever the tag resolves to later. The AODV-family arms
+# (aodv, aomdv) run behind routing-bench's ICMP no-route guard, so ns-3.49's
+# AODV livelock (#843, NS3-001) does not hang them. Another base is a
+# deliberate input (a control against a 3.48 campaign): pass `ns3-version`
+# and `base-digest` together (`base-digest` empty resolves that tag's digest
+# once). Either way the digest, not the tag, is what the cells run
+# (docs/benchmarks/methodology.md, "One org-wide image").
 on:
   workflow_dispatch:
     inputs:
       ns3-version:
-        description: "ns3-dev version: `latest` (the release ns-3 supports), or X.Y on purpose"
+        description: "ns3-dev version of the base: 3.49, the org's shared image; another X.Y (or `latest`) on purpose, with base-digest"
         type: string
-        default: 'latest'
+        default: '3.49'
+      base-digest:
+        description: "sha256:<64 hex> of ns3-dev:<ns3-version>-optimized to build FROM: the org's shared image by default; empty = resolve the tag once"
+        type: string
+        default: 'sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b'
       commit:
         description: "40-char commit to build; empty = the head of the dispatched ref"
         type: string
@@ -50,7 +60,10 @@ on:
     inputs:
       ns3-version:
         type: string
-        default: 'latest'
+        default: '3.49'
+      base-digest:
+        type: string
+        default: 'sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b'
       commit:
         type: string
         default: ''
@@ -73,6 +86,7 @@ jobs:
       commit: ${{ steps.c.outputs.commit }}
       commit7: ${{ steps.c.outputs.commit7 }}
       version: ${{ steps.c.outputs.version }}
+      base-digest: ${{ steps.c.outputs.base-digest }}
     steps:
       - name: Harden the runner (audit egress)
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -83,14 +97,21 @@ jobs:
         env:
           COMMIT_IN: ${{ inputs.commit }}
           VERSION_IN: ${{ inputs.ns3-version }}
+          BASE_IN: ${{ inputs.base-digest }}
+          # The org's shared image (maintainer decision 2026-12-08): ns-3.49 only.
+          SHARED: sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b
         run: |
           set -euo pipefail
           c=${COMMIT_IN:-$GITHUB_SHA}
-          VERSION=${VERSION_IN:-latest}
+          VERSION=${VERSION_IN:-3.49}
           [[ "$c" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::commit must be 40 hex characters (got '$c')"; exit 1; }
           [[ "$VERSION" =~ ^(latest|[0-9]+\.[0-9]+(\.[0-9]+)?)$ ]] || { echo "::error::ns3-version must be latest or X.Y[.Z] (got '$VERSION')"; exit 1; }
-          printf 'commit=%s\ncommit7=%s\nversion=%s\n' "$c" "${c:0:7}" "$VERSION" >> "$GITHUB_OUTPUT"
-          echo "building ${GITHUB_REPOSITORY}@$c on ns3-dev:${VERSION}-optimized"
+          [ -z "$BASE_IN" ] || [[ "$BASE_IN" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::base-digest must be sha256:<64 hex> or empty (got '$BASE_IN')"; exit 1; }
+          # The shared digest is ns-3.49's image: another release needs its own base.
+          [ "$BASE_IN" != "$SHARED" ] || [ "$VERSION" = 3.49 ] \
+            || { echo "::error::base-digest is the org's ns-3.49 image; for ns3-version $VERSION pass its own base-digest (empty resolves the tag)"; exit 1; }
+          printf 'commit=%s\ncommit7=%s\nversion=%s\nbase-digest=%s\n' "$c" "${c:0:7}" "$VERSION" "$BASE_IN" >> "$GITHUB_OUTPUT"
+          echo "building ${GITHUB_REPOSITORY}@$c on ns3-dev:${VERSION}-optimized${BASE_IN:+@$BASE_IN}"
 
   image:
     needs: resolve
@@ -125,6 +146,7 @@ jobs:
       # The suites ci-ns3.yml runs (gpsr has none).
       test-suites: anthocnet oracle adaptive routing-bench
       ns3-version: ${{ needs.resolve.outputs.version }}
+      base-digest: ${{ needs.resolve.outputs.base-digest }}
       profiles: '["optimized"]'
       image: anthocnet-dev
       tag: ${{ needs.resolve.outputs.commit7 }}-{base7}

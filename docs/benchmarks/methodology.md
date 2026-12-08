@@ -146,8 +146,9 @@ published GHCR images (Actions → workflow → *Run workflow*):
 **Published numbers pin an ns3-dev digest and a campaign-image digest, never
 a rolling tag** (#866, swarm-routing/.github#107). A campaign first builds its
 image once: `campaign-image.yml` builds the AntHocNet modules of one commit
-`FROM` the digest of `ghcr.io/swarm-routing/ns3-dev:<ver>-optimized`
-(`latest` by default; the AODV-family arms run behind routing-bench's ICMP
+`FROM` a digest of `ghcr.io/swarm-routing/ns3-dev:<ver>-optimized`
+(the org's shared ns-3.49 image by default, "One org-wide image" below;
+the AODV-family arms run behind routing-bench's ICMP
 no-route guard, so ns-3.49's AODV livelock #843 does not hang them), tests them and pushes
 `anthocnet-dev:<commit7>-<base7>-optimized` (`anthocnet-ns3-campaign` before
 #987); the campaign plan
@@ -165,6 +166,33 @@ was retired (#987; [`docker/README.md`](../../docker/README.md)).
 The move changes the toolchain (gcc-11/ns-3.42 to gcc-13/ns-3.48), and the
 control campaign [#867](https://github.com/swarm-routing/AntHocNet/issues/867)
 measured what that does ([results](v2.7.x-image-control.md)).
+
+**One org-wide image (2026-12-08).** **Maintainer decision, recorded on
+[swarm-routing/.github#1197](https://github.com/swarm-routing/.github/issues/1197#issuecomment-7517798833).**
+Every protocol in the org runs its registered and published campaigns on one
+shared ns-3 image and one harness:
+
+- **image:** `ghcr.io/swarm-routing/ns3-dev@sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b`
+  (ns-3.49, `optimized`). `campaign-image.yml` builds `FROM` it by default
+  (`base-digest`, whatever `ns3-dev:3.49-optimized` resolves to later), and
+  the `benchmarks.yml` table uses those defaults. Another base is a deliberate
+  input for a control only (`ns3-version` with its own `base-digest`).
+- **harness:** routing-bench from swarm-routing/sim-tools, which carries the
+  NS3-001 AODV livelock guard (`IcmpErrorGuardHelper`, in every sim-tools
+  release since v1.1.3). AntHocNet takes it by release through
+  `ns3-tools.lock` (v1.2.0), never a commit off a release.
+- **Earlier numbers.** A number published on ns-3 3.48 keeps its record: it
+  stays valid as a number of its recorded image and release (the rule
+  below, read 1). It counts as a release result on the shared pins only after
+  one confirmation run there: the published side re-run on the shared image,
+  paired, same `source_sha`, ≥ 20 seeds, and read by the cross-image rule
+  (3.48 → 3.49 is a different ns-3 release). That work is
+  [#1337](https://github.com/swarm-routing/AntHocNet/issues/1337).
+- A plan that already ran is the record and is never edited; a new plan
+  pins a campaign image built on the shared digest.
+- A bug that shows up on 3.49 is not worked around here: it gets its RCAPA in
+  swarm-routing/sim-tools and is fixed there, and a patched base image
+  follows (a new shared digest, by a new decision).
 
 **Cross-image rule.** **Accepted by the maintainer 2026-11-11 (#867, #915).**
 The rule follows the control and its follow-up
