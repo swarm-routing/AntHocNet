@@ -119,6 +119,11 @@ Ptr<bench::Arm> MakeAraArm() {
 Ptr<bench::Arm> MakeTermiteArm() {
     return Create<AdaptiveArm>("termite", "ns3::adaptive::TermiteRoutingProtocol");
 }
+// The same protocol under a second name, so a study can run it beside
+// swarm-routing/Termite's own `termite` arm (swarm-routing/Termite#59).
+Ptr<bench::Arm> MakeTermiteAhnArm() {
+    return Create<AdaptiveArm>("termite-ahn", "ns3::adaptive::TermiteRoutingProtocol");
+}
 Ptr<bench::Arm> MakeQRoutingArm() {
     return Create<AdaptiveArm>("qrouting", "ns3::adaptive::QRoutingProtocol");
 }
@@ -134,6 +139,10 @@ void RegisterArms_adaptive() {
                 &adaptive::MakeAraArm);
     RegisterArm("termite", "Termite (Roth & Wicker 2003), stigmergic (#587)",
                 &adaptive::MakeTermiteArm);
+    RegisterArm("termite-ahn",
+                "Termite (Roth & Wicker 2003) as AntHocNet's adaptive arm, alias for cross-repo "
+                "pairing (swarm-routing/Termite#59)",
+                &adaptive::MakeTermiteAhnArm);
     RegisterArm("qrouting", "tabular Q-routing (Boyan & Littman 1994) (#588)",
                 &adaptive::MakeQRoutingArm);
     RegisterArm("beeadhoc", "BeeAdHoc (Wedde et al. 2005), bee-inspired source routing (#589)",

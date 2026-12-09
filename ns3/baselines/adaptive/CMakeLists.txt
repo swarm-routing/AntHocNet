@@ -36,6 +36,8 @@ set(adaptive_bench_module routing-bench)
 if(EXISTS ${PROJECT_SOURCE_DIR}/contrib/${adaptive_bench_module}/CMakeLists.txt
    AND adaptive_bench_module IN_LIST ns3-all-enabled-modules)
   set(adaptive_bench_sources helper/adaptive-bench-arms.cc)
+  # The test suite's arm-registration case compiles only with the arms.
+  add_compile_definitions(ADAPTIVE_WITH_ROUTING_BENCH)
   set(adaptive_bench_lib lib${adaptive_bench_module})
   set(adaptive_bench_libs ${${adaptive_bench_lib}})
 endif()

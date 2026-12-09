@@ -15,6 +15,14 @@
 #include "ns3/packet.h"
 #include "ns3/test.h"
 
+#ifdef ADAPTIVE_WITH_ROUTING_BENCH
+#include "ns3/internet-stack-helper.h"
+#include "ns3/ipv4.h"
+#include "ns3/node-container.h"
+#include "ns3/routing-bench-arm.h"
+#include "ns3/simulator.h"
+#endif
+
 #include <cmath>
 
 // TestSuite/TestCase enums became scoped (enum class) in ns-3.42 and the
@@ -321,9 +329,51 @@ private:
     }
 };
 
+#ifdef ADAPTIVE_WITH_ROUTING_BENCH
+}  // namespace adaptive
+namespace bench {
+void RegisterArms_adaptive();
+}  // namespace bench
+namespace adaptive {
+
+// swarm-routing/Termite#59: `termite-ahn` is the `termite` arm under a second
+// name, so --protocols=termite-ahn runs the same protocol as --protocols=termite.
+class TermiteAliasArmTest : public TestCase {
+public:
+    TermiteAliasArmTest()
+        : TestCase("harness arms: termite-ahn installs the same protocol as termite") {}
+
+private:
+    void DoRun() override {
+        bench::ArmRegistry& reg = bench::Registry();
+        // test-runner does not run the harness's start-up registration.
+        if (!reg.Has("termite-ahn")) bench::RegisterArms_adaptive();
+        for (const char* name : {"termite", "termite-ahn"}) {
+            NS_TEST_ASSERT_MSG_EQ(reg.Has(name), true, name << " is registered");
+            Ptr<bench::Arm> arm = reg.Make(name);
+            NS_TEST_ASSERT_MSG_NE(arm, nullptr, name << " makes an arm");
+            NS_TEST_ASSERT_MSG_EQ(arm->Name(), std::string(name), "the arm reports its own name");
+            bench::RunContext run;
+            run.nodes.Create(1);
+            InternetStackHelper internet;
+            arm->InstallRouting(internet, run);
+            internet.Install(run.nodes);
+            Ptr<Ipv4RoutingProtocol> rp = run.nodes.Get(0)->GetObject<Ipv4>()->GetRoutingProtocol();
+            NS_TEST_ASSERT_MSG_EQ(rp->GetInstanceTypeId().GetName(),
+                                  std::string("ns3::adaptive::TermiteRoutingProtocol"),
+                                  name << " installs Termite");
+        }
+        Simulator::Destroy();
+    }
+};
+#endif
+
 class AdaptiveTestSuite : public TestSuite {
 public:
     AdaptiveTestSuite() : TestSuite("adaptive", ADAPTIVE_TEST_TYPE_UNIT) {
+#ifdef ADAPTIVE_WITH_ROUTING_BENCH
+        AddTestCase(new TermiteAliasArmTest, ADAPTIVE_TEST_QUICK);
+#endif
         AddTestCase(new PheromoneDecayTest, ADAPTIVE_TEST_QUICK);
         AddTestCase(new BoundedTableTest, ADAPTIVE_TEST_QUICK);
         AddTestCase(new SelectionTest, ADAPTIVE_TEST_QUICK);
