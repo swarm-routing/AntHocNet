@@ -116,11 +116,9 @@ private:
 Ptr<bench::Arm> MakeAraArm() {
     return Create<AdaptiveArm>("ara", "ns3::adaptive::AraRoutingProtocol");
 }
-Ptr<bench::Arm> MakeTermiteArm() {
-    return Create<AdaptiveArm>("termite", "ns3::adaptive::TermiteRoutingProtocol");
-}
-// The same protocol under a second name, so a study can run it beside
-// swarm-routing/Termite's own `termite` arm (swarm-routing/Termite#59).
+// `termite-ahn`, renamed from `termite` (pre-v2.10): swarm-routing/Termite owns
+// the arm name `termite` org-wide, and this one runs beside it
+// (swarm-routing/Termite#59).
 Ptr<bench::Arm> MakeTermiteAhnArm() {
     return Create<AdaptiveArm>("termite-ahn", "ns3::adaptive::TermiteRoutingProtocol");
 }
@@ -137,8 +135,6 @@ namespace bench {
 void RegisterArms_adaptive() {
     RegisterArm("ara", "ARA (Gunes et al. 2002), purely reactive ACO (#586)",
                 &adaptive::MakeAraArm);
-    RegisterArm("termite", "Termite (Roth & Wicker 2003), stigmergic (#587)",
-                &adaptive::MakeTermiteArm);
     RegisterArm("termite-ahn",
                 "Termite (Roth & Wicker 2003) as AntHocNet's adaptive arm, alias for cross-repo "
                 "pairing (swarm-routing/Termite#59)",

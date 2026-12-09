@@ -336,33 +336,33 @@ void RegisterArms_adaptive();
 }  // namespace bench
 namespace adaptive {
 
-// swarm-routing/Termite#59: `termite-ahn` is the `termite` arm under a second
-// name, so --protocols=termite-ahn runs the same protocol as --protocols=termite.
-class TermiteAliasArmTest : public TestCase {
+// swarm-routing/Termite#59: the adaptive Termite arm is `termite-ahn` (renamed
+// from `termite`, pre-v2.10), and this module no longer claims `termite`,
+// which swarm-routing/Termite's own arm owns.
+class TermiteAhnArmTest : public TestCase {
 public:
-    TermiteAliasArmTest()
-        : TestCase("harness arms: termite-ahn installs the same protocol as termite") {}
+    TermiteAhnArmTest()
+        : TestCase("harness arms: termite-ahn installs Termite; termite is not claimed") {}
 
 private:
     void DoRun() override {
         bench::ArmRegistry& reg = bench::Registry();
         // test-runner does not run the harness's start-up registration.
         if (!reg.Has("termite-ahn")) bench::RegisterArms_adaptive();
-        for (const char* name : {"termite", "termite-ahn"}) {
-            NS_TEST_ASSERT_MSG_EQ(reg.Has(name), true, name << " is registered");
-            Ptr<bench::Arm> arm = reg.Make(name);
-            NS_TEST_ASSERT_MSG_NE(arm, nullptr, name << " makes an arm");
-            NS_TEST_ASSERT_MSG_EQ(arm->Name(), std::string(name), "the arm reports its own name");
-            bench::RunContext run;
-            run.nodes.Create(1);
-            InternetStackHelper internet;
-            arm->InstallRouting(internet, run);
-            internet.Install(run.nodes);
-            Ptr<Ipv4RoutingProtocol> rp = run.nodes.Get(0)->GetObject<Ipv4>()->GetRoutingProtocol();
-            NS_TEST_ASSERT_MSG_EQ(rp->GetInstanceTypeId().GetName(),
-                                  std::string("ns3::adaptive::TermiteRoutingProtocol"),
-                                  name << " installs Termite");
-        }
+        NS_TEST_ASSERT_MSG_EQ(reg.Has("termite-ahn"), true, "termite-ahn is registered");
+        NS_TEST_ASSERT_MSG_EQ(reg.Has("termite"), false, "this module does not claim termite");
+        Ptr<bench::Arm> arm = reg.Make("termite-ahn");
+        NS_TEST_ASSERT_MSG_NE(arm, nullptr, "termite-ahn makes an arm");
+        NS_TEST_ASSERT_MSG_EQ(arm->Name(), std::string("termite-ahn"), "the arm's name");
+        bench::RunContext run;
+        run.nodes.Create(1);
+        InternetStackHelper internet;
+        arm->InstallRouting(internet, run);
+        internet.Install(run.nodes);
+        Ptr<Ipv4RoutingProtocol> rp = run.nodes.Get(0)->GetObject<Ipv4>()->GetRoutingProtocol();
+        NS_TEST_ASSERT_MSG_EQ(rp->GetInstanceTypeId().GetName(),
+                              std::string("ns3::adaptive::TermiteRoutingProtocol"),
+                              "termite-ahn installs Termite");
         Simulator::Destroy();
     }
 };
@@ -372,7 +372,7 @@ class AdaptiveTestSuite : public TestSuite {
 public:
     AdaptiveTestSuite() : TestSuite("adaptive", ADAPTIVE_TEST_TYPE_UNIT) {
 #ifdef ADAPTIVE_WITH_ROUTING_BENCH
-        AddTestCase(new TermiteAliasArmTest, ADAPTIVE_TEST_QUICK);
+        AddTestCase(new TermiteAhnArmTest, ADAPTIVE_TEST_QUICK);
 #endif
         AddTestCase(new PheromoneDecayTest, ADAPTIVE_TEST_QUICK);
         AddTestCase(new BoundedTableTest, ADAPTIVE_TEST_QUICK);

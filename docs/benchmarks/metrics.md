@@ -476,7 +476,7 @@ route to the queue column). On the other arms the quantity is unmeasured, and
 per the #382 rule absence — not zero — is the encoding.
 
 The second bracketed tail appears **only on the adaptive arms** (`ara`,
-`termite`, `qrouting`), whose drop book is kept per packet — see
+`termite-ahn`, `qrouting`), whose drop book is kept per packet — see
 [Per-packet terminal fate on the adaptive arms](#per-packet-terminal-fate-on-the-adaptive-arms-761)
 below.
 
@@ -563,7 +563,8 @@ rather than by a human noticing a negative percentage.
 
 ### Per-packet terminal fate on the adaptive arms (#761)
 
-The adaptive arms (`ara`, `termite`, `qrouting`; `ns3::adaptive::RoutingBase`)
+The adaptive arms (`ara`, `termite-ahn`, `qrouting`; `ns3::adaptive::RoutingBase`;
+`termite-ahn` was `termite` in the cells before its rename, pre-v2.10)
 recover a data packet the MAC or ARP dropped and re-route it (`MacReinject` /
 `ArpReinject`), so one offered packet can be lost on several hops before it is
 delivered or finally dropped. Every book above counts loss **events** —
@@ -871,7 +872,7 @@ once *or* fewer packets held repeatedly. These counters cannot tell the two
 apart, and the distinction matters for the protocol story.
 
 *Rows appear for the instrumented arms only:* AntHocNet and, since #805, the
-adaptive arms (`ara`, `termite`, `qrouting`, `beeadhoc`). AODV also queues
+adaptive arms (`ara`, `termite-ahn`, `qrouting`, `beeadhoc`). AODV also queues
 during route discovery (`aodv::RequestQueue`) and OLSR/DSDV do not queue at
 all, but **none of them is instrumented**, so no row is printed for them. A
 row of zeros would assert "this protocol never held a packet" when the truth
