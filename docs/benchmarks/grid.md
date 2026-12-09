@@ -804,6 +804,29 @@ printed). That is the derived radius acting as the reference it is, not a
 bound, and the reason the disk is the headline. Routing still dominates AODV's
 gap in every cell under either reference.
 
+**Confirmed on ns-3 3.49 ([#1337](https://github.com/swarm-routing/AntHocNet/issues/1337)).**
+The same cells, source, arms, seeds and 300 m disk, re-run on the org's shared
+image (`ns3-dev:3.49-optimized@sha256:adf4c856…`) with routing-bench from
+`ns3-tools.lock` (sim-tools v1.2.0; each cell's `##PROV##` names it). Plan:
+[`tools/bench/campaigns/v2.7.0-grid-460-disk-confirm349.yaml`](../../tools/bench/campaigns/v2.7.0-grid-460-disk-confirm349.yaml)
+(generation `g460d-c349`), pre-registered on #1337 before dispatch; cells
+`results/cells/grid-<mobility>-<channel>-g460d-c349.txt`. Read by the same
+scripts under the plan's rule; no 3.48 → 3.49 delta is quoted as an effect
+(cross-image rule).
+
+- **Control:** the anthocnet, aodv, olsr and dsdv `##RUN##` rows of every
+  `g460d-c349` cell are byte-identical to the `g460-c349` cell's (80 of 80
+  per cell).
+- **Confirmed:** routing dominates the gap in every cell (anthocnet
+  88.4–95.7 %, aodv 95.6–99.5 %), and every routing interval lies above zero,
+  as in `g460d`. On the sensitivity row (the `g460-c349` cells) every sign is
+  the `g460` one: AntHocNet's routing interval lies below zero on two-ray (it
+  out-delivers the derived-radius oracle) and above zero on Nakagami; AODV's
+  lies above zero everywhere.
+- `scenario_check.py results`: every FAIL is the matched-set hop gate
+  (62–80 per cell), pre-registered as expected; no hop number is read from
+  these cells.
+
 #### Superseded: the v1.5.0 decomposition (300 m `--range`, before #464)
 
 Measured at `40b434d` / `4611bbb` on ns-3 3.42, with the oracle then pinned to
