@@ -70,7 +70,7 @@ esac
 # three post-v1.4.0 arms once went unchecked, #421/#435).
 cd "$NS3DIR"
 arms=$({ ./ns3 run "$prog --PrintHelp" 2>&1 || true; } \
-    | sed -n 's/.*Comma-separated list (\([a-z0-9,]*\)).*/\1/p' | head -n 1 | tr ',' '|')
+    | sed -n 's/.*Comma-separated list (\([a-z0-9,-]*\)).*/\1/p' | head -n 1 | tr ',' '|')
 if [ -z "$arms" ]; then
     echo "FAIL [determinism:$HARNESS]: could not read the arm list from $prog --PrintHelp"
     exit 1
