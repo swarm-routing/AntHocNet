@@ -627,7 +627,7 @@ jobs:
       # release; the site's weekly run is the backstop.
       - name: Org bot token (for the site dispatch)
         id: bot
-        uses: swarm-routing/.github/.github/actions/bot-token@8711161ff3353e01e50fc04521b3dc7eb922a213 # main@2026-12-10
+        uses: swarm-routing/.github/.github/actions/bot-token@cad8e89e0eb710e0e4c839e816d5aecaf1ff5f44 # main@2026-12-10
         continue-on-error: true
         timeout-minutes: 2
         with:
@@ -798,7 +798,7 @@ jobs:
       - name: Org bot token
         id: bot
         if: ${{ inputs.mode != 'dryrun' }}
-        uses: swarm-routing/.github/.github/actions/bot-token@8711161ff3353e01e50fc04521b3dc7eb922a213 # main@2026-12-10
+        uses: swarm-routing/.github/.github/actions/bot-token@cad8e89e0eb710e0e4c839e816d5aecaf1ff5f44 # main@2026-12-10
         timeout-minutes: 2
         with:
           app-id: ${{ secrets.BOT_APP_ID }}
@@ -892,7 +892,7 @@ jobs:
       packages: write       # push (not used by a dry run)
       id-token: write       # cosign keyless signature
       attestations: write   # build provenance and the SBOM
-    uses: swarm-routing/.github/.github/workflows/reusable-ns3-image.yml@8711161ff3353e01e50fc04521b3dc7eb922a213 # main@2026-12-10
+    uses: swarm-routing/.github/.github/workflows/reusable-ns3-image.yml@cad8e89e0eb710e0e4c839e816d5aecaf1ff5f44 # main@2026-12-10
     with:
       stage: >-
         ${{ inputs.mode != 'dryrun' && format('git fetch -q --depth 1 origin tag {0} && git checkout -q {0} &&', needs.release.outputs.tag) || '' }}
