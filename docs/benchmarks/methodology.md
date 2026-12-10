@@ -200,7 +200,11 @@ shared ns-3 image and one harness:
   the result is read as a confirmation across the image and the harness. A
   number that moves gets an RCAPA (swarm-routing/sim-tools for the harness
   or ns-3, AntHocNet for the protocol), never a re-tune. The plans are
-  `tools/bench/campaigns/*-confirm349.yaml`.
+  `tools/bench/campaigns/*-confirm349.yaml`. The harness change concerns a
+  program that runs on routing-bench (`routing-compare`). A confirmation whose
+  program links none (`leo-walker`, AntHocNet's own example at the published
+  commit: the LEO and SAGIN plans) changes no harness. It builds with
+  `harness: commit`, and its header says so.
 - A plan that already ran is the record and is never edited; a new plan
   pins a campaign image built on the shared digest.
 - A bug that shows up on 3.49 is not worked around here: it gets its RCAPA in

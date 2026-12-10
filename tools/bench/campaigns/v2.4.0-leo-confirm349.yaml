@@ -1,0 +1,158 @@
+# #1337: confirmation of the LEO v2.4.0 table (docs/benchmarks/satellite/
+# leo-walker.md, "Restated at v2.4.0: family-native baselines") on the org's
+# shared ns-3.49 image. Pre-registered on #1337 before dispatch.
+#
+# The published side: tools/bench/campaigns/v2.4.0.yaml (generation v240,
+# never edited), legacy in-job build on ghcr.io/danieljoppi/ns3:3.48 (ns-3
+# 3.48), cells results/cells/leo-<shell>-<arm>-v240.txt (each cell's
+# `source:` below). Its 15 cells recorded two commits in their ##PROV##:
+# 2fc688c (9 cells) and 6b05bff (6 cells).
+#
+# Decision on #1337 (issuecomment-7525554460): per-arm pins. Each arm of this
+# plan builds at the commit its published cells recorded, never one rebased
+# commit. The arms are the two commits; each cell runs in the arm of its
+# published commit only (`jobs` below).
+#
+# What this plan changes, and only this:
+#   - image: per arm, a campaign image built FROM the shared base
+#     ghcr.io/swarm-routing/ns3-dev@sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b
+#     (ns-3.49 optimized; methodology.md, "One org-wide image (2026-12-08)"),
+#     instead of the legacy in-job build.
+#   - HARNESS: none changed. The program is leo-walker, AntHocNet's own
+#     example at the pinned commit; it links no routing-bench. The images are
+#     built with `harness: commit` (the commit's in-tree routing-bench is in
+#     the image, unused here). No arm of this table is AODV- or GPSR-family
+#     (anthocnet, opspf, oracle, oracle-delay, geo-greedy; ADR-0026), so the
+#     NS3-001 guard is not involved.
+#   Same 15 cells, same flags, same seeds 1-20 in one job per cell.
+#
+# Reading, fixed before dispatch (cross-image rule: 3.48 -> 3.49 is a
+# different ns-3 release):
+#   1. scenario_check.py results on each cell; leo-walker's own checks
+#      (geometry anchors, outage book) as the CI smoke reads them.
+#   2. The page's claims re-read on these cells by the page's scripts: per
+#      shell, each arm's PDR, mean delay, delay99 and NRL with their 95 %
+#      intervals, and the paired per-seed comparisons the page quotes
+#      (anthocnet vs opspf, vs geo-greedy, against the oracle bounds).
+#   3. A claim is CONFIRMED when its sign and whether its interval excludes
+#      zero are v240's; otherwise the 3.49 number supersedes it, with the
+#      reason. No 3.48 -> 3.49 delta is quoted as an effect.
+#   4. A number that moves gets an RCAPA before any reading: in
+#      swarm-routing/sim-tools for ns-3, in AntHocNet for the protocol.
+#      Nothing is re-tuned.
+#
+# Images: campaign-image.yml (`harness: commit`), one per arm, pinned below:
+# run 48130054772 (2fc688c) and run 48130059917 (6b05bff); the anthocnet and
+# oracle suites passed on each (the commits register no other suite).
+# 15 jobs (one 20-seed job per cell, as in v240), --cap 8.
+#
+#   P=tools/bench/campaigns/v2.4.0-leo-confirm349.yaml
+#   ns3-campaign plan     $P
+#   ns3-campaign dispatch $P --cap 8
+#   ns3-campaign status   $P --brief
+#   ns3-campaign collect  $P --out results/cells
+# No `ns3-campaign verdicts`: it pairs a cell's arm with the same cell on the
+# control arm, and each cell here runs in one arm only. The comparison is the
+# page's reader (ns3_tool.native_view, the v2.4.0 readings) on v240 and on
+# this generation. It reads <cell>-<proto>-<gen>.txt, so the c6b05bff cells
+# (collected as ...-v240leo-c349-c6b05bff.txt) are staged without the suffix:
+#   S=$(mktemp -d); for f in results/cells/leo-*-v240leo-c349*.txt; do
+#     b=$(basename "$f" .txt); cp "$f" "$S/${b%-c6b05bff}.txt"; done
+#   python3 tools/ns3_tools.py run native_view --gen v240 --dir results/cells
+#   python3 tools/ns3_tools.py run native_view --gen v240leo-c349 --dir "$S"
+generation: v240leo-c349
+ref: main
+repo: swarm-routing/AntHocNet
+program: leo-walker
+cap: 8
+control: c2fc688c
+
+arms:
+  c2fc688c: ""
+  c6b05bff: ""
+
+pins:
+  c2fc688c: {source_sha: 2fc688ceff12c57fef37960f7bf4d806e106f483, image: ghcr.io/swarm-routing/anthocnet-dev@sha256:823711cda0de7c93041f01fff74890d2b26ce6958785804132c6b6d10fb2083d}
+  c6b05bff: {source_sha: 6b05bff6a95cbcd8c1c5cc53a1cea88a780c7602, image: ghcr.io/swarm-routing/anthocnet-dev@sha256:4dbaf714b15abfed759518b80317373140060a0098bea08ceb623cb081291d55}
+
+cells:
+  leo-walker16-anthocnet:
+    source: leo-walker16-anthocnet-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=anthocnet --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  leo-walker16-opspf:
+    source: leo-walker16-opspf-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  leo-walker16-oracle:
+    source: leo-walker16-oracle-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=oracle --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  leo-walker16-oracle-delay:
+    source: leo-walker16-oracle-delay-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=oracle-delay --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  leo-walker16-geo-greedy:
+    source: leo-walker16-geo-greedy-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=geo-greedy --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  leo-starlink1-anthocnet:
+    source: leo-starlink1-anthocnet-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=anthocnet --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  leo-starlink1-opspf:
+    source: leo-starlink1-opspf-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  leo-starlink1-oracle:
+    source: leo-starlink1-oracle-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=oracle --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  leo-starlink1-oracle-delay:
+    source: leo-starlink1-oracle-delay-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=oracle-delay --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  leo-starlink1-geo-greedy:
+    source: leo-starlink1-geo-greedy-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=geo-greedy --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  leo-starlink1-storm-anthocnet:
+    source: leo-starlink1-storm-anthocnet-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=anthocnet --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --massFailAt=150 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  leo-starlink1-storm-opspf:
+    source: leo-starlink1-storm-opspf-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --massFailAt=150 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  leo-starlink1-storm-oracle:
+    source: leo-starlink1-storm-oracle-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=oracle --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --massFailAt=150 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  leo-starlink1-storm-oracle-delay:
+    source: leo-starlink1-storm-oracle-delay-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=oracle-delay --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --massFailAt=150 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  leo-starlink1-storm-geo-greedy:
+    source: leo-starlink1-storm-geo-greedy-v240.txt
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=geo-greedy --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --massFailAt=150 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+
+# Each cell in the arm of the commit its published cell recorded (##PROV##).
+jobs:
+  - {arms: [c2fc688c], cells: [leo-walker16-anthocnet, leo-walker16-opspf, leo-walker16-oracle, leo-walker16-oracle-delay, leo-walker16-geo-greedy, leo-starlink1-anthocnet, leo-starlink1-opspf, leo-starlink1-oracle, leo-starlink1-oracle-delay]}
+  - {arms: [c6b05bff], cells: [leo-starlink1-geo-greedy, leo-starlink1-storm-anthocnet, leo-starlink1-storm-opspf, leo-starlink1-storm-oracle, leo-starlink1-storm-oracle-delay, leo-starlink1-storm-geo-greedy]}

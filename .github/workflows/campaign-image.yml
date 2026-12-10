@@ -174,10 +174,14 @@ jobs:
             [ ! -f ".stage/contrib/$m/CMakeLists.txt" ] || mods+=("$m=.stage/contrib/$m")
           done
           [ -f .stage/contrib/anthocnet/CMakeLists.txt ] || { echo "::error::$COMMIT lays out no anthocnet module"; exit 1; }
-          # The suites ci-ns3.yml runs (gpsr has none), of the modules built.
+          # The suites ci-ns3.yml runs (gpsr has none), of the modules built,
+          # each only where the staged module registers it: an older commit's
+          # in-tree routing-bench has no suite (test.py exits 2 on an unknown
+          # name). The lock's release registers `routing-bench`.
           suites=()
           for s in anthocnet oracle adaptive routing-bench; do
-            [ ! -f ".stage/contrib/$s/CMakeLists.txt" ] && [ "$s" != routing-bench ] || suites+=("$s")
+            if [ "$s" = routing-bench ] && [ "$HARNESS" = lock ]; then suites+=("$s"); continue; fi
+            ! grep -rqs "\"$s\"" ".stage/contrib/$s/test" || suites+=("$s")
           done
           {
             echo "modules=${mods[*]}"
