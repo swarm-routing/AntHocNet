@@ -55,7 +55,17 @@
 #   ns3-campaign dispatch $P --cap 8
 #   ns3-campaign status   $P --brief
 #   ns3-campaign collect  $P --out results/cells
-#   ns3-campaign verdicts $P --dir results/cells
+# No `ns3-campaign verdicts`: it pairs a cell's arm with the same cell on the
+# control arm, and each cell here runs in one arm only. The comparison is the
+# page's reader (ns3_tool.native_view, the v2.4.0 readings) on v240 and on
+# this generation. It reads <cell>-<proto>-<gen>.txt, so the cd90798f cells
+# (collected as ...-v240sagin-c349-cd90798f.txt) are staged without the suffix:
+#   S=$(mktemp -d); for f in results/cells/sagin-*-v240sagin-c349*.txt; do
+#     b=$(basename "$f" .txt); cp "$f" "$S/${b%-cd90798f}.txt"; done
+#   python3 tools/ns3_tools.py run native_view --gen v240 --dir results/cells
+#   python3 tools/ns3_tools.py run native_view --gen v240sagin-c349 --dir "$S"
+# Its best native is chosen among the arms present; on v240 it is opspf in
+# every SAGIN cell, so leaving gpsr3d out does not change the comparison.
 generation: v240sagin-c349
 ref: main
 repo: swarm-routing/AntHocNet

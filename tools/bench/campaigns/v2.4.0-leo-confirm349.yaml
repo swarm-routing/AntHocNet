@@ -51,7 +51,15 @@
 #   ns3-campaign dispatch $P --cap 8
 #   ns3-campaign status   $P --brief
 #   ns3-campaign collect  $P --out results/cells
-#   ns3-campaign verdicts $P --dir results/cells
+# No `ns3-campaign verdicts`: it pairs a cell's arm with the same cell on the
+# control arm, and each cell here runs in one arm only. The comparison is the
+# page's reader (ns3_tool.native_view, the v2.4.0 readings) on v240 and on
+# this generation. It reads <cell>-<proto>-<gen>.txt, so the c6b05bff cells
+# (collected as ...-v240leo-c349-c6b05bff.txt) are staged without the suffix:
+#   S=$(mktemp -d); for f in results/cells/leo-*-v240leo-c349*.txt; do
+#     b=$(basename "$f" .txt); cp "$f" "$S/${b%-c6b05bff}.txt"; done
+#   python3 tools/ns3_tools.py run native_view --gen v240 --dir results/cells
+#   python3 tools/ns3_tools.py run native_view --gen v240leo-c349 --dir "$S"
 generation: v240leo-c349
 ref: main
 repo: swarm-routing/AntHocNet
