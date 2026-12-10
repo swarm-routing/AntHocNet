@@ -15,6 +15,14 @@
 #include "ns3/packet.h"
 #include "ns3/test.h"
 
+#ifdef ADAPTIVE_WITH_ROUTING_BENCH
+#include "ns3/internet-stack-helper.h"
+#include "ns3/ipv4.h"
+#include "ns3/node-container.h"
+#include "ns3/routing-bench-arm.h"
+#include "ns3/simulator.h"
+#endif
+
 #include <cmath>
 
 // TestSuite/TestCase enums became scoped (enum class) in ns-3.42 and the
@@ -321,9 +329,51 @@ private:
     }
 };
 
+#ifdef ADAPTIVE_WITH_ROUTING_BENCH
+}  // namespace adaptive
+namespace bench {
+void RegisterArms_adaptive();
+}  // namespace bench
+namespace adaptive {
+
+// swarm-routing/Termite#59: the adaptive Termite arm is `termite-ahn` (renamed
+// from `termite`, pre-v2.10), and this module no longer claims `termite`,
+// which swarm-routing/Termite's own arm owns.
+class TermiteAhnArmTest : public TestCase {
+public:
+    TermiteAhnArmTest()
+        : TestCase("harness arms: termite-ahn installs Termite; termite is not claimed") {}
+
+private:
+    void DoRun() override {
+        bench::ArmRegistry& reg = bench::Registry();
+        // test-runner does not run the harness's start-up registration.
+        if (!reg.Has("termite-ahn")) bench::RegisterArms_adaptive();
+        NS_TEST_ASSERT_MSG_EQ(reg.Has("termite-ahn"), true, "termite-ahn is registered");
+        NS_TEST_ASSERT_MSG_EQ(reg.Has("termite"), false, "this module does not claim termite");
+        Ptr<bench::Arm> arm = reg.Make("termite-ahn");
+        NS_TEST_ASSERT_MSG_NE(arm, nullptr, "termite-ahn makes an arm");
+        NS_TEST_ASSERT_MSG_EQ(arm->Name(), std::string("termite-ahn"), "the arm's name");
+        bench::RunContext run;
+        run.nodes.Create(1);
+        InternetStackHelper internet;
+        arm->InstallRouting(internet, run);
+        internet.Install(run.nodes);
+        Ptr<Ipv4RoutingProtocol> rp = run.nodes.Get(0)->GetObject<Ipv4>()->GetRoutingProtocol();
+        NS_TEST_ASSERT_MSG_EQ(rp->GetInstanceTypeId().GetName(),
+                              std::string("ns3::adaptive::TermiteRoutingProtocol"),
+                              "termite-ahn installs Termite");
+        Simulator::Destroy();
+    }
+};
+#endif
+
 class AdaptiveTestSuite : public TestSuite {
 public:
     AdaptiveTestSuite() : TestSuite("adaptive", ADAPTIVE_TEST_TYPE_UNIT) {
+#ifdef ADAPTIVE_WITH_ROUTING_BENCH
+        AddTestCase(new TermiteAhnArmTest, ADAPTIVE_TEST_QUICK);
+#endif
         AddTestCase(new PheromoneDecayTest, ADAPTIVE_TEST_QUICK);
         AddTestCase(new BoundedTableTest, ADAPTIVE_TEST_QUICK);
         AddTestCase(new SelectionTest, ADAPTIVE_TEST_QUICK);
