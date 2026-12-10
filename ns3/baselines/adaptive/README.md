@@ -13,7 +13,12 @@ three gates before an arm's numbers count.
 | arm | protocol | family | issue |
 |---|---|---|---|
 | `ara` | ARA, Güneş, Sorges, Bouazizi, IWAHN 2002 | swarm (reactive ACO) | [#586](https://github.com/swarm-routing/AntHocNet/issues/586) |
-| `termite` | Termite, Roth & Wicker, GLOBECOM 2003 / Roth 2005 | stigmergic | [#587](https://github.com/swarm-routing/AntHocNet/issues/587) |
+| `termite-ahn` | Termite, Roth & Wicker, GLOBECOM 2003 / Roth 2005 | stigmergic | [#587](https://github.com/swarm-routing/AntHocNet/issues/587) |
+
+The Termite arm is `termite-ahn`, renamed from `termite` (pre-v2.10) so it can
+run beside swarm-routing/Termite's arm, which owns the name `termite` org-wide
+([swarm-routing/Termite#59](https://github.com/swarm-routing/Termite/issues/59)).
+Plans and cells before the rename (v2.5.0, v2.6.0) name it `termite`.
 | `qrouting` | Q-routing, Boyan & Littman, NIPS 6 (1994) | learned (tabular) | [#588](https://github.com/swarm-routing/AntHocNet/issues/588) |
 | `beeadhoc` | BeeAdHoc, Wedde, Farooq et al., GECCO 2005; written from the authors' PG 460 report (2006) | swarm (bee-inspired, source routing) | [#589](https://github.com/swarm-routing/AntHocNet/issues/589) (v2.7.0) |
 
