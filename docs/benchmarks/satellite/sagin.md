@@ -180,20 +180,19 @@ as the eighth family.
 > uses the same reader under the plan's rule, and no 3.48 → 3.49 delta is
 > quoted as an effect (cross-image rule).
 
-| shell | AntHocNet − hop oracle (pp) | AntHocNet − OPSPF, the best native (pp) | d delay99 (ms) | d NRL | verdict |
+| shell | AntHocNet − hop oracle (pp) | AntHocNet − OPSPF, the best measured native (pp) | d delay99 (ms) | d NRL | verdict |
 |---|---|---|---|---|---|
 | walker16 | −5.65 [−6.05, −5.24] | −5.98 [−7.39, −4.57] | −5.95 [−10.80, −0.50] | −417 [−432, −402] | PAIRED-MIXED |
 | Starlink S1 | −15.23 [−16.34, −14.13] | −17.41 [−18.37, −16.45] | +75.85 [+68.70, +82.30] | −17290 [−17728, −16851] | PAIRED-MIXED |
 | S1 storm | −16.44 [−17.45, −15.43] | −17.91 [−19.23, −16.59] | +69.70 [+58.15, +80.75] | −14107 [−14510, −13703] | PAIRED-MIXED |
 
 - **Confirmed:** in every shell, all four paired intervals keep their sign and
-  their exclusion of zero, OPSPF is still the best native, and each verdict is
-  v2.4.0's (PAIRED-MIXED). The first reading above stands.
-- **gpsr3d is not confirmed on 3.49.** Its three cells are left out of the plan
-  (decision on #1337), so its v2.4.0 row and the "far ahead of the geographic
-  arms" reading against it keep their 3.48 numbers. On v2.4.0, OPSPF was the
-  best native in every shell, so the best-native comparison does not depend
-  on gpsr3d.
+  their exclusion of zero, OPSPF leads the measured native arms (OPSPF and
+  geo-greedy), and each verdict is v2.4.0's (PAIRED-MIXED).
+- **Not confirmed on 3.49: anything that needs a gpsr3d row.** gpsr3d's three
+  cells are left out of the plan (decision on #1337). Its v2.4.0 row, the
+  "far ahead of the geographic arms" reading against it, and OPSPF's rank as
+  the best native overall keep their 3.48 standing only.
 - `scenario_check.py results`: OK, 0 FAIL, 0 WARN, on all 15 cells.
 - The table above is the output of the following, from the repository root.
   The plan's documented `native_view` call reads every family, and the
