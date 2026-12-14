@@ -168,7 +168,19 @@ AntHocNet − oracle -15.91 [-16.80, -15.01] pp; against the best native baselin
   `LEO` family entry. The plan's documented call runs every family on the
   staging directory, and it stops on the first family with no cell there (the
   MANET grid). The plan ran, so it is not edited; the restriction changes no
-  arithmetic.
+  arithmetic. The table above is the output of, from the repository root:
+
+  ```bash
+  S=$(mktemp -d); for f in results/cells/leo-*-v240leo-c349*.txt; do
+    b=$(basename "$f" .txt); cp "$f" "$S/${b%-c6b05bff}.txt"; done
+  PYTHONPATH="$(python3 tools/ns3_tools.py path python)" python3 -c 'import sys
+  from ns3_tool import native_view as nv
+  nv.FAMILIES = [f for f in nv.FAMILIES if f[0] == "LEO"]
+  sys.argv[0] = "native_view"; sys.exit(nv.main())' --gen v240leo-c349 --dir "$S"
+  ```
+
+  With `--gen v240 --dir results/cells` the same call prints the v2.4.0 rows
+  above.
 
 ## Restated at v2.3.0 defaults (quiet mode on)
 
