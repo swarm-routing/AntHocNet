@@ -21,4 +21,4 @@ jobs:
     # @main by contract (swarm-routing/.github AGENTS.md). Scorecard's
     # Pinned-Dependencies flags each such line; this repo accepts that warning
     # (#787, CONTRIBUTING.md "Automated: OpenSSF Scorecard").
-    uses: swarm-routing/.github/.github/workflows/reusable-pr-title.yml@eb96599f0df4227cbe860db6f6e428bae7d8b44f # main@2026-12-14
+    uses: swarm-routing/.github/.github/workflows/reusable-pr-title.yml@2ea5590a3d6756691f7838220e1a7b5de9c3020c # main@2026-12-14
