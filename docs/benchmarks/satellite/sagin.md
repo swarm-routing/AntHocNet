@@ -168,6 +168,50 @@ The family joins the cross-family view
 ([VANET page](../scenarios/vanet.md#ranking-stability-across-the-families))
 as the eighth family.
 
+### Confirmed on ns-3 3.49 ([#1337](https://github.com/swarm-routing/AntHocNet/issues/1337))
+
+> The same cells, flags and seeds 1–20, re-run on the org's shared image
+> (`ns3-dev:3.49-optimized@sha256:adf4c856…`). Each cell is built at the commit
+> its v2.4.0 cell recorded (`cd4a765` or `d90798f`). No harness changed:
+> `leo-walker` links no routing-bench. Plan:
+> [`tools/bench/campaigns/v2.4.0-sagin-confirm349.yaml`](../../../tools/bench/campaigns/v2.4.0-sagin-confirm349.yaml)
+> (generation `v240sagin-c349`), pre-registered on #1337 before dispatch; cells
+> `results/cells/sagin-<shell>-<arm>-v240sagin-c349[-cd90798f].txt`. The reading
+> uses the same reader under the plan's rule, and no 3.48 → 3.49 delta is
+> quoted as an effect (cross-image rule).
+
+| shell | AntHocNet − hop oracle (pp) | AntHocNet − OPSPF, the best native (pp) | d delay99 (ms) | d NRL | verdict |
+|---|---|---|---|---|---|
+| walker16 | −5.65 [−6.05, −5.24] | −5.98 [−7.39, −4.57] | −5.95 [−10.80, −0.50] | −417 [−432, −402] | PAIRED-MIXED |
+| Starlink S1 | −15.23 [−16.34, −14.13] | −17.41 [−18.37, −16.45] | +75.85 [+68.70, +82.30] | −17290 [−17728, −16851] | PAIRED-MIXED |
+| S1 storm | −16.44 [−17.45, −15.43] | −17.91 [−19.23, −16.59] | +69.70 [+58.15, +80.75] | −14107 [−14510, −13703] | PAIRED-MIXED |
+
+- **Confirmed:** in every shell, all four paired intervals keep their sign and
+  their exclusion of zero, OPSPF is still the best native, and each verdict is
+  v2.4.0's (PAIRED-MIXED). The first reading above stands.
+- **gpsr3d is not confirmed on 3.49.** Its three cells are left out of the plan
+  (decision on #1337), so its v2.4.0 row and the "far ahead of the geographic
+  arms" reading against it keep their 3.48 numbers. On v2.4.0, OPSPF was the
+  best native in every shell, so the best-native comparison does not depend
+  on gpsr3d.
+- `scenario_check.py results`: OK, 0 FAIL, 0 WARN, on all 15 cells.
+- The table above is the output of the following, from the repository root.
+  The plan's documented `native_view` call reads every family, and the
+  staging directory holds only SAGIN cells. The plan ran, so it is not edited;
+  limiting `FAMILIES` to its `SAGIN` entry changes no arithmetic.
+
+  ```bash
+  S=$(mktemp -d); for f in results/cells/sagin-*-v240sagin-c349*.txt; do
+    b=$(basename "$f" .txt); cp "$f" "$S/${b%-cd90798f}.txt"; done
+  PYTHONPATH="$(python3 tools/ns3_tools.py path python)" python3 -c 'import sys
+  from ns3_tool import native_view as nv
+  nv.FAMILIES = [f for f in nv.FAMILIES if f[0] == "SAGIN"]
+  sys.argv[0] = "native_view"; sys.exit(nv.main())' --gen v240sagin-c349 --dir "$S"
+  ```
+
+  With `--gen v240 --dir results/cells` the same call prints the v2.4.0
+  readings above.
+
 ## Threats to validity
 
 - **HAPS only, no UAV relays.** The layer is stratospheric platforms on

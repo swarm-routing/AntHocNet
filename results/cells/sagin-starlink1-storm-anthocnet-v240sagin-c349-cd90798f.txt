@@ -1,0 +1,310 @@
+# v240sagin-c349 campaign sagin-starlink1-storm-anthocnet-v240sagin-c349-cd90798f: 1 run(s): 48624191207 (cd90798f/sagin-starlink1-storm-anthocnet-s1); ref main; source_sha d90798f2db4d28c8f403cfbe2460ce1735a17a40
+##CONFIG## harness=leo-walker planes=72 sats=22 phasing=39 altitude=550 inclination=53 time=300 runs=20 firstRun=1 flows=4 cbrBps=2048 minElevation=25 clock=15 clockOffset=12 islDown=0.01 islMeanDown=2 massFailAt=150 massFailFrac=0.1 delayUpdate=0.1 oracleInterval=1 protocols=anthocnet sagin=1 haps=3 hapsAltitude=20 hapsRing=150
+# anchor sagin haps=3 stationHapsKm=151.557 hapsHapsKm=260.599 limbKm=1009.634
+# anchor shell radiusKm=6921.000 altitudeKm(sphere)=550.000 radiusSpreadM=0.000 chordKm=1969.922 chordErrM(t=0)=0.000 chordErrM(t=T/2)=0.000 periodMin=95.502
+# visibility minElevation=25.000 NewYork#0=31 NewYork#1=27 NewYork#2=28 London#0=37 London#1=39 London#2=41 SaoPaulo#0=16 SaoPaulo#1=19 SaoPaulo#2=16 Johannesburg#0=17 Johannesburg#1=20 Johannesburg#2=19 Tokyo#0=25 Tokyo#1=24 Tokyo#2=22 Sydney#0=21 Sydney#1=21 Sydney#2=24
+protocol        PDR%  delay(ms)  delay99(ms)  thrput(kbps)      NRL   NRLbytes  jitter(ms)
+# anchor isl crossShiftSlots=21 crossMeanKm=636.932 sameSlotMeanKm=1470.667 inPlaneKm=1969.922
+# handover anthocnet seed=1 scheduled=94 forced=0 islFailures=4776 ticks=20
+# account anthocnet seed=1 flow=0 offered=1182 refused=0 delivered=982 received=982 dup=0 outageLost=197 scatteredLost=3
+# account anthocnet seed=1 flow=1 offered=1184 refused=0 delivered=819 received=819 dup=0 outageLost=341 scatteredLost=24
+# account anthocnet seed=1 flow=2 offered=1191 refused=0 delivered=984 received=984 dup=0 outageLost=189 scatteredLost=18
+# account anthocnet seed=1 flow=3 offered=1189 refused=0 delivered=1044 received=1044 dup=0 outageLost=127 scatteredLost=18
+# outage anthocnet seed=1 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=1 class=scheduled n=37 lost=369 p50=2.250 p90=3.000 max=9.250
+# outage anthocnet seed=1 class=unplanned n=58 lost=455 p50=1.750 p90=3.000 max=13.500
+# outage anthocnet seed=1 class=massfail n=3 lost=30 p50=2.250 p90=3.000 max=3.000
+# outage anthocnet seed=1 class=other n=0 lost=0 p50=nan p90=nan max=nan
+# churn anthocnet seed=1 flow=0 NewYork-London hopChangesPerMin=2.865 meanHops=12.831 delivered=982
+# churn anthocnet seed=1 flow=1 London-Tokyo hopChangesPerMin=25.172 meanHops=32.508 delivered=819
+# churn anthocnet seed=1 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=11.894 meanHops=25.988 delivered=984
+# churn anthocnet seed=1 flow=3 Tokyo-Sydney hopChangesPerMin=4.494 meanHops=20.511 delivered=1044
+##RUN## 1 anthocnet 80.68 74.72 194.00 9.39 2333.00 7938.96 3.95
+# handover anthocnet seed=2 scheduled=91 forced=0 islFailures=4760 ticks=20
+# account anthocnet seed=2 flow=0 offered=1190 refused=0 delivered=1047 received=1047 dup=0 outageLost=140 scatteredLost=3
+# account anthocnet seed=2 flow=1 offered=1181 refused=0 delivered=923 received=923 dup=0 outageLost=247 scatteredLost=11
+# account anthocnet seed=2 flow=2 offered=1179 refused=0 delivered=908 received=908 dup=0 outageLost=263 scatteredLost=8
+# account anthocnet seed=2 flow=3 offered=1178 refused=0 delivered=980 received=980 dup=0 outageLost=194 scatteredLost=4
+# outage anthocnet seed=2 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=2 class=scheduled n=40 lost=376 p50=2.000 p90=2.750 max=15.250
+# outage anthocnet seed=2 class=unplanned n=57 lost=435 p50=2.000 p90=2.750 max=4.000
+# outage anthocnet seed=2 class=massfail n=1 lost=5 p50=1.250 p90=1.250 max=1.250
+# outage anthocnet seed=2 class=other n=5 lost=28 p50=1.250 p90=2.250 max=2.250
+# churn anthocnet seed=2 flow=0 NewYork-London hopChangesPerMin=3.865 meanHops=11.078 delivered=1047
+# churn anthocnet seed=2 flow=1 London-Tokyo hopChangesPerMin=7.384 meanHops=29.742 delivered=923
+# churn anthocnet seed=2 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=14.276 meanHops=26.509 delivered=908
+# churn anthocnet seed=2 flow=3 Tokyo-Sydney hopChangesPerMin=2.244 meanHops=17.604 delivered=980
+##RUN## 2 anthocnet 81.60 70.57 162.00 9.46 1623.87 5408.86 4.13
+# handover anthocnet seed=3 scheduled=90 forced=2 islFailures=4712 ticks=20
+# account anthocnet seed=3 flow=0 offered=1178 refused=0 delivered=1019 received=1019 dup=0 outageLost=157 scatteredLost=2
+# account anthocnet seed=3 flow=1 offered=1189 refused=0 delivered=869 received=869 dup=0 outageLost=285 scatteredLost=35
+# account anthocnet seed=3 flow=2 offered=1184 refused=0 delivered=956 received=956 dup=0 outageLost=212 scatteredLost=16
+# account anthocnet seed=3 flow=3 offered=1179 refused=0 delivered=1060 received=1060 dup=0 outageLost=109 scatteredLost=10
+# outage anthocnet seed=3 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=3 class=scheduled n=39 lost=330 p50=2.000 p90=2.750 max=4.000
+# outage anthocnet seed=3 class=unplanned n=51 lost=402 p50=1.750 p90=3.000 max=9.750
+# outage anthocnet seed=3 class=massfail n=2 lost=17 p50=2.250 p90=2.250 max=2.250
+# outage anthocnet seed=3 class=other n=4 lost=14 p50=0.750 p90=1.250 max=1.250
+# churn anthocnet seed=3 flow=0 NewYork-London hopChangesPerMin=4.282 meanHops=12.770 delivered=1019
+# churn anthocnet seed=3 flow=1 London-Tokyo hopChangesPerMin=15.263 meanHops=29.579 delivered=869
+# churn anthocnet seed=3 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=12.988 meanHops=27.859 delivered=956
+# churn anthocnet seed=3 flow=3 Tokyo-Sydney hopChangesPerMin=2.242 meanHops=16.177 delivered=1060
+##RUN## 3 anthocnet 82.54 70.50 189.00 9.58 2131.75 7226.26 4.04
+# handover anthocnet seed=4 scheduled=92 forced=3 islFailures=4692 ticks=20
+# account anthocnet seed=4 flow=0 offered=1191 refused=0 delivered=1034 received=1034 dup=0 outageLost=146 scatteredLost=11
+# account anthocnet seed=4 flow=1 offered=1178 refused=0 delivered=876 received=876 dup=0 outageLost=284 scatteredLost=18
+# account anthocnet seed=4 flow=2 offered=1187 refused=0 delivered=955 received=955 dup=0 outageLost=216 scatteredLost=16
+# account anthocnet seed=4 flow=3 offered=1180 refused=0 delivered=962 received=962 dup=0 outageLost=205 scatteredLost=13
+# outage anthocnet seed=4 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=4 class=scheduled n=36 lost=313 p50=2.250 p90=2.750 max=3.250
+# outage anthocnet seed=4 class=unplanned n=64 lost=504 p50=1.750 p90=2.750 max=11.000
+# outage anthocnet seed=4 class=massfail n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=4 class=other n=6 lost=34 p50=1.000 p90=2.750 max=2.750
+# churn anthocnet seed=4 flow=0 NewYork-London hopChangesPerMin=7.716 meanHops=12.804 delivered=1034
+# churn anthocnet seed=4 flow=1 London-Tokyo hopChangesPerMin=13.970 meanHops=27.918 delivered=876
+# churn anthocnet seed=4 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=11.336 meanHops=26.162 delivered=955
+# churn anthocnet seed=4 flow=3 Tokyo-Sydney hopChangesPerMin=11.606 meanHops=23.031 delivered=962
+##RUN## 4 anthocnet 80.81 75.53 205.00 9.39 1543.89 4984.60 4.64
+# handover anthocnet seed=5 scheduled=89 forced=3 islFailures=4724 ticks=20
+# account anthocnet seed=5 flow=0 offered=1180 refused=0 delivered=932 received=932 dup=0 outageLost=240 scatteredLost=8
+# account anthocnet seed=5 flow=1 offered=1187 refused=0 delivered=895 received=895 dup=0 outageLost=263 scatteredLost=29
+# account anthocnet seed=5 flow=2 offered=1185 refused=0 delivered=984 received=984 dup=0 outageLost=187 scatteredLost=14
+# account anthocnet seed=5 flow=3 offered=1178 refused=0 delivered=976 received=976 dup=0 outageLost=188 scatteredLost=14
+# outage anthocnet seed=5 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=5 class=scheduled n=39 lost=445 p50=2.250 p90=3.500 max=17.250
+# outage anthocnet seed=5 class=unplanned n=48 lost=366 p50=1.750 p90=3.000 max=3.750
+# outage anthocnet seed=5 class=massfail n=1 lost=6 p50=1.500 p90=1.500 max=1.500
+# outage anthocnet seed=5 class=other n=12 lost=61 p50=1.000 p90=2.000 max=3.000
+# churn anthocnet seed=5 flow=0 NewYork-London hopChangesPerMin=7.532 meanHops=14.824 delivered=932
+# churn anthocnet seed=5 flow=1 London-Tokyo hopChangesPerMin=13.162 meanHops=27.063 delivered=895
+# churn anthocnet seed=5 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=10.341 meanHops=25.897 delivered=984
+# churn anthocnet seed=5 flow=3 Tokyo-Sydney hopChangesPerMin=7.748 meanHops=20.899 delivered=976
+##RUN## 5 anthocnet 80.06 74.86 182.00 9.29 1818.46 5913.76 4.51
+# handover anthocnet seed=6 scheduled=92 forced=1 islFailures=4834 ticks=20
+# account anthocnet seed=6 flow=0 offered=1182 refused=0 delivered=963 received=963 dup=0 outageLost=211 scatteredLost=8
+# account anthocnet seed=6 flow=1 offered=1184 refused=0 delivered=928 received=928 dup=0 outageLost=234 scatteredLost=22
+# account anthocnet seed=6 flow=2 offered=1192 refused=0 delivered=843 received=843 dup=0 outageLost=326 scatteredLost=23
+# account anthocnet seed=6 flow=3 offered=1184 refused=0 delivered=1025 received=1025 dup=0 outageLost=147 scatteredLost=12
+# outage anthocnet seed=6 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=6 class=scheduled n=40 lost=336 p50=2.000 p90=3.000 max=3.750
+# outage anthocnet seed=6 class=unplanned n=70 lost=455 p50=1.500 p90=2.500 max=4.250
+# outage anthocnet seed=6 class=massfail n=2 lost=13 p50=2.000 p90=2.000 max=2.000
+# outage anthocnet seed=6 class=other n=11 lost=114 p50=2.000 p90=3.250 max=10.500
+# churn anthocnet seed=6 flow=0 NewYork-London hopChangesPerMin=5.690 meanHops=16.345 delivered=963
+# churn anthocnet seed=6 flow=1 London-Tokyo hopChangesPerMin=14.103 meanHops=26.412 delivered=928
+# churn anthocnet seed=6 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=14.310 meanHops=28.394 delivered=843
+# churn anthocnet seed=6 flow=3 Tokyo-Sydney hopChangesPerMin=3.044 meanHops=16.598 delivered=1025
+##RUN## 6 anthocnet 79.27 73.21 179.00 9.22 1845.16 6006.73 4.73
+# handover anthocnet seed=7 scheduled=91 forced=3 islFailures=4720 ticks=20
+# account anthocnet seed=7 flow=0 offered=1182 refused=0 delivered=921 received=921 dup=0 outageLost=255 scatteredLost=6
+# account anthocnet seed=7 flow=1 offered=1190 refused=0 delivered=844 received=844 dup=0 outageLost=323 scatteredLost=23
+# account anthocnet seed=7 flow=2 offered=1177 refused=0 delivered=989 received=989 dup=0 outageLost=157 scatteredLost=31
+# account anthocnet seed=7 flow=3 offered=1191 refused=0 delivered=972 received=972 dup=0 outageLost=207 scatteredLost=12
+# outage anthocnet seed=7 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=7 class=scheduled n=36 lost=337 p50=2.250 p90=2.750 max=6.000
+# outage anthocnet seed=7 class=unplanned n=68 lost=564 p50=1.750 p90=3.750 max=9.750
+# outage anthocnet seed=7 class=massfail n=1 lost=5 p50=1.250 p90=1.250 max=1.250
+# outage anthocnet seed=7 class=other n=7 lost=36 p50=1.000 p90=2.750 max=2.750
+# churn anthocnet seed=7 flow=0 NewYork-London hopChangesPerMin=7.016 meanHops=16.055 delivered=921
+# churn anthocnet seed=7 flow=1 London-Tokyo hopChangesPerMin=18.207 meanHops=27.374 delivered=844
+# churn anthocnet seed=7 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=7.968 meanHops=25.553 delivered=989
+# churn anthocnet seed=7 flow=3 Tokyo-Sydney hopChangesPerMin=7.868 meanHops=19.495 delivered=972
+##RUN## 7 anthocnet 78.61 74.12 222.00 9.14 1431.23 4370.88 5.48
+# handover anthocnet seed=8 scheduled=92 forced=0 islFailures=4734 ticks=20
+# account anthocnet seed=8 flow=0 offered=1178 refused=0 delivered=1028 received=1028 dup=0 outageLost=145 scatteredLost=5
+# account anthocnet seed=8 flow=1 offered=1181 refused=0 delivered=728 received=728 dup=0 outageLost=443 scatteredLost=10
+# account anthocnet seed=8 flow=2 offered=1190 refused=0 delivered=1029 received=1029 dup=0 outageLost=155 scatteredLost=6
+# account anthocnet seed=8 flow=3 offered=1178 refused=0 delivered=950 received=950 dup=0 outageLost=212 scatteredLost=16
+# outage anthocnet seed=8 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=8 class=scheduled n=39 lost=490 p50=2.250 p90=4.750 max=21.500
+# outage anthocnet seed=8 class=unplanned n=56 lost=416 p50=2.000 p90=2.750 max=3.750
+# outage anthocnet seed=8 class=massfail n=2 lost=22 p50=3.250 p90=3.250 max=3.250
+# outage anthocnet seed=8 class=other n=5 lost=27 p50=1.000 p90=3.000 max=3.000
+# churn anthocnet seed=8 flow=0 NewYork-London hopChangesPerMin=2.466 meanHops=10.506 delivered=1028
+# churn anthocnet seed=8 flow=1 London-Tokyo hopChangesPerMin=10.041 meanHops=30.229 delivered=728
+# churn anthocnet seed=8 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=4.644 meanHops=26.330 delivered=1029
+# churn anthocnet seed=8 flow=3 Tokyo-Sydney hopChangesPerMin=9.447 meanHops=21.335 delivered=950
+##RUN## 8 anthocnet 79.01 73.04 213.00 9.16 2030.76 6801.87 3.63
+# handover anthocnet seed=9 scheduled=92 forced=1 islFailures=4704 ticks=20
+# account anthocnet seed=9 flow=0 offered=1185 refused=0 delivered=984 received=984 dup=0 outageLost=189 scatteredLost=12
+# account anthocnet seed=9 flow=1 offered=1189 refused=0 delivered=858 received=858 dup=0 outageLost=314 scatteredLost=17
+# account anthocnet seed=9 flow=2 offered=1190 refused=0 delivered=897 received=897 dup=0 outageLost=285 scatteredLost=8
+# account anthocnet seed=9 flow=3 offered=1191 refused=0 delivered=1023 received=1023 dup=0 outageLost=162 scatteredLost=6
+# outage anthocnet seed=9 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=9 class=scheduled n=37 lost=448 p50=2.000 p90=2.750 max=25.000
+# outage anthocnet seed=9 class=unplanned n=67 lost=465 p50=1.500 p90=2.750 max=6.250
+# outage anthocnet seed=9 class=massfail n=2 lost=17 p50=2.750 p90=2.750 max=2.750
+# outage anthocnet seed=9 class=other n=4 lost=20 p50=1.250 p90=1.750 max=1.750
+# churn anthocnet seed=9 flow=0 NewYork-London hopChangesPerMin=8.917 meanHops=14.850 delivered=984
+# churn anthocnet seed=9 flow=1 London-Tokyo hopChangesPerMin=7.734 meanHops=31.683 delivered=858
+# churn anthocnet seed=9 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=6.210 meanHops=25.207 delivered=897
+# churn anthocnet seed=9 flow=3 Tokyo-Sydney hopChangesPerMin=2.219 meanHops=17.779 delivered=1023
+##RUN## 9 anthocnet 79.12 71.34 186.00 9.23 2195.64 7845.73 4.34
+# handover anthocnet seed=10 scheduled=91 forced=3 islFailures=4744 ticks=20
+# account anthocnet seed=10 flow=0 offered=1177 refused=0 delivered=972 received=972 dup=0 outageLost=199 scatteredLost=6
+# account anthocnet seed=10 flow=1 offered=1184 refused=0 delivered=943 received=943 dup=0 outageLost=227 scatteredLost=14
+# account anthocnet seed=10 flow=2 offered=1178 refused=0 delivered=954 received=954 dup=0 outageLost=189 scatteredLost=35
+# account anthocnet seed=10 flow=3 offered=1179 refused=0 delivered=997 received=997 dup=0 outageLost=165 scatteredLost=17
+# outage anthocnet seed=10 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=10 class=scheduled n=37 lost=317 p50=2.250 p90=2.750 max=3.250
+# outage anthocnet seed=10 class=unplanned n=50 lost=366 p50=1.750 p90=3.250 max=4.250
+# outage anthocnet seed=10 class=massfail n=3 lost=25 p50=2.000 p90=2.250 max=2.250
+# outage anthocnet seed=10 class=other n=13 lost=72 p50=0.750 p90=2.250 max=5.750
+# churn anthocnet seed=10 flow=0 NewYork-London hopChangesPerMin=3.699 meanHops=14.649 delivered=972
+# churn anthocnet seed=10 flow=1 London-Tokyo hopChangesPerMin=13.513 meanHops=29.012 delivered=943
+# churn anthocnet seed=10 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=7.750 meanHops=22.435 delivered=954
+# churn anthocnet seed=10 flow=3 Tokyo-Sydney hopChangesPerMin=1.630 meanHops=16.254 delivered=997
+##RUN## 10 anthocnet 81.94 67.05 191.00 9.48 2062.61 6947.73 3.86
+# handover anthocnet seed=11 scheduled=91 forced=1 islFailures=4751 ticks=20
+# account anthocnet seed=11 flow=0 offered=1185 refused=0 delivered=917 received=917 dup=0 outageLost=260 scatteredLost=8
+# account anthocnet seed=11 flow=1 offered=1187 refused=0 delivered=764 received=764 dup=0 outageLost=406 scatteredLost=17
+# account anthocnet seed=11 flow=2 offered=1191 refused=0 delivered=949 received=949 dup=0 outageLost=228 scatteredLost=14
+# account anthocnet seed=11 flow=3 offered=1186 refused=0 delivered=935 received=935 dup=0 outageLost=242 scatteredLost=9
+# outage anthocnet seed=11 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=11 class=scheduled n=39 lost=507 p50=2.250 p90=4.000 max=35.750
+# outage anthocnet seed=11 class=unplanned n=65 lost=439 p50=1.500 p90=2.750 max=5.750
+# outage anthocnet seed=11 class=massfail n=2 lost=15 p50=2.250 p90=2.250 max=2.250
+# outage anthocnet seed=11 class=other n=6 lost=175 p50=2.750 p90=28.250 max=28.250
+# churn anthocnet seed=11 flow=0 NewYork-London hopChangesPerMin=3.064 meanHops=14.362 delivered=917
+# churn anthocnet seed=11 flow=1 London-Tokyo hopChangesPerMin=13.548 meanHops=30.116 delivered=764
+# churn anthocnet seed=11 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=12.507 meanHops=32.164 delivered=949
+# churn anthocnet seed=11 flow=3 Tokyo-Sydney hopChangesPerMin=3.469 meanHops=22.457 delivered=935
+##RUN## 11 anthocnet 75.07 80.51 192.00 8.75 3520.10 12844.65 4.15
+# handover anthocnet seed=12 scheduled=92 forced=3 islFailures=4857 ticks=20
+# account anthocnet seed=12 flow=0 offered=1188 refused=0 delivered=971 received=971 dup=0 outageLost=197 scatteredLost=20
+# account anthocnet seed=12 flow=1 offered=1182 refused=0 delivered=874 received=874 dup=0 outageLost=295 scatteredLost=13
+# account anthocnet seed=12 flow=2 offered=1187 refused=0 delivered=997 received=997 dup=0 outageLost=182 scatteredLost=8
+# account anthocnet seed=12 flow=3 offered=1182 refused=0 delivered=1007 received=1007 dup=0 outageLost=169 scatteredLost=6
+# outage anthocnet seed=12 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=12 class=scheduled n=37 lost=330 p50=2.250 p90=2.750 max=3.000
+# outage anthocnet seed=12 class=unplanned n=59 lost=457 p50=1.750 p90=3.000 max=7.750
+# outage anthocnet seed=12 class=massfail n=1 lost=9 p50=2.250 p90=2.250 max=2.250
+# outage anthocnet seed=12 class=other n=7 lost=47 p50=1.750 p90=3.250 max=3.250
+# churn anthocnet seed=12 flow=0 NewYork-London hopChangesPerMin=10.918 meanHops=18.496 delivered=971
+# churn anthocnet seed=12 flow=1 London-Tokyo hopChangesPerMin=13.033 meanHops=29.470 delivered=874
+# churn anthocnet seed=12 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=5.667 meanHops=21.846 delivered=997
+# churn anthocnet seed=12 flow=3 Tokyo-Sydney hopChangesPerMin=4.066 meanHops=19.332 delivered=1007
+##RUN## 12 anthocnet 81.22 71.99 222.00 9.44 1807.92 6038.96 3.68
+# handover anthocnet seed=13 scheduled=97 forced=0 islFailures=4788 ticks=20
+# account anthocnet seed=13 flow=0 offered=1192 refused=0 delivered=1019 received=1019 dup=0 outageLost=169 scatteredLost=4
+# account anthocnet seed=13 flow=1 offered=1187 refused=0 delivered=898 received=898 dup=0 outageLost=253 scatteredLost=36
+# account anthocnet seed=13 flow=2 offered=1185 refused=0 delivered=972 received=972 dup=0 outageLost=198 scatteredLost=15
+# account anthocnet seed=13 flow=3 offered=1177 refused=0 delivered=1048 received=1048 dup=0 outageLost=127 scatteredLost=2
+# outage anthocnet seed=13 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=13 class=scheduled n=39 lost=340 p50=2.000 p90=3.000 max=4.750
+# outage anthocnet seed=13 class=unplanned n=49 lost=365 p50=1.750 p90=2.750 max=5.000
+# outage anthocnet seed=13 class=massfail n=2 lost=14 p50=1.750 p90=1.750 max=1.750
+# outage anthocnet seed=13 class=other n=5 lost=28 p50=1.250 p90=2.750 max=2.750
+# churn anthocnet seed=13 flow=0 NewYork-London hopChangesPerMin=4.870 meanHops=10.705 delivered=1019
+# churn anthocnet seed=13 flow=1 London-Tokyo hopChangesPerMin=18.553 meanHops=26.806 delivered=898
+# churn anthocnet seed=13 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=12.975 meanHops=27.078 delivered=972
+# churn anthocnet seed=13 flow=3 Tokyo-Sydney hopChangesPerMin=6.572 meanHops=16.207 delivered=1048
+##RUN## 13 anthocnet 83.04 66.12 179.00 9.66 1662.55 5505.11 3.98
+# handover anthocnet seed=14 scheduled=93 forced=1 islFailures=4639 ticks=20
+# account anthocnet seed=14 flow=0 offered=1179 refused=0 delivered=898 received=898 dup=0 outageLost=268 scatteredLost=13
+# account anthocnet seed=14 flow=1 offered=1178 refused=0 delivered=929 received=929 dup=0 outageLost=232 scatteredLost=17
+# account anthocnet seed=14 flow=2 offered=1185 refused=0 delivered=832 received=832 dup=0 outageLost=338 scatteredLost=15
+# account anthocnet seed=14 flow=3 offered=1187 refused=0 delivered=981 received=981 dup=0 outageLost=202 scatteredLost=4
+# outage anthocnet seed=14 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=14 class=scheduled n=37 lost=483 p50=2.250 p90=3.000 max=26.250
+# outage anthocnet seed=14 class=unplanned n=68 lost=508 p50=1.750 p90=3.000 max=4.250
+# outage anthocnet seed=14 class=massfail n=1 lost=7 p50=1.750 p90=1.750 max=1.750
+# outage anthocnet seed=14 class=other n=7 lost=42 p50=1.500 p90=3.000 max=3.000
+# churn anthocnet seed=14 flow=0 NewYork-London hopChangesPerMin=8.425 meanHops=19.994 delivered=898
+# churn anthocnet seed=14 flow=1 London-Tokyo hopChangesPerMin=16.447 meanHops=27.099 delivered=929
+# churn anthocnet seed=14 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=12.926 meanHops=31.656 delivered=832
+# churn anthocnet seed=14 flow=3 Tokyo-Sydney hopChangesPerMin=2.227 meanHops=16.692 delivered=981
+##RUN## 14 anthocnet 76.97 77.87 202.00 8.93 3503.96 12905.67 5.22
+# handover anthocnet seed=15 scheduled=92 forced=5 islFailures=4752 ticks=20
+# account anthocnet seed=15 flow=0 offered=1182 refused=0 delivered=1031 received=1031 dup=0 outageLost=137 scatteredLost=14
+# account anthocnet seed=15 flow=1 offered=1179 refused=0 delivered=906 received=906 dup=0 outageLost=254 scatteredLost=19
+# account anthocnet seed=15 flow=2 offered=1179 refused=0 delivered=872 received=872 dup=0 outageLost=296 scatteredLost=11
+# account anthocnet seed=15 flow=3 offered=1192 refused=0 delivered=961 received=961 dup=0 outageLost=223 scatteredLost=8
+# outage anthocnet seed=15 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=15 class=scheduled n=39 lost=426 p50=2.000 p90=4.000 max=12.500
+# outage anthocnet seed=15 class=unplanned n=56 lost=455 p50=2.250 p90=3.250 max=4.000
+# outage anthocnet seed=15 class=massfail n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=15 class=other n=6 lost=29 p50=1.000 p90=2.250 max=2.250
+# churn anthocnet seed=15 flow=0 NewYork-London hopChangesPerMin=6.957 meanHops=11.274 delivered=1031
+# churn anthocnet seed=15 flow=1 London-Tokyo hopChangesPerMin=20.385 meanHops=33.877 delivered=906
+# churn anthocnet seed=15 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=7.948 meanHops=29.272 delivered=872
+# churn anthocnet seed=15 flow=3 Tokyo-Sydney hopChangesPerMin=12.577 meanHops=26.363 delivered=961
+##RUN## 15 anthocnet 79.67 79.79 221.00 9.25 2698.63 9623.02 4.65
+# handover anthocnet seed=16 scheduled=89 forced=5 islFailures=4800 ticks=20
+# account anthocnet seed=16 flow=0 offered=1184 refused=0 delivered=1001 received=1001 dup=0 outageLost=173 scatteredLost=10
+# account anthocnet seed=16 flow=1 offered=1186 refused=0 delivered=766 received=766 dup=0 outageLost=400 scatteredLost=20
+# account anthocnet seed=16 flow=2 offered=1191 refused=0 delivered=963 received=963 dup=0 outageLost=211 scatteredLost=17
+# account anthocnet seed=16 flow=3 offered=1189 refused=0 delivered=969 received=969 dup=0 outageLost=210 scatteredLost=10
+# outage anthocnet seed=16 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=16 class=scheduled n=39 lost=471 p50=2.000 p90=2.750 max=40.500
+# outage anthocnet seed=16 class=unplanned n=61 lost=423 p50=1.750 p90=2.500 max=4.500
+# outage anthocnet seed=16 class=massfail n=1 lost=11 p50=2.750 p90=2.750 max=2.750
+# outage anthocnet seed=16 class=other n=15 lost=89 p50=1.500 p90=2.750 max=3.000
+# churn anthocnet seed=16 flow=0 NewYork-London hopChangesPerMin=6.492 meanHops=19.588 delivered=1001
+# churn anthocnet seed=16 flow=1 London-Tokyo hopChangesPerMin=18.976 meanHops=29.700 delivered=766
+# churn anthocnet seed=16 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=13.234 meanHops=28.638 delivered=963
+# churn anthocnet seed=16 flow=3 Tokyo-Sydney hopChangesPerMin=10.783 meanHops=17.903 delivered=969
+##RUN## 16 anthocnet 77.87 80.22 214.00 9.07 2494.85 8696.38 5.65
+# handover anthocnet seed=17 scheduled=92 forced=0 islFailures=4781 ticks=20
+# account anthocnet seed=17 flow=0 offered=1178 refused=0 delivered=1058 received=1058 dup=0 outageLost=118 scatteredLost=2
+# account anthocnet seed=17 flow=1 offered=1187 refused=0 delivered=855 received=855 dup=0 outageLost=303 scatteredLost=29
+# account anthocnet seed=17 flow=2 offered=1186 refused=0 delivered=1017 received=1017 dup=0 outageLost=160 scatteredLost=9
+# account anthocnet seed=17 flow=3 offered=1190 refused=0 delivered=1024 received=1024 dup=0 outageLost=162 scatteredLost=4
+# outage anthocnet seed=17 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=17 class=scheduled n=31 lost=327 p50=2.000 p90=2.500 max=25.000
+# outage anthocnet seed=17 class=unplanned n=51 lost=393 p50=1.750 p90=3.000 max=7.500
+# outage anthocnet seed=17 class=massfail n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=17 class=other n=4 lost=23 p50=1.750 p90=1.750 max=1.750
+# churn anthocnet seed=17 flow=0 NewYork-London hopChangesPerMin=2.260 meanHops=14.510 delivered=1058
+# churn anthocnet seed=17 flow=1 London-Tokyo hopChangesPerMin=19.237 meanHops=27.599 delivered=855
+# churn anthocnet seed=17 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=6.280 meanHops=22.933 delivered=1017
+# churn anthocnet seed=17 flow=3 Tokyo-Sydney hopChangesPerMin=3.433 meanHops=17.698 delivered=1024
+##RUN## 17 anthocnet 83.40 67.66 148.00 9.70 2657.77 9652.30 3.75
+# handover anthocnet seed=18 scheduled=91 forced=1 islFailures=4785 ticks=20
+# account anthocnet seed=18 flow=0 offered=1182 refused=0 delivered=1033 received=1033 dup=0 outageLost=142 scatteredLost=7
+# account anthocnet seed=18 flow=1 offered=1178 refused=0 delivered=849 received=849 dup=0 outageLost=312 scatteredLost=17
+# account anthocnet seed=18 flow=2 offered=1186 refused=0 delivered=1002 received=1002 dup=0 outageLost=166 scatteredLost=18
+# account anthocnet seed=18 flow=3 offered=1179 refused=0 delivered=1036 received=1036 dup=0 outageLost=131 scatteredLost=12
+# outage anthocnet seed=18 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=18 class=scheduled n=40 lost=421 p50=2.250 p90=2.750 max=24.750
+# outage anthocnet seed=18 class=unplanned n=48 lost=309 p50=1.500 p90=2.250 max=3.500
+# outage anthocnet seed=18 class=massfail n=2 lost=17 p50=2.500 p90=2.500 max=2.500
+# outage anthocnet seed=18 class=other n=1 lost=4 p50=1.000 p90=1.000 max=1.000
+# churn anthocnet seed=18 flow=0 NewYork-London hopChangesPerMin=1.432 meanHops=11.284 delivered=1033
+# churn anthocnet seed=18 flow=1 London-Tokyo hopChangesPerMin=10.887 meanHops=28.331 delivered=849
+# churn anthocnet seed=18 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=10.967 meanHops=29.059 delivered=1002
+# churn anthocnet seed=18 flow=3 Tokyo-Sydney hopChangesPerMin=3.872 meanHops=17.241 delivered=1036
+##RUN## 18 anthocnet 82.96 71.20 181.00 9.62 2236.83 8086.30 4.02
+# handover anthocnet seed=19 scheduled=93 forced=4 islFailures=4694 ticks=20
+# account anthocnet seed=19 flow=0 offered=1189 refused=0 delivered=996 received=996 dup=0 outageLost=189 scatteredLost=4
+# account anthocnet seed=19 flow=1 offered=1177 refused=0 delivered=913 received=913 dup=0 outageLost=238 scatteredLost=26
+# account anthocnet seed=19 flow=2 offered=1190 refused=0 delivered=982 received=982 dup=0 outageLost=195 scatteredLost=13
+# account anthocnet seed=19 flow=3 offered=1178 refused=0 delivered=992 received=992 dup=0 outageLost=172 scatteredLost=14
+# outage anthocnet seed=19 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=19 class=scheduled n=39 lost=335 p50=2.000 p90=2.750 max=4.000
+# outage anthocnet seed=19 class=unplanned n=60 lost=424 p50=1.750 p90=2.750 max=4.500
+# outage anthocnet seed=19 class=massfail n=2 lost=18 p50=2.500 p90=2.500 max=2.500
+# outage anthocnet seed=19 class=other n=4 lost=17 p50=0.750 p90=2.000 max=2.000
+# churn anthocnet seed=19 flow=0 NewYork-London hopChangesPerMin=4.847 meanHops=11.223 delivered=996
+# churn anthocnet seed=19 flow=1 London-Tokyo hopChangesPerMin=11.720 meanHops=29.907 delivered=913
+# churn anthocnet seed=19 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=11.028 meanHops=26.084 delivered=982
+# churn anthocnet seed=19 flow=3 Tokyo-Sydney hopChangesPerMin=8.567 meanHops=19.009 delivered=992
+##RUN## 19 anthocnet 82.02 70.22 208.00 9.53 1524.90 4889.00 4.13
+# handover anthocnet seed=20 scheduled=91 forced=1 islFailures=4733 ticks=20
+# account anthocnet seed=20 flow=0 offered=1177 refused=0 delivered=973 received=973 dup=0 outageLost=186 scatteredLost=18
+# account anthocnet seed=20 flow=1 offered=1185 refused=0 delivered=892 received=892 dup=0 outageLost=265 scatteredLost=28
+# account anthocnet seed=20 flow=2 offered=1180 refused=0 delivered=961 received=961 dup=0 outageLost=201 scatteredLost=18
+# account anthocnet seed=20 flow=3 offered=1189 refused=0 delivered=1059 received=1059 dup=0 outageLost=128 scatteredLost=2
+# outage anthocnet seed=20 class=startup n=0 lost=0 p50=nan p90=nan max=nan
+# outage anthocnet seed=20 class=scheduled n=33 lost=268 p50=2.000 p90=2.750 max=2.750
+# outage anthocnet seed=20 class=unplanned n=61 lost=469 p50=1.750 p90=3.000 max=4.750
+# outage anthocnet seed=20 class=massfail n=1 lost=9 p50=2.250 p90=2.250 max=2.250
+# outage anthocnet seed=20 class=other n=8 lost=34 p50=1.000 p90=1.750 max=1.750
+# churn anthocnet seed=20 flow=0 NewYork-London hopChangesPerMin=4.490 meanHops=15.249 delivered=973
+# churn anthocnet seed=20 flow=1 London-Tokyo hopChangesPerMin=17.765 meanHops=34.369 delivered=892
+# churn anthocnet seed=20 flow=2 SaoPaulo-Johannesburg hopChangesPerMin=8.753 meanHops=23.232 delivered=961
+# churn anthocnet seed=20 flow=3 Tokyo-Sydney hopChangesPerMin=2.836 meanHops=17.260 delivered=1059
+##RUN## 20 anthocnet 82.12 72.03 209.00 9.53 1553.96 5028.14 4.12
+anthocnet      80.40      73.13       194.95          9.34  2133.89    7335.75        4.33
+##ARGS## leo-walker --time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=anthocnet --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --massFailAt=150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin --firstRun=1
+##PROV## commit=d90798f2db4d28c8f403cfbe2460ce1735a17a40 ref=main run_id=48624191207 attempt=1 image=ghcr.io/swarm-routing/anthocnet-dev@sha256:4f84f02f4de4843db8c9cb85d095281ba181a2a175327829311c5da8bffa70a6 profile=release harness=leo-walker base=ghcr.io/swarm-routing/ns3-dev:3.49-optimized-9d86ec5@sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b base_tag=ghcr.io/swarm-routing/ns3-dev:3.49-optimized build_profile=optimized modules=oracle@d90798f2db4d28c8f403cfbe2460ce1735a17a40,aomdv@d90798f2db4d28c8f403cfbe2460ce1735a17a40,gpsr@d90798f2db4d28c8f403cfbe2460ce1735a17a40,anthocnet@d90798f2db4d28c8f403cfbe2460ce1735a17a40 key=27de88a1f75721e16a637f03b15295299ab310ad2ecd99f8435a6f42a0cd9d4b
