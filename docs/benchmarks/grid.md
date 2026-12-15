@@ -919,12 +919,13 @@ five arms delivered, the same transmissions in every arm since #459:
 | rwp | tworay | 1.408 | 1.483 | 1.369 | 1.376 | **1.340** | **holds 20/20 against every arm** |
 | ssrwp | tworay | 1.387 | 1.467 | 1.353 | 1.359 | **1.326** | **holds 20/20 against every arm** |
 | gaussmarkov | tworay | 1.467 | 1.504 | 1.400 | 1.406 | **1.362** | **holds 20/20 against every arm** |
-| rwp | nakagami | 1.361 | 1.224 | 1.209 | 1.081 | **1.236** | anthocnet 20/20; aodv ~~4/20~~ 2/20†, olsr ~~1/20~~ 0/20†, dsdv 0/20 |
-| ssrwp | nakagami | 1.366 | 1.228 | 1.219 | 1.080 | **1.242** | anthocnet 20/20; aodv ~~1/20~~ 3/20†, olsr 0/20, dsdv 0/20 |
-| gaussmarkov | nakagami | 1.452 | 1.236 | 1.233 | 1.097 | **1.268** | anthocnet 20/20; aodv ~~0/20~~ 2/20†, olsr 0/20, dsdv 0/20 |
+| rwp | nakagami | 1.361 | 1.224 | 1.209 | 1.081 | **1.236** | anthocnet 20/20; aodv ~~4/20~~†, olsr ~~1/20~~†, dsdv 0/20 |
+| ssrwp | nakagami | 1.366 | 1.228 | 1.219 | 1.080 | **1.242** | anthocnet 20/20; aodv ~~1/20~~†, olsr 0/20, dsdv 0/20 |
+| gaussmarkov | nakagami | 1.452 | 1.236 | 1.233 | 1.097 | **1.268** | anthocnet 20/20; aodv ~~0/20~~†, olsr 0/20, dsdv 0/20 |
 
-† Superseded by the ns-3 3.49 confirmation (`g460-c349`, below): the struck
-3.48 tally is kept as the record (ADR-0013).
+† Superseded by the ns-3 3.49 confirmation (`g460-c349`, below), which
+lists the current tallies. The struck 3.48 tally is kept as the record
+(ADR-0013).
 
 - **Two-ray: the bound holds in every seed of every cell**, by
   0.028–0.037 hops against the closest arm (olsr; paired 95 % intervals all
@@ -981,13 +982,26 @@ matched set.
   on the #431 residual, 11 / 16 / 16 fails, as on 3.48); and 20 of the 24
   hop-bound tallies, including 20/20 against every arm on two-ray and
   anthocnet 20/20, dsdv 0/20 on Nakagami.
-- **Superseded (†):** four Nakagami tallies against aodv and olsr moved by
-  1–2 seeds. Their paired oracle − arm margins did not: same sign, intervals
-  above zero and overlapping the 3.48 ones (aodv +0.013 / +0.014 / +0.027,
-  olsr +0.024 / +0.023 / +0.033, rwp / ssrwp / gaussmarkov). A new ns-3
-  release re-draws the per-seed trajectories, and only the seeds at the
-  boundary changed side. Under the plan's rule 3 the 3.49 tallies replace
-  the 3.48 ones; no RCAPA (maintainer decision on #1337, 2026-12-09).
+- **Superseded (†):** four Nakagami tallies against aodv and olsr differ
+  from the 3.48 ones. Under the plan's rule 3 the 3.49 tallies below replace
+  them; no RCAPA (maintainer decision on #1337, 2026-12-09). The paired
+  oracle − arm margins in those cells keep their sign, with every interval
+  above zero: aodv +0.013 / +0.014 / +0.027, olsr +0.024 / +0.023 / +0.033
+  (rwp / ssrwp / gaussmarkov). The cause is not isolated: the ns-3 release
+  and the harness (routing-bench v0.1.0 → sim-tools v1.2.0, aodv behind the
+  NS3-001 guard) changed together.
+
+The hop bound at 3.49 (oracle hopsC ≤ arm hopsC, seeds of 20, from
+`tools/bench/common_tables.py` on the `g460-c349` cells):
+
+| mobility | channel | hop bound (oracle ≤ arm, seeds) |
+|---|---|---|
+| rwp | tworay | **holds 20/20 against every arm** |
+| ssrwp | tworay | **holds 20/20 against every arm** |
+| gaussmarkov | tworay | **holds 20/20 against every arm** |
+| rwp | nakagami | anthocnet 20/20; aodv 2/20, olsr 0/20, dsdv 0/20 |
+| ssrwp | nakagami | anthocnet 20/20; aodv 3/20, olsr 0/20, dsdv 0/20 |
+| gaussmarkov | nakagami | anthocnet 20/20; aodv 2/20, olsr 0/20, dsdv 0/20 |
 
 #### Superseded: the `4611bbb` re-measure (ns-3 3.42, before #496 and #521)
 
