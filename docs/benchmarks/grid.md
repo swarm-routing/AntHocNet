@@ -805,9 +805,16 @@ bound, and the reason the disk is the headline. Routing still dominates AODV's
 gap in every cell under either reference.
 
 **Confirmed on ns-3 3.49 ([#1337](https://github.com/swarm-routing/AntHocNet/issues/1337)).**
-The same cells, source, arms, seeds and 300 m disk, re-run on the org's shared
-image (`ns3-dev:3.49-optimized@sha256:adf4c856…`) with routing-bench from
-`ns3-tools.lock` (sim-tools v1.2.0; each cell's `##PROV##` names it). Plan:
+The same cells, source, arms, seeds and 300 m disk, re-run in the campaign
+image `ghcr.io/swarm-routing/anthocnet-dev:00ae02f-rb1.2.0-adf4c85-optimized`
+(`@sha256:ff9fa5d243d5f415a28587cd1d0a4998ef98d8cb091dbef7908f89c71e99927e`,
+built by `campaign-image.yml` run 48103425088 with `harness: lock`) on the
+org's shared base
+`ghcr.io/swarm-routing/ns3-dev@sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b`
+(ns-3.49 optimized), with routing-bench from `ns3-tools.lock` (sim-tools
+v1.2.0 at `8c1a9b36d1aa4f20242b24b8692c69256b1f8564`). Every cell's
+`##PROV##` records this image, base and module set; the image's labels
+record the build run and the harness. Plan:
 [`tools/bench/campaigns/v2.7.0-grid-460-disk-confirm349.yaml`](../../tools/bench/campaigns/v2.7.0-grid-460-disk-confirm349.yaml)
 (generation `g460d-c349`), pre-registered on #1337 before dispatch; cells
 `results/cells/grid-<mobility>-<channel>-g460d-c349.txt`. Read by the same
@@ -823,6 +830,14 @@ scripts under the plan's rule; no 3.48 → 3.49 delta is quoted as an effect
   the `g460` one: AntHocNet's routing interval lies below zero on two-ray (it
   out-delivers the derived-radius oracle) and above zero on Nakagami; AODV's
   lies above zero everywhere.
+- **Moved, tracked on
+  [swarm-routing/sim-tools#510](https://github.com/swarm-routing/sim-tools/issues/510)
+  (NS3-008):** the routing-share values differ from `g460d`'s. Under the
+  plan's rule 4 they are logged on the ticket that covers this
+  confirmation's 3.49 moves (decision on #1337, 2026-12-15), not on a new
+  one. The cause is not isolated: the ns-3 release and the harness
+  (routing-bench v0.1.0 → sim-tools v1.2.0, aodv behind the NS3-001 guard)
+  changed together. The moves do not change the routing-dominance reading.
 - `scenario_check.py results`: every FAIL is the matched-set hop gate
   (62–80 per cell), pre-registered as expected; no hop number is read from
   these cells.
@@ -965,11 +980,18 @@ matched set.
 
 #### Confirmed on ns-3 3.49 ([#1337](https://github.com/swarm-routing/AntHocNet/issues/1337))
 
-> The same six cells, source (`00ae02f`), arms and seeds 1–20, re-run on the
-> org's shared image (`ns3-dev:3.49-optimized@sha256:adf4c856…`) with one
-> harness change: routing-bench is `ns3-tools.lock`'s release (sim-tools
-> v1.2.0, its aodv arm behind the NS3-001 ICMP guard), not the v0.1.0 one
-> `00ae02f` installs; each cell's `##PROV##` names it. Plan:
+> The same six cells, source (`00ae02f`), arms and seeds 1–20, re-run in the
+> campaign image `ghcr.io/swarm-routing/anthocnet-dev:00ae02f-rb1.2.0-adf4c85-optimized`
+> (`@sha256:ff9fa5d243d5f415a28587cd1d0a4998ef98d8cb091dbef7908f89c71e99927e`,
+> built by `campaign-image.yml` run 48103425088 with `harness: lock`) on the
+> org's shared base
+> `ghcr.io/swarm-routing/ns3-dev@sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b`
+> (ns-3.49 optimized), with one harness change: routing-bench is
+> `ns3-tools.lock`'s release (sim-tools v1.2.0 at
+> `8c1a9b36d1aa4f20242b24b8692c69256b1f8564`, its aodv arm behind the NS3-001
+> ICMP guard), not the v0.1.0 one `00ae02f` installs. Every cell's `##PROV##`
+> records this image, base and module set; the image's labels record the
+> build run and the harness. Plan:
 > [`tools/bench/campaigns/v2.7.0-grid-460-confirm349.yaml`](../../tools/bench/campaigns/v2.7.0-grid-460-confirm349.yaml)
 > (generation `g460-c349`), pre-registered on #1337 before dispatch. Cells:
 > `results/cells/grid-<mobility>-<channel>-g460-c349.txt`. Read by the same
