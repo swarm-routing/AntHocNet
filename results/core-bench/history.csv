@@ -338,3 +338,12 @@ date,commit,cpu,case,ns_per_op,min_ns,max_ns
 2026-11-30,af52d52e7641,Intel(R) Xeon(R) 6973P-C,history_dedup,71.24,70.74,81.66
 2026-11-30,af52d52e7641,Intel(R) Xeon(R) 6973P-C,evaporate_all,8620.84,8578.14,8628.27
 2026-11-30,af52d52e7641,Intel(R) Xeon(R) 6973P-C,create_hello,4249.72,4229.99,4982.89
+2026-12-16,76972801b553,Intel(R) Xeon(R) 6975P-C,pheromone_update,63.32,63.19,63.58
+2026-12-16,76972801b553,Intel(R) Xeon(R) 6975P-C,select_next_hop_4,62.51,62.44,62.64
+2026-12-16,76972801b553,Intel(R) Xeon(R) 6975P-C,select_next_hop_16,244.89,244.82,245.49
+2026-12-16,76972801b553,Intel(R) Xeon(R) 6975P-C,select_next_hop_64,900.65,899.65,904.00
+2026-12-16,76972801b553,Intel(R) Xeon(R) 6975P-C,codec_encode_full_ant,844.53,843.81,846.28
+2026-12-16,76972801b553,Intel(R) Xeon(R) 6975P-C,codec_decode_full_ant,124.13,123.77,125.00
+2026-12-16,76972801b553,Intel(R) Xeon(R) 6975P-C,history_dedup,78.43,78.33,80.53
+2026-12-16,76972801b553,Intel(R) Xeon(R) 6975P-C,evaporate_all,9219.01,9141.20,9291.87
+2026-12-16,76972801b553,Intel(R) Xeon(R) 6975P-C,create_hello,4528.39,4511.67,4553.16
