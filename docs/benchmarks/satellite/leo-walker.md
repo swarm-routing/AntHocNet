@@ -141,6 +141,55 @@ AntHocNet − oracle -15.91 [-16.80, -15.01] pp; against the best native baselin
 
 **The headline satellite comparison is AntHocNet − OPSPF, and it goes against AntHocNet:** −6.17 pp on walker16, −17.48 and −16.94 pp on Starlink S1 and its storm. OPSPF pays 5–20× AntHocNet's control for it (NRL 499 against 98; 16 357–19 399 against 934–974). Its LSA floods are also accounted, not transmitted. The [opspf section](#opspf-the-link-state-incumbent-707) lists that and its other simplifications. OPSPF also sits at or above the 1 s hop oracle (+0.55, +1.54 and +1.04 pp), so on these failure cells the oracle is not a delivery bound ([#720](https://github.com/swarm-routing/AntHocNet/issues/720)).
 
+#### Confirmed on ns-3 3.49 ([#1337](https://github.com/swarm-routing/AntHocNet/issues/1337))
+
+> The same 15 cells, flags and seeds 1–20, re-run on the org's shared image
+> (`ns3-dev:3.49-optimized@sha256:adf4c856…`). Each cell is built at the commit
+> its v2.4.0 cell recorded (`2fc688c` or `6b05bff`). No harness changed:
+> `leo-walker` links no routing-bench. Plan:
+> [`tools/bench/campaigns/v2.4.0-leo-confirm349.yaml`](../../../tools/bench/campaigns/v2.4.0-leo-confirm349.yaml)
+> (generation `v240leo-c349`), pre-registered on #1337 before dispatch; cells
+> `results/cells/leo-<shell>-<arm>-v240leo-c349[-c6b05bff].txt`. The reading
+> uses the same reader under the plan's rule, and no 3.48 → 3.49 delta is
+> quoted as an effect (cross-image rule).
+
+| shell | AntHocNet − oracle (pp) | best native | dPDR (pp) | d delay99 (ms) | d NRL | verdict |
+|---|---|---|---|---|---|---|
+| walker16 | −5.53 [−5.89, −5.16] | opspf | −6.08 [−7.29, −4.87] | +18.40 [+8.35, +29.45] | −399.97 [−410.49, −389.45] | PAIRED-MIXED |
+| Starlink S1 | −16.24 [−16.86, −15.62] | opspf | −17.78 [−19.23, −16.33] | +80.30 [+75.00, +85.70] | −18333.80 [−18592.76, −18074.84] | PAIRED-MIXED |
+| Starlink S1 storm | −16.58 [−17.58, −15.58] | opspf | −17.62 [−20.09, −15.15] | +81.05 [+75.45, +87.35] | −15287.05 [−15817.49, −14756.61] | PAIRED-MIXED |
+
+- **Confirmed:** in every shell, all four paired intervals keep their sign and
+  their exclusion of zero, the best native is still opspf, and each verdict is
+  v2.4.0's (PAIRED-MIXED). The headline above stands: AntHocNet − OPSPF goes
+  against AntHocNet.
+- **Moved, tracked on
+  [swarm-routing/sim-tools#510](https://github.com/swarm-routing/sim-tools/issues/510)
+  (NS3-008):** the paired values differ from v2.4.0's; their sign and their
+  exclusion of zero do not. Under the plan's rule 4 they are logged on the
+  ticket that covers the 3.49 confirmations' moves (decision on #1337), not
+  on a new one. Here the harness did not change (`leo-walker` links no
+  routing-bench), so what changed is the ns-3 release and its image, and the
+  cause within it is not isolated.
+- `scenario_check.py results`: OK, 0 FAIL, 0 WARN, on all 15 cells.
+- The reader is `ns3_tool.native_view` (ns3-tools v1.2.0), limited to its
+  `LEO` family entry. The plan's documented call runs every family on the
+  staging directory, and it stops on the first family with no cell there (the
+  MANET grid). The plan ran, so it is not edited; the restriction changes no
+  arithmetic. The table above is the output of, from the repository root:
+
+  ```bash
+  S=$(mktemp -d); for f in results/cells/leo-*-v240leo-c349*.txt; do
+    b=$(basename "$f" .txt); cp "$f" "$S/${b%-c6b05bff}.txt"; done
+  PYTHONPATH="$(python3 tools/ns3_tools.py path python)" python3 -c 'import sys
+  from ns3_tool import native_view as nv
+  nv.FAMILIES = [f for f in nv.FAMILIES if f[0] == "LEO"]
+  sys.argv[0] = "native_view"; sys.exit(nv.main())' --gen v240leo-c349 --dir "$S"
+  ```
+
+  With `--gen v240 --dir results/cells` the same call prints the v2.4.0 rows
+  above.
+
 ## Restated at v2.3.0 defaults (quiet mode on)
 
 > **Dated record: v2.3.0 defaults** (superseded by the v2.4.0 block above). v2.3.0 turns quiet mode on by
