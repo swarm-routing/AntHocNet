@@ -1,0 +1,505 @@
+# v270a-c349 campaign anchor-bee-p30-v270a-c349-ringoff: 4 run(s): 48475990418 (ringoff/anchor-bee-p30-s1) / 48476035011 (ringoff/anchor-bee-p30-s6) / 48494058938 (ringoff/anchor-bee-p30-s11) / 48494116622 (ringoff/anchor-bee-p30-s16); ref main; source_sha f14d5ccfead1a0a59547e3df564c51c486ddcec6
+##CONFIG## scenario=paper nNodes=100 time=900 runs=5 firstRun=1 areaX=3000 areaY=1000 speed=10 speedMin=0 pause=30 range=250 propagation=tworay mobility=rwp transport=udp flows=20 cbrBps=2048 offTime=0 rateManager=constant2 protocols=beeadhoc isolateArms=1
+##CONFIG## attr HelloInterval=+1e+09ns
+##CONFIG## attr ProactiveInterval=+1e+10ns
+##CONFIG## attr TimerJitter=0.05
+##CONFIG## attr Alpha=0.7
+##CONFIG## attr BetaAnts=20
+##CONFIG## attr BetaData=20
+##CONFIG## attr Gamma=0.7
+##CONFIG## attr HopCountAlpha=0
+##CONFIG## attr EnableProactive=true
+##CONFIG## attr EnableDiffusion=true
+##CONFIG## attr EnableReactive=true
+##CONFIG## attr EnableRepair=true
+##CONFIG## attr EnableLinkFail=true
+##CONFIG## attr P2pHelloEvery=1
+##CONFIG## attr EnableDirectedReactive=false
+##CONFIG## attr ShareKinematics=false
+##CONFIG## attr EnableLinkLifetime=false
+##CONFIG## attr LinkLifetimeRange=250
+##CONFIG## attr LinkLifetimeHorizon=3
+##CONFIG## attr LinkLifetimeFloor=0.05
+##CONFIG## attr EnableQuietMode=true
+##CONFIG## attr QuietTolerance=0.2
+##CONFIG## attr QuietBackoffFactor=2
+##CONFIG## attr QuietMaxBackoff=8
+##CONFIG## attr EnableAdaptiveEvaporation=false
+##CONFIG## attr AdaptiveEvapRefChurn=0.1
+##CONFIG## attr AdaptiveEvapMin=0.25
+##CONFIG## attr AdaptiveEvapMax=4
+##CONFIG## attr AdaptiveEvapTau=10
+##CONFIG## attr ProactiveBroadcastProb=0.1
+##CONFIG## attr ProactiveVirtualMargin=0
+##CONFIG## attr MaxHelloAdverts=10
+##CONFIG## attr SessionTtl=5
+##CONFIG## attr TxFailureThreshold=3
+##CONFIG## attr EnableMacFailureDetector=true
+##CONFIG## attr MaxReinjectPerPacket=0
+##CONFIG## attr RepairWaitFactor=5
+##CONFIG## attr RepairTimeout=1
+##CONFIG## attr HopTime=0.003
+##CONFIG## attr EnableMultipath=true
+##CONFIG## attr AntAcceptanceFactor=0.9
+##CONFIG## attr AntAcceptanceFactorNewHop=2
+##CONFIG## attr LinkfailNotifyInterval=5
+##CONFIG## attr QueueTimeout=+3e+09ns
+##CONFIG## attr ReconvHoldCap=+2e+08ns
+##CONFIG## attr RepairHoldCap=+0ns
+##CONFIG## attr ReactiveRetryInterval=+2.5e+08ns
+##CONFIG## attr MacServiceAlpha=0.7
+##CONFIG## attr EnableMacMetric=false
+##CONFIG## attr LinkMetric=classic
+##CONFIG## attr SinrCriticalDb=17
+##CONFIG## attr SinrPenaltyCost=3
+##INPKT## 1 beeadhoc 7382332 91795149 4753548 20.864
+##DROPID## 1 beeadhoc hopTx=214683 hopRx=209158 ackedHops=208749 macDrops=3267 reinjected=2784 macTerminal=483 macLost=2858 queue=0 hopLoss=5525 overlap=-144 unackedRx=409 recovered=5290 recoveredPkts=5212 delivered=51757 termMac=480 termRoute=10155 termTtl=0 termOther=0 termTx=144 termAtNode=0 unseen=0
+# diag beeadhoc seed=1 pdr=82.62 firstDeliveryS=26.13 ctrlTx=1266731 setupMedS=0.81 setupMaxS=2.34 flowsNoDelivery=0
+##RUN## 1 beeadhoc 82.6 76.1 1117.5 42.25 24.52 71.78 18.5 inf 19.3109
+##HOLD## 1 beeadhoc 879 159.35 1039.39 11198 173.13 16263.60 0 0.00 0.00
+##AIR## 1 beeadhoc 1691.033 16580.038 10670.690 32.1575
+##ENERGY## 1 beeadhoc 76217.063 1.475102 2.8749e-03 4.817
+##GOODPUT## 1 beeadhoc 29.457
+##ROUTE## 1 beeadhoc 0.8060 2.3400 0 0.33015 0.500 17081 3.7295 3.7300
+##PERF## paper beeadhoc 1 633.773 633.861 552715652 200196
+##INPKT## 2 beeadhoc 6344812 69797257 5244920 14.517
+##DROPID## 2 beeadhoc hopTx=206342 hopRx=202862 ackedHops=202666 macDrops=2496 reinjected=2021 macTerminal=475 macLost=2300 queue=0 hopLoss=3480 overlap=-1 unackedRx=196 recovered=3200 recoveredPkts=3161 delivered=57048 termMac=474 termRoute=5840 termTtl=0 termOther=0 termTx=1 termAtNode=0 unseen=0
+# diag beeadhoc seed=2 pdr=89.97 firstDeliveryS=3.28 ctrlTx=974621 setupMedS=1.28 setupMaxS=2.51 flowsNoDelivery=0
+##RUN## 2 beeadhoc 90.0 51.1 1004.5 46.62 17.10 51.36 7.5 inf 13.3076
+##HOLD## 2 beeadhoc 786 108.62 843.17 8926 119.29 966.35 0 0.00 0.00
+##AIR## 2 beeadhoc 1329.963 13730.977 8796.308 26.5081
+##ENERGY## 2 beeadhoc 75711.667 1.328042 2.5914e-03 2.793
+##GOODPUT## 2 beeadhoc 32.463
+##ROUTE## 2 beeadhoc 1.2774 2.5111 0 0.32861 0.500 18740 3.3847 3.3848
+##PERF## paper beeadhoc 2 587.726 587.783 462526227 204164
+##INPKT## 3 beeadhoc 7093496 81524758 5304076 16.708
+##DROPID## 3 beeadhoc hopTx=220011 hopRx=215514 ackedHops=215317 macDrops=2776 reinjected=2275 macTerminal=501 macLost=2579 queue=0 hopLoss=4497 overlap=-20 unackedRx=197 recovered=4171 recoveredPkts=4124 delivered=57687 termMac=499 termRoute=7690 termTtl=0 termOther=0 termTx=20 termAtNode=0 unseen=0
+# diag beeadhoc seed=3 pdr=87.49 firstDeliveryS=2.78 ctrlTx=1128820 setupMedS=1.28 setupMaxS=4.33 flowsNoDelivery=0
+##RUN## 3 beeadhoc 87.5 60.8 1085.5 47.15 19.58 59.82 9.5 inf 15.3702
+##HOLD## 3 beeadhoc 860 126.39 939.11 10124 135.70 14565.32 0 0.00 0.00
+##AIR## 3 beeadhoc 1524.711 15537.418 10022.231 30.0937
+##ENERGY## 3 beeadhoc 76039.239 1.318912 2.5737e-03 3.845
+##GOODPUT## 3 beeadhoc 32.827
+##ROUTE## 3 beeadhoc 1.2789 4.3340 0 0.33945 0.500 19575 3.5328 3.5329
+##PERF## paper beeadhoc 3 644.894 644.944 523784012 225116
+##INPKT## 4 beeadhoc 7448036 86010546 5039300 18.546
+##DROPID## 4 beeadhoc hopTx=221229 hopRx=216080 ackedHops=215818 macDrops=3187 reinjected=2645 macTerminal=542 macLost=2925 queue=0 hopLoss=5149 overlap=-24 unackedRx=262 recovered=4845 recoveredPkts=4792 delivered=54827 termMac=537 termRoute=8716 termTtl=0 termOther=0 termTx=24 termAtNode=0 unseen=0
+# diag beeadhoc seed=4 pdr=85.45 firstDeliveryS=2.54 ctrlTx=1190501 setupMedS=0.42 setupMaxS=13.04 flowsNoDelivery=0
+##RUN## 4 beeadhoc 85.4 65.7 1096.5 44.79 21.73 64.28 12.5 inf 17.0680
+##HOLD## 4 beeadhoc 908 134.77 986.31 10697 138.24 1430.55 0 0.00 0.00
+##AIR## 4 beeadhoc 1606.934 16960.140 10866.729 32.7042
+##ENERGY## 4 beeadhoc 76183.366 1.390842 2.7131e-03 3.600
+##GOODPUT## 4 beeadhoc 31.200
+##ROUTE## 4 beeadhoc 0.4227 13.0363 0 0.32678 0.500 17910 3.6725 3.6725
+##PERF## paper beeadhoc 4 684.958 685.016 549842033 239576
+##INPKT## 5 beeadhoc 7808656 111999850 4553080 26.314
+##DROPID## 5 beeadhoc hopTx=219057 hopRx=211454 ackedHops=210711 macDrops=4489 reinjected=4006 macTerminal=483 macLost=3746 queue=0 hopLoss=7603 overlap=-529 unackedRx=743 recovered=7287 recoveredPkts=7168 delivered=49660 termMac=477 termRoute=14971 termTtl=0 termOther=0 termTx=529 termAtNode=0 unseen=0
+# diag beeadhoc seed=5 pdr=75.40 firstDeliveryS=5.26 ctrlTx=1565170 setupMedS=0.66 setupMaxS=2.32 flowsNoDelivery=0
+##RUN## 5 beeadhoc 75.4 107.6 1363.5 40.47 31.63 96.19 39.5 inf 24.5987
+##HOLD## 5 beeadhoc 1049 164.77 946.80 13693 210.95 28948.00 0 0.00 0.00
+##AIR## 5 beeadhoc 2014.362 20910.826 13908.550 40.9264
+##ENERGY## 5 beeadhoc 76812.114 1.552073 3.0199e-03 5.349
+##GOODPUT## 5 beeadhoc 28.261
+##ROUTE## 5 beeadhoc 0.6557 2.3194 0 0.31779 0.500 15775 3.8091 3.8094
+##PERF## paper beeadhoc 5 895.528 895.617 668078148 286800
+##MATCH## 1 beeadhoc 51669 51669 1117.5 1117.5
+##MATCH## 2 beeadhoc 57010 57010 1004.5 1004.5
+##MATCH## 3 beeadhoc 57653 57653 1085.5 1085.5
+##MATCH## 4 beeadhoc 54775 54775 1096.5 1096.5
+##MATCH## 5 beeadhoc 49490 49490 1363.5 1363.5
+##COMMON## 1 beeadhoc 51757 51757 1124.2 76.9 na 3.730 na
+##COMMON## 2 beeadhoc 57048 57048 1004.8 51.2 na 3.385 na
+##COMMON## 3 beeadhoc 57687 57687 1088.5 61.0 na 3.533 na
+##COMMON## 4 beeadhoc 54827 54827 1098.0 66.1 na 3.673 na
+##COMMON## 5 beeadhoc 49660 49660 1376.7 109.0 na 3.810 na
+AntHocNet protocol comparison (mean of 5 run(s))
+  nodes=100 time=900.000s area=3000.000x1000.000m maxSpeed=10.000m/s pause=30.000s flows=20
+
+protocol        PDR%  delay(ms)  delay99(ms) thrput(kbps)     NRL  jitter(ms)  dOff50(ms)  dOff90(ms)    nrlBytes   energy(J)       J/pkt        hops        jain   jitterEq51
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+beeadhoc        84.2       72.3       1133.5        44.26   22.91       68.68        17.5         inf      17.931     76192.7      1.4130        3.63      0.9882       166.02
+# paths beeadhoc divUsed=1.475 divMax=11.0 entropyBits=0.302 windowS=10.0 hopsMean=3.63 hopsMax=10.8
+# energy beeadhoc initJ=5000.0 resMinJ=4230.8 resMeanJ=4238.1 resSdJ=4.081 firstDeathS=-1.0
+# drops beeadhoc pdr=84.19 route=14.71 queue=0.00 mac=0.77 chan=0.22 ttl=0.00 sum=99.88 other=0.00 [route: setup=- reconv=- repair=-]
+# stddev beeadhoc pdr=5.60 delay=21.7 delay99=135.5 nrl=5.586 nrl_bytes=4.331
+# reorder beeadhoc ratio=0.0105 ratioWorstFlow=0.0284 extentMean=4.01 extentMax=15.00 bufMax=2420.80
+##ARGS## routing-compare --scenario=paper --runs=5 --nNodes=100 --time=900 --areaX=3000 --areaY=1000 --flows=20 --cbrBps=2048 --speed=10 --speedMin=0 --pause=30 --propagation=tworay --range=250 --diag --mobility=rwp --transport=udp --protocols=aodv,dsdv,beeadhoc --firstRun=1 --protocols=beeadhoc --ns3::adaptive::BeeAdHocRoutingProtocol::InitialScoutTtl=10
+##PROV## commit=f14d5ccfead1a0a59547e3df564c51c486ddcec6 ref=main run_id=48475990418 attempt=1 image=ghcr.io/swarm-routing/anthocnet-dev@sha256:4bd7bca437d1b57829fa3054ddd6c2e67d5b0e2ba1dda5de1821e1603a8e3878 profile=release harness=routing-compare base=ghcr.io/swarm-routing/ns3-dev:3.49-optimized-9d86ec5@sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b base_tag=ghcr.io/swarm-routing/ns3-dev:3.49-optimized build_profile=optimized modules=routing-bench@8c1a9b36d1aa4f20242b24b8692c69256b1f8564,oracle@f14d5ccfead1a0a59547e3df564c51c486ddcec6,aomdv@f14d5ccfead1a0a59547e3df564c51c486ddcec6,gpsr@f14d5ccfead1a0a59547e3df564c51c486ddcec6,adaptive@f14d5ccfead1a0a59547e3df564c51c486ddcec6,anthocnet@f14d5ccfead1a0a59547e3df564c51c486ddcec6 key=e24b579c7c38267c6aeaa731d5a28cc105e557d653d1e95f268fd839987b6c11
+##CONFIG## scenario=paper nNodes=100 time=900 runs=5 firstRun=6 areaX=3000 areaY=1000 speed=10 speedMin=0 pause=30 range=250 propagation=tworay mobility=rwp transport=udp flows=20 cbrBps=2048 offTime=0 rateManager=constant2 protocols=beeadhoc isolateArms=1
+##CONFIG## attr HelloInterval=+1e+09ns
+##CONFIG## attr ProactiveInterval=+1e+10ns
+##CONFIG## attr TimerJitter=0.05
+##CONFIG## attr Alpha=0.7
+##CONFIG## attr BetaAnts=20
+##CONFIG## attr BetaData=20
+##CONFIG## attr Gamma=0.7
+##CONFIG## attr HopCountAlpha=0
+##CONFIG## attr EnableProactive=true
+##CONFIG## attr EnableDiffusion=true
+##CONFIG## attr EnableReactive=true
+##CONFIG## attr EnableRepair=true
+##CONFIG## attr EnableLinkFail=true
+##CONFIG## attr P2pHelloEvery=1
+##CONFIG## attr EnableDirectedReactive=false
+##CONFIG## attr ShareKinematics=false
+##CONFIG## attr EnableLinkLifetime=false
+##CONFIG## attr LinkLifetimeRange=250
+##CONFIG## attr LinkLifetimeHorizon=3
+##CONFIG## attr LinkLifetimeFloor=0.05
+##CONFIG## attr EnableQuietMode=true
+##CONFIG## attr QuietTolerance=0.2
+##CONFIG## attr QuietBackoffFactor=2
+##CONFIG## attr QuietMaxBackoff=8
+##CONFIG## attr EnableAdaptiveEvaporation=false
+##CONFIG## attr AdaptiveEvapRefChurn=0.1
+##CONFIG## attr AdaptiveEvapMin=0.25
+##CONFIG## attr AdaptiveEvapMax=4
+##CONFIG## attr AdaptiveEvapTau=10
+##CONFIG## attr ProactiveBroadcastProb=0.1
+##CONFIG## attr ProactiveVirtualMargin=0
+##CONFIG## attr MaxHelloAdverts=10
+##CONFIG## attr SessionTtl=5
+##CONFIG## attr TxFailureThreshold=3
+##CONFIG## attr EnableMacFailureDetector=true
+##CONFIG## attr MaxReinjectPerPacket=0
+##CONFIG## attr RepairWaitFactor=5
+##CONFIG## attr RepairTimeout=1
+##CONFIG## attr HopTime=0.003
+##CONFIG## attr EnableMultipath=true
+##CONFIG## attr AntAcceptanceFactor=0.9
+##CONFIG## attr AntAcceptanceFactorNewHop=2
+##CONFIG## attr LinkfailNotifyInterval=5
+##CONFIG## attr QueueTimeout=+3e+09ns
+##CONFIG## attr ReconvHoldCap=+2e+08ns
+##CONFIG## attr RepairHoldCap=+0ns
+##CONFIG## attr ReactiveRetryInterval=+2.5e+08ns
+##CONFIG## attr MacServiceAlpha=0.7
+##CONFIG## attr EnableMacMetric=false
+##CONFIG## attr LinkMetric=classic
+##CONFIG## attr SinrCriticalDb=17
+##CONFIG## attr SinrPenaltyCost=3
+##INPKT## 6 beeadhoc 6425220 74813213 5234064 15.521
+##DROPID## 6 beeadhoc hopTx=206444 hopRx=202203 ackedHops=202045 macDrops=2602 reinjected=2040 macTerminal=562 macLost=2444 queue=0 hopLoss=4241 overlap=-2 unackedRx=158 recovered=3835 recoveredPkts=3794 delivered=56929 termMac=562 termRoute=7147 termTtl=0 termOther=0 termTx=2 termAtNode=0 unseen=0
+# diag beeadhoc seed=6 pdr=88.01 firstDeliveryS=21.43 ctrlTx=1047293 setupMedS=0.44 setupMaxS=4.27 flowsNoDelivery=0
+##RUN## 6 beeadhoc 88.0 50.5 873.5 46.53 18.41 51.59 8.5 inf 14.2935
+##HOLD## 6 beeadhoc 793 113.19 865.16 9457 123.11 1105.55 0 0.00 0.00
+##AIR## 6 beeadhoc 1408.444 14552.757 9316.832 28.0867
+##ENERGY## 6 beeadhoc 75858.753 1.333382 2.6019e-03 3.780
+##GOODPUT## 6 beeadhoc 32.394
+##ROUTE## 6 beeadhoc 0.4403 4.2723 0 0.32640 0.500 18575 3.3513 3.3514
+##PERF## paper beeadhoc 6 657.016 657.062 485656946 201260
+##INPKT## 7 beeadhoc 5703712 70296288 5403620 14.065
+##DROPID## 7 beeadhoc hopTx=188688 hopRx=185185 ackedHops=185100 macDrops=2356 reinjected=1801 macTerminal=555 macLost=2271 queue=0 hopLoss=3503 overlap=0 unackedRx=85 recovered=3033 recoveredPkts=2998 delivered=58747 termMac=554 termRoute=6219 termTtl=0 termOther=0 termTx=0 termAtNode=0 unseen=0
+# diag beeadhoc seed=7 pdr=89.64 firstDeliveryS=21.74 ctrlTx=997921 setupMedS=0.38 setupMaxS=2.37 flowsNoDelivery=0
+##RUN## 7 beeadhoc 89.6 46.3 977.5 48.03 16.99 46.23 5.5 inf 13.0091
+##HOLD## 7 beeadhoc 754 103.89 931.31 8870 109.67 1017.20 0 0.00 0.00
+##AIR## 7 beeadhoc 1313.368 13978.164 8927.257 26.9098
+##ENERGY## 7 beeadhoc 75758.290 1.289832 2.5182e-03 3.338
+##GOODPUT## 7 beeadhoc 33.427
+##ROUTE## 7 beeadhoc 0.3819 2.3692 0 0.28459 0.500 16713 2.9834 2.9835
+##PERF## paper beeadhoc 7 687.596 687.632 455839022 209036
+##INPKT## 8 beeadhoc 6322956 68438929 5359184 13.950
+##DROPID## 8 beeadhoc hopTx=206674 hopRx=203313 ackedHops=203177 macDrops=2388 reinjected=1893 macTerminal=495 macLost=2252 queue=0 hopLoss=3361 overlap=0 unackedRx=136 recovered=3002 recoveredPkts=2962 delivered=58280 termMac=494 termRoute=5598 termTtl=0 termOther=0 termTx=0 termAtNode=0 unseen=0
+# diag beeadhoc seed=8 pdr=90.49 firstDeliveryS=16.46 ctrlTx=952362 setupMedS=0.79 setupMaxS=2.27 flowsNoDelivery=0
+##RUN## 8 beeadhoc 90.5 45.6 862.5 47.64 16.35 46.61 6.5 1177.5 12.7704
+##HOLD## 8 beeadhoc 751 112.38 956.68 8685 110.69 2281.94 0 0.00 0.00
+##AIR## 8 beeadhoc 1299.337 13263.166 8368.856 25.4793
+##ENERGY## 8 beeadhoc 75638.746 1.298475 2.5343e-03 3.161
+##GOODPUT## 8 beeadhoc 33.163
+##ROUTE## 8 beeadhoc 0.7861 2.2664 0 0.32156 0.500 18734 3.3248 3.3251
+##PERF## paper beeadhoc 8 675.259 675.293 452183730 209036
+##INPKT## 9 beeadhoc 5889020 71732391 5419260 14.323
+##DROPID## 9 beeadhoc hopTx=198235 hopRx=194473 ackedHops=194324 macDrops=2433 reinjected=1953 macTerminal=480 macLost=2284 queue=0 hopLoss=3762 overlap=-16 unackedRx=149 recovered=3412 recoveredPkts=3376 delivered=58931 termMac=480 termRoute=6960 termTtl=0 termOther=0 termTx=16 termAtNode=0 unseen=0
+# diag beeadhoc seed=9 pdr=88.73 firstDeliveryS=1.03 ctrlTx=1031238 setupMedS=0.34 setupMaxS=2.34 flowsNoDelivery=0
+##RUN## 9 beeadhoc 88.7 54.6 1050.5 48.17 17.51 54.77 7.5 inf 13.2366
+##HOLD## 9 beeadhoc 815 129.70 868.01 9100 123.66 992.59 0 0.00 0.00
+##AIR## 9 beeadhoc 1362.876 15353.274 10120.779 29.8188
+##ENERGY## 9 beeadhoc 75904.884 1.288598 2.5151e-03 3.500
+##GOODPUT## 9 beeadhoc 33.533
+##ROUTE## 9 beeadhoc 0.3430 2.3440 0 0.33299 0.250 19617 3.1322 3.1323
+##PERF## paper beeadhoc 9 772.868 772.906 497728862 229488
+##INPKT## 10 beeadhoc 6848072 77542782 5013632 16.832
+##DROPID## 10 beeadhoc hopTx=210143 hopRx=205750 ackedHops=205555 macDrops=2856 reinjected=2283 macTerminal=573 macLost=2661 queue=0 hopLoss=4393 overlap=-5 unackedRx=195 recovered=4010 recoveredPkts=3960 delivered=54535 termMac=570 termRoute=7612 termTtl=0 termOther=0 termTx=5 termAtNode=0 unseen=0
+# diag beeadhoc seed=10 pdr=86.88 firstDeliveryS=18.94 ctrlTx=1071467 setupMedS=0.51 setupMaxS=3.32 flowsNoDelivery=0
+##RUN## 10 beeadhoc 86.9 57.2 1031.5 44.57 19.66 56.88 9.5 inf 15.4664
+##HOLD## 10 beeadhoc 852 119.08 945.69 9685 129.65 1288.55 0 0.00 0.00
+##AIR## 10 beeadhoc 1453.496 15127.794 9538.104 29.0215
+##ENERGY## 10 beeadhoc 75944.516 1.393580 2.7194e-03 4.006
+##GOODPUT## 10 beeadhoc 31.029
+##ROUTE## 10 beeadhoc 0.5096 3.3173 0 0.31767 0.500 17318 3.5311 3.5311
+##PERF## paper beeadhoc 10 767.766 767.798 495204602 230552
+##MATCH## 6 beeadhoc 56892 56892 873.5 873.5
+##MATCH## 7 beeadhoc 58735 58735 977.5 977.5
+##MATCH## 8 beeadhoc 58252 58252 862.5 862.5
+##MATCH## 9 beeadhoc 58905 58905 1050.5 1050.5
+##MATCH## 10 beeadhoc 54496 54496 1031.5 1031.5
+##COMMON## 6 beeadhoc 56929 56929 877.8 50.7 na 3.351 na
+##COMMON## 7 beeadhoc 58747 58747 981.9 46.4 na 2.984 na
+##COMMON## 8 beeadhoc 58280 58280 865.7 45.7 na 3.325 na
+##COMMON## 9 beeadhoc 58931 58931 1051.7 54.9 na 3.132 na
+##COMMON## 10 beeadhoc 54535 54535 1031.3 57.3 na 3.531 na
+AntHocNet protocol comparison (mean of 5 run(s))
+  nodes=100 time=900.000s area=3000.000x1000.000m maxSpeed=10.000m/s pause=30.000s flows=20
+
+protocol        PDR%  delay(ms)  delay99(ms) thrput(kbps)     NRL  jitter(ms)  dOff50(ms)  dOff90(ms)    nrlBytes   energy(J)       J/pkt        hops        jain   jitterEq51
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+beeadhoc        88.8       50.8        959.1        46.99   17.78       51.22         7.5         inf      13.755     75821.0      1.3208        3.26      0.9927       119.24
+# paths beeadhoc divUsed=1.471 divMax=9.8 entropyBits=0.287 windowS=10.0 hopsMean=3.26 hopsMax=10.6
+# energy beeadhoc initJ=5000.0 resMinJ=4235.1 resMeanJ=4241.8 resSdJ=3.557 firstDeathS=-1.0
+# drops beeadhoc pdr=88.75 route=10.37 queue=0.00 mac=0.82 chan=0.01 ttl=0.00 sum=99.96 other=0.00 [route: setup=- reconv=- repair=-]
+# stddev beeadhoc pdr=1.40 delay=5.1 delay99=87.5 nrl=1.292 nrl_bytes=1.120
+# reorder beeadhoc ratio=0.0077 ratioWorstFlow=0.0177 extentMean=4.06 extentMax=15.60 bufMax=2537.20
+##ARGS## routing-compare --scenario=paper --runs=5 --nNodes=100 --time=900 --areaX=3000 --areaY=1000 --flows=20 --cbrBps=2048 --speed=10 --speedMin=0 --pause=30 --propagation=tworay --range=250 --diag --mobility=rwp --transport=udp --protocols=aodv,dsdv,beeadhoc --firstRun=6 --protocols=beeadhoc --ns3::adaptive::BeeAdHocRoutingProtocol::InitialScoutTtl=10
+##PROV## commit=f14d5ccfead1a0a59547e3df564c51c486ddcec6 ref=main run_id=48476035011 attempt=1 image=ghcr.io/swarm-routing/anthocnet-dev@sha256:4bd7bca437d1b57829fa3054ddd6c2e67d5b0e2ba1dda5de1821e1603a8e3878 profile=release harness=routing-compare base=ghcr.io/swarm-routing/ns3-dev:3.49-optimized-9d86ec5@sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b base_tag=ghcr.io/swarm-routing/ns3-dev:3.49-optimized build_profile=optimized modules=routing-bench@8c1a9b36d1aa4f20242b24b8692c69256b1f8564,oracle@f14d5ccfead1a0a59547e3df564c51c486ddcec6,aomdv@f14d5ccfead1a0a59547e3df564c51c486ddcec6,gpsr@f14d5ccfead1a0a59547e3df564c51c486ddcec6,adaptive@f14d5ccfead1a0a59547e3df564c51c486ddcec6,anthocnet@f14d5ccfead1a0a59547e3df564c51c486ddcec6 key=d970618168bda9f35f25fdbe9b8ab636b1aeed623013559c950c38254404b240
+##CONFIG## scenario=paper nNodes=100 time=900 runs=5 firstRun=11 areaX=3000 areaY=1000 speed=10 speedMin=0 pause=30 range=250 propagation=tworay mobility=rwp transport=udp flows=20 cbrBps=2048 offTime=0 rateManager=constant2 protocols=beeadhoc isolateArms=1
+##CONFIG## attr HelloInterval=+1e+09ns
+##CONFIG## attr ProactiveInterval=+1e+10ns
+##CONFIG## attr TimerJitter=0.05
+##CONFIG## attr Alpha=0.7
+##CONFIG## attr BetaAnts=20
+##CONFIG## attr BetaData=20
+##CONFIG## attr Gamma=0.7
+##CONFIG## attr HopCountAlpha=0
+##CONFIG## attr EnableProactive=true
+##CONFIG## attr EnableDiffusion=true
+##CONFIG## attr EnableReactive=true
+##CONFIG## attr EnableRepair=true
+##CONFIG## attr EnableLinkFail=true
+##CONFIG## attr P2pHelloEvery=1
+##CONFIG## attr EnableDirectedReactive=false
+##CONFIG## attr ShareKinematics=false
+##CONFIG## attr EnableLinkLifetime=false
+##CONFIG## attr LinkLifetimeRange=250
+##CONFIG## attr LinkLifetimeHorizon=3
+##CONFIG## attr LinkLifetimeFloor=0.05
+##CONFIG## attr EnableQuietMode=true
+##CONFIG## attr QuietTolerance=0.2
+##CONFIG## attr QuietBackoffFactor=2
+##CONFIG## attr QuietMaxBackoff=8
+##CONFIG## attr EnableAdaptiveEvaporation=false
+##CONFIG## attr AdaptiveEvapRefChurn=0.1
+##CONFIG## attr AdaptiveEvapMin=0.25
+##CONFIG## attr AdaptiveEvapMax=4
+##CONFIG## attr AdaptiveEvapTau=10
+##CONFIG## attr ProactiveBroadcastProb=0.1
+##CONFIG## attr ProactiveVirtualMargin=0
+##CONFIG## attr MaxHelloAdverts=10
+##CONFIG## attr SessionTtl=5
+##CONFIG## attr TxFailureThreshold=3
+##CONFIG## attr EnableMacFailureDetector=true
+##CONFIG## attr MaxReinjectPerPacket=0
+##CONFIG## attr RepairWaitFactor=5
+##CONFIG## attr RepairTimeout=1
+##CONFIG## attr HopTime=0.003
+##CONFIG## attr EnableMultipath=true
+##CONFIG## attr AntAcceptanceFactor=0.9
+##CONFIG## attr AntAcceptanceFactorNewHop=2
+##CONFIG## attr LinkfailNotifyInterval=5
+##CONFIG## attr QueueTimeout=+3e+09ns
+##CONFIG## attr ReconvHoldCap=+2e+08ns
+##CONFIG## attr RepairHoldCap=+0ns
+##CONFIG## attr ReactiveRetryInterval=+2.5e+08ns
+##CONFIG## attr MacServiceAlpha=0.7
+##CONFIG## attr EnableMacMetric=false
+##CONFIG## attr LinkMetric=classic
+##CONFIG## attr SinrCriticalDb=17
+##CONFIG## attr SinrPenaltyCost=3
+##INPKT## 11 beeadhoc 6667560 75973453 5211616 15.857
+##DROPID## 11 beeadhoc hopTx=211816 hopRx=207648 ackedHops=207428 macDrops=2731 reinjected=2235 macTerminal=496 macLost=2511 queue=0 hopLoss=4168 overlap=-6 unackedRx=220 recovered=3885 recoveredPkts=3837 delivered=56690 termMac=496 termRoute=7274 termTtl=0 termOther=0 termTx=6 termAtNode=0 unseen=0
+# diag beeadhoc seed=11 pdr=87.87 firstDeliveryS=5.94 ctrlTx=1058076 setupMedS=0.32 setupMaxS=3.80 flowsNoDelivery=0
+##RUN## 11 beeadhoc 87.9 52.9 1018.5 46.33 18.68 52.88 8.5 inf 14.5777
+##HOLD## 11 beeadhoc 829 124.23 988.12 9333 118.41 1288.29 0 0.00 0.00
+##AIR## 11 beeadhoc 1434.168 14320.230 9191.369 27.7175
+##ENERGY## 11 beeadhoc 75827.327 1.338570 2.6114e-03 3.645
+##GOODPUT## 11 beeadhoc 32.263
+##ROUTE## 11 beeadhoc 0.3246 3.7975 0 0.33600 0.500 19041 3.4555 3.4557
+##PERF## paper beeadhoc 11 502.649 502.683 490359785 200340
+##INPKT## 12 beeadhoc 6624108 79674691 5302788 16.274
+##DROPID## 12 beeadhoc hopTx=210195 hopRx=205736 ackedHops=205530 macDrops=2708 reinjected=2197 macTerminal=511 macLost=2502 queue=0 hopLoss=4459 overlap=-1 unackedRx=206 recovered=4153 recoveredPkts=4106 delivered=57677 termMac=510 termRoute=7585 termTtl=0 termOther=0 termTx=1 termAtNode=0 unseen=0
+# diag beeadhoc seed=12 pdr=87.63 firstDeliveryS=8.67 ctrlTx=1116162 setupMedS=1.30 setupMaxS=10.91 flowsNoDelivery=0
+##RUN## 12 beeadhoc 87.6 57.7 1047.5 47.14 19.36 57.55 9.5 inf 15.0251
+##HOLD## 12 beeadhoc 835 127.23 985.80 10019 130.60 1703.64 0 0.00 0.00
+##AIR## 12 beeadhoc 1492.159 15916.282 10277.987 30.7627
+##ENERGY## 12 beeadhoc 76015.144 1.318814 2.5734e-03 3.982
+##GOODPUT## 12 beeadhoc 32.821
+##ROUTE## 12 beeadhoc 1.3026 10.9087 0 0.31434 0.500 18124 3.3644 3.3646
+##PERF## paper beeadhoc 12 575.616 575.657 515038808 214716
+##INPKT## 13 beeadhoc 6502012 75383281 5110232 16.024
+##DROPID## 13 beeadhoc hopTx=203267 hopRx=199586 ackedHops=199379 macDrops=2640 reinjected=2113 macTerminal=527 macLost=2433 queue=0 hopLoss=3681 overlap=-1 unackedRx=207 recovered=3360 recoveredPkts=3309 delivered=55583 termMac=524 termRoute=7127 termTtl=0 termOther=0 termTx=1 termAtNode=0 unseen=0
+# diag beeadhoc seed=13 pdr=87.84 firstDeliveryS=10.38 ctrlTx=1057768 setupMedS=1.25 setupMaxS=4.84 flowsNoDelivery=0
+##RUN## 13 beeadhoc 87.8 56.5 1045.5 45.42 19.04 55.79 9.5 inf 14.7514
+##HOLD## 13 beeadhoc 852 135.04 955.73 9154 127.20 1046.76 0 0.00 0.00
+##AIR## 13 beeadhoc 1419.527 14929.600 9632.870 28.8689
+##ENERGY## 13 beeadhoc 75877.759 1.366035 2.6655e-03 3.428
+##GOODPUT## 13 beeadhoc 31.629
+##ROUTE## 13 beeadhoc 1.2456 4.8417 0 0.32050 0.500 17808 3.3928 3.3929
+##PERF## paper beeadhoc 13 568.272 568.302 490085205 217404
+##INPKT## 14 beeadhoc 5932920 71676691 5311896 14.611
+##DROPID## 14 beeadhoc hopTx=194276 hopRx=190732 ackedHops=190533 macDrops=2503 reinjected=2072 macTerminal=431 macLost=2304 queue=0 hopLoss=3544 overlap=-13 unackedRx=199 recovered=3297 recoveredPkts=3251 delivered=57771 termMac=431 termRoute=6224 termTtl=0 termOther=0 termTx=13 termAtNode=0 unseen=0
+# diag beeadhoc seed=14 pdr=89.60 firstDeliveryS=2.41 ctrlTx=1014496 setupMedS=0.78 setupMaxS=2.37 flowsNoDelivery=0
+##RUN## 14 beeadhoc 89.6 56.6 1038.5 47.22 17.57 56.19 8.5 inf 13.4936
+##HOLD## 14 beeadhoc 830 119.26 2283.75 9100 129.29 1049.88 0 0.00 0.00
+##AIR## 14 beeadhoc 1358.554 14893.597 9729.024 28.8680
+##ENERGY## 14 beeadhoc 75859.421 1.313856 2.5639e-03 3.264
+##GOODPUT## 14 beeadhoc 32.876
+##ROUTE## 14 beeadhoc 0.7784 2.3661 0 0.33005 0.500 19061 3.1330 3.1332
+##PERF## paper beeadhoc 14 567.313 567.354 482259092 229308
+##INPKT## 15 beeadhoc 4769912 66586888 5293956 13.479
+##DROPID## 15 beeadhoc hopTx=169579 hopRx=166619 ackedHops=166535 macDrops=1771 reinjected=1463 macTerminal=308 macLost=1687 queue=0 hopLoss=2960 overlap=-1 unackedRx=84 recovered=2735 recoveredPkts=2701 delivered=57555 termMac=308 termRoute=6222 termTtl=0 termOther=0 termTx=1 termAtNode=0 unseen=0
+# diag beeadhoc seed=15 pdr=89.79 firstDeliveryS=4.78 ctrlTx=953250 setupMedS=0.81 setupMaxS=2.45 flowsNoDelivery=0
+##RUN## 15 beeadhoc 89.8 48.3 1033.5 47.06 16.57 47.37 5.5 inf 12.5779
+##HOLD## 15 beeadhoc 642 114.94 965.51 8443 121.29 1793.34 0 0.00 0.00
+##AIR## 15 beeadhoc 1233.410 13497.492 8853.320 26.2047
+##ENERGY## 15 beeadhoc 75672.887 1.315067 2.5676e-03 3.376
+##GOODPUT## 15 beeadhoc 32.747
+##ROUTE## 15 beeadhoc 0.8075 2.4464 0 0.30056 0.250 17293 2.7738 2.7740
+##PERF## paper beeadhoc 15 524.514 524.557 431215288 229308
+##MATCH## 11 beeadhoc 56648 56648 1018.5 1018.5
+##MATCH## 12 beeadhoc 57639 57639 1047.5 1047.5
+##MATCH## 13 beeadhoc 55546 55546 1045.5 1045.5
+##MATCH## 14 beeadhoc 57738 57738 1038.5 1038.5
+##MATCH## 15 beeadhoc 57543 57543 1033.5 1033.5
+##COMMON## 11 beeadhoc 56690 56690 1020.2 53.1 na 3.456 na
+##COMMON## 12 beeadhoc 57677 57677 1048.2 58.0 na 3.365 na
+##COMMON## 13 beeadhoc 55583 55583 1047.2 56.7 na 3.393 na
+##COMMON## 14 beeadhoc 57771 57771 1040.8 56.8 na 3.133 na
+##COMMON## 15 beeadhoc 57555 57555 1034.2 48.4 na 2.774 na
+AntHocNet protocol comparison (mean of 5 run(s))
+  nodes=100 time=900.000s area=3000.000x1000.000m maxSpeed=10.000m/s pause=30.000s flows=20
+
+protocol        PDR%  delay(ms)  delay99(ms) thrput(kbps)     NRL  jitter(ms)  dOff50(ms)  dOff90(ms)    nrlBytes   energy(J)       J/pkt        hops        jain   jitterEq51
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+beeadhoc        88.5       54.4       1036.7        46.63   18.24       53.96         8.3         inf      14.085     75850.5      1.3305        3.22      0.9912       123.36
+# paths beeadhoc divUsed=1.474 divMax=10.2 entropyBits=0.289 windowS=10.0 hopsMean=3.22 hopsMax=10.8
+# energy beeadhoc initJ=5000.0 resMinJ=4235.0 resMeanJ=4241.5 resSdJ=3.539 firstDeathS=-1.0
+# drops beeadhoc pdr=88.55 route=10.69 queue=0.00 mac=0.70 chan=0.01 ttl=0.00 sum=99.95 other=0.00 [route: setup=- reconv=- repair=-]
+# stddev beeadhoc pdr=1.05 delay=3.8 delay99=11.6 nrl=1.157 nrl_bytes=1.024
+# reorder beeadhoc ratio=0.0085 ratioWorstFlow=0.0226 extentMean=4.13 extentMax=17.40 bufMax=2770.00
+##ARGS## routing-compare --scenario=paper --runs=5 --nNodes=100 --time=900 --areaX=3000 --areaY=1000 --flows=20 --cbrBps=2048 --speed=10 --speedMin=0 --pause=30 --propagation=tworay --range=250 --diag --mobility=rwp --transport=udp --protocols=aodv,dsdv,beeadhoc --firstRun=11 --protocols=beeadhoc --ns3::adaptive::BeeAdHocRoutingProtocol::InitialScoutTtl=10
+##PROV## commit=f14d5ccfead1a0a59547e3df564c51c486ddcec6 ref=main run_id=48494058938 attempt=1 image=ghcr.io/swarm-routing/anthocnet-dev@sha256:4bd7bca437d1b57829fa3054ddd6c2e67d5b0e2ba1dda5de1821e1603a8e3878 profile=release harness=routing-compare base=ghcr.io/swarm-routing/ns3-dev:3.49-optimized-9d86ec5@sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b base_tag=ghcr.io/swarm-routing/ns3-dev:3.49-optimized build_profile=optimized modules=routing-bench@8c1a9b36d1aa4f20242b24b8692c69256b1f8564,oracle@f14d5ccfead1a0a59547e3df564c51c486ddcec6,aomdv@f14d5ccfead1a0a59547e3df564c51c486ddcec6,gpsr@f14d5ccfead1a0a59547e3df564c51c486ddcec6,adaptive@f14d5ccfead1a0a59547e3df564c51c486ddcec6,anthocnet@f14d5ccfead1a0a59547e3df564c51c486ddcec6 key=6e1fa1e4c3d1316a760c6269332bb58d78069d19731ddc346cdc0474ace5c254
+##CONFIG## scenario=paper nNodes=100 time=900 runs=5 firstRun=16 areaX=3000 areaY=1000 speed=10 speedMin=0 pause=30 range=250 propagation=tworay mobility=rwp transport=udp flows=20 cbrBps=2048 offTime=0 rateManager=constant2 protocols=beeadhoc isolateArms=1
+##CONFIG## attr HelloInterval=+1e+09ns
+##CONFIG## attr ProactiveInterval=+1e+10ns
+##CONFIG## attr TimerJitter=0.05
+##CONFIG## attr Alpha=0.7
+##CONFIG## attr BetaAnts=20
+##CONFIG## attr BetaData=20
+##CONFIG## attr Gamma=0.7
+##CONFIG## attr HopCountAlpha=0
+##CONFIG## attr EnableProactive=true
+##CONFIG## attr EnableDiffusion=true
+##CONFIG## attr EnableReactive=true
+##CONFIG## attr EnableRepair=true
+##CONFIG## attr EnableLinkFail=true
+##CONFIG## attr P2pHelloEvery=1
+##CONFIG## attr EnableDirectedReactive=false
+##CONFIG## attr ShareKinematics=false
+##CONFIG## attr EnableLinkLifetime=false
+##CONFIG## attr LinkLifetimeRange=250
+##CONFIG## attr LinkLifetimeHorizon=3
+##CONFIG## attr LinkLifetimeFloor=0.05
+##CONFIG## attr EnableQuietMode=true
+##CONFIG## attr QuietTolerance=0.2
+##CONFIG## attr QuietBackoffFactor=2
+##CONFIG## attr QuietMaxBackoff=8
+##CONFIG## attr EnableAdaptiveEvaporation=false
+##CONFIG## attr AdaptiveEvapRefChurn=0.1
+##CONFIG## attr AdaptiveEvapMin=0.25
+##CONFIG## attr AdaptiveEvapMax=4
+##CONFIG## attr AdaptiveEvapTau=10
+##CONFIG## attr ProactiveBroadcastProb=0.1
+##CONFIG## attr ProactiveVirtualMargin=0
+##CONFIG## attr MaxHelloAdverts=10
+##CONFIG## attr SessionTtl=5
+##CONFIG## attr TxFailureThreshold=3
+##CONFIG## attr EnableMacFailureDetector=true
+##CONFIG## attr MaxReinjectPerPacket=0
+##CONFIG## attr RepairWaitFactor=5
+##CONFIG## attr RepairTimeout=1
+##CONFIG## attr HopTime=0.003
+##CONFIG## attr EnableMultipath=true
+##CONFIG## attr AntAcceptanceFactor=0.9
+##CONFIG## attr AntAcceptanceFactorNewHop=2
+##CONFIG## attr LinkfailNotifyInterval=5
+##CONFIG## attr QueueTimeout=+3e+09ns
+##CONFIG## attr ReconvHoldCap=+2e+08ns
+##CONFIG## attr RepairHoldCap=+0ns
+##CONFIG## attr ReactiveRetryInterval=+2.5e+08ns
+##CONFIG## attr MacServiceAlpha=0.7
+##CONFIG## attr EnableMacMetric=false
+##CONFIG## attr LinkMetric=classic
+##CONFIG## attr SinrCriticalDb=17
+##CONFIG## attr SinrPenaltyCost=3
+##INPKT## 16 beeadhoc 6667100 76443877 5175644 16.058
+##DROPID## 16 beeadhoc hopTx=209448 hopRx=205490 ackedHops=205297 macDrops=2658 reinjected=2227 macTerminal=431 macLost=2465 queue=0 hopLoss=3958 overlap=0 unackedRx=193 recovered=3720 recoveredPkts=3677 delivered=56297 termMac=429 termRoute=7326 termTtl=0 termOther=0 termTx=0 termAtNode=0 unseen=0
+# diag beeadhoc seed=16 pdr=87.83 firstDeliveryS=13.64 ctrlTx=1076737 setupMedS=0.79 setupMaxS=34.88 flowsNoDelivery=0
+##RUN## 16 beeadhoc 87.8 63.1 1093.5 46.01 19.14 62.23 9.5 inf 14.7699
+##HOLD## 16 beeadhoc 862 117.58 920.23 9706 140.32 1363.72 0 0.00 0.00
+##AIR## 16 beeadhoc 1448.379 16052.228 10549.747 31.1671
+##ENERGY## 16 beeadhoc 76017.739 1.351258 2.6367e-03 3.806
+##GOODPUT## 16 beeadhoc 32.034
+##ROUTE## 16 beeadhoc 0.7903 34.8840 0 0.34858 0.500 19617 3.4448 3.4449
+##PERF## paper beeadhoc 16 580.004 580.054 518916550 211868
+##INPKT## 17 beeadhoc 7090728 85099719 5117132 18.016
+##DROPID## 17 beeadhoc hopTx=219484 hopRx=214451 ackedHops=214184 macDrops=3128 reinjected=2615 macTerminal=513 macLost=2861 queue=0 hopLoss=5033 overlap=-44 unackedRx=267 recovered=4742 recoveredPkts=4678 delivered=55666 termMac=513 termRoute=9303 termTtl=0 termOther=0 termTx=44 termAtNode=0 unseen=0
+# diag beeadhoc seed=17 pdr=84.88 firstDeliveryS=5.29 ctrlTx=1188200 setupMedS=0.38 setupMaxS=3.29 flowsNoDelivery=0
+##RUN## 17 beeadhoc 84.9 61.5 1051.5 45.49 21.36 60.39 11.5 inf 16.6304
+##HOLD## 17 beeadhoc 905 129.00 951.60 10379 142.25 1371.27 0 0.00 0.00
+##AIR## 17 beeadhoc 1589.150 15910.347 10258.740 30.8425
+##ENERGY## 17 beeadhoc 76100.286 1.368193 2.6691e-03 3.945
+##GOODPUT## 17 beeadhoc 31.679
+##ROUTE## 17 beeadhoc 0.3788 3.2867 0 0.33629 0.500 18713 3.5980 3.5984
+##PERF## paper beeadhoc 17 652.841 652.884 535759946 218448
+##INPKT## 18 beeadhoc 6593792 78810290 5171136 16.516
+##DROPID## 18 beeadhoc hopTx=208732 hopRx=204464 ackedHops=204240 macDrops=2809 reinjected=2308 macTerminal=501 macLost=2585 queue=0 hopLoss=4268 overlap=-26 unackedRx=224 recovered=3964 recoveredPkts=3920 delivered=56252 termMac=497 termRoute=7937 termTtl=0 termOther=0 termTx=26 termAtNode=0 unseen=0
+# diag beeadhoc seed=18 pdr=86.86 firstDeliveryS=10.41 ctrlTx=1108914 setupMedS=0.33 setupMaxS=4.37 flowsNoDelivery=0
+##RUN## 18 beeadhoc 86.9 64.5 1082.5 45.97 19.73 63.60 10.5 inf 15.2404
+##HOLD## 18 beeadhoc 828 133.19 1072.07 9878 147.15 2224.14 0 0.00 0.00
+##AIR## 18 beeadhoc 1486.008 15778.609 10274.189 30.5987
+##ENERGY## 18 beeadhoc 76001.852 1.352154 2.6381e-03 4.366
+##GOODPUT## 18 beeadhoc 32.011
+##ROUTE## 18 beeadhoc 0.3297 4.3673 0 0.33364 0.500 18761 3.4266 3.4269
+##PERF## paper beeadhoc 18 661.540 661.585 523474146 219984
+##INPKT## 19 beeadhoc 6928864 84218554 5021544 18.151
+##DROPID## 19 beeadhoc hopTx=210785 hopRx=205772 ackedHops=205441 macDrops=3156 reinjected=2685 macTerminal=471 macLost=2825 queue=0 hopLoss=5013 overlap=-77 unackedRx=331 recovered=4788 recoveredPkts=4732 delivered=54659 termMac=467 termRoute=9272 termTtl=0 termOther=0 termTx=77 termAtNode=0 unseen=0
+# diag beeadhoc seed=19 pdr=84.66 firstDeliveryS=2.60 ctrlTx=1174637 setupMedS=0.84 setupMaxS=3.28 flowsNoDelivery=0
+##RUN## 19 beeadhoc 84.7 67.8 1093.5 44.64 21.52 66.12 14.5 inf 16.7714
+##HOLD## 19 beeadhoc 881 156.33 999.98 10495 143.75 1152.66 0 0.00 0.00
+##AIR## 19 beeadhoc 1574.751 16136.550 10515.799 31.3634
+##ENERGY## 19 beeadhoc 76122.930 1.394653 2.7192e-03 4.752
+##GOODPUT## 19 beeadhoc 31.105
+##ROUTE## 19 beeadhoc 0.8392 3.2767 0 0.33449 0.500 18276 3.5059 3.5061
+##PERF## paper beeadhoc 19 680.054 680.099 533069965 249168
+##INPKT## 20 beeadhoc 5214240 68430434 5135532 14.340
+##DROPID## 20 beeadhoc hopTx=179205 hopRx=175971 ackedHops=175882 macDrops=1980 reinjected=1622 macTerminal=358 macLost=1891 queue=0 hopLoss=3234 overlap=0 unackedRx=89 recovered=2965 recoveredPkts=2927 delivered=55834 termMac=358 termRoute=7102 termTtl=0 termOther=0 termTx=0 termAtNode=0 unseen=0
+# diag beeadhoc seed=20 pdr=88.19 firstDeliveryS=11.96 ctrlTx=976254 setupMedS=0.69 setupMaxS=2.32 flowsNoDelivery=0
+##RUN## 20 beeadhoc 88.2 47.2 1016.5 45.65 17.49 46.86 5.5 inf 13.3249
+##HOLD## 20 beeadhoc 695 118.29 1745.86 8183 112.38 1376.08 0 0.00 0.00
+##AIR## 20 beeadhoc 1274.308 13973.686 9019.765 26.9642
+##ENERGY## 20 beeadhoc 75746.165 1.356947 2.6494e-03 3.378
+##GOODPUT## 20 beeadhoc 31.767
+##ROUTE## 20 beeadhoc 0.6931 2.3161 0 0.31755 0.500 17724 2.9999 3.0001
+##PERF## paper beeadhoc 20 592.685 592.724 448719949 249168
+##MATCH## 16 beeadhoc 56257 56257 1093.5 1093.5
+##MATCH## 17 beeadhoc 55621 55621 1051.5 1051.5
+##MATCH## 18 beeadhoc 56208 56208 1082.5 1082.5
+##MATCH## 19 beeadhoc 54582 54582 1093.5 1093.5
+##MATCH## 20 beeadhoc 55821 55821 1016.5 1016.5
+##COMMON## 16 beeadhoc 56297 56297 1095.3 63.2 na 3.445 na
+##COMMON## 17 beeadhoc 55666 55666 1052.3 61.7 na 3.598 na
+##COMMON## 18 beeadhoc 56252 56252 1084.7 64.8 na 3.427 na
+##COMMON## 19 beeadhoc 54659 54659 1097.3 68.5 na 3.506 na
+##COMMON## 20 beeadhoc 55834 55834 1018.4 47.3 na 3.000 na
+AntHocNet protocol comparison (mean of 5 run(s))
+  nodes=100 time=900.000s area=3000.000x1000.000m maxSpeed=10.000m/s pause=30.000s flows=20
+
+protocol        PDR%  delay(ms)  delay99(ms) thrput(kbps)     NRL  jitter(ms)  dOff50(ms)  dOff90(ms)    nrlBytes   energy(J)       J/pkt        hops        jain   jitterEq51
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+beeadhoc        86.5       60.8       1067.5        45.55   19.85       59.84        10.3         inf      15.347     75997.8      1.3646        3.40      0.9896       142.25
+# paths beeadhoc divUsed=1.474 divMax=9.8 entropyBits=0.292 windowS=10.0 hopsMean=3.40 hopsMax=10.6
+# energy beeadhoc initJ=5000.0 resMinJ=4232.9 resMeanJ=4240.0 resSdJ=4.050 firstDeathS=-1.0
+# drops beeadhoc pdr=86.48 route=12.70 queue=0.00 mac=0.70 chan=0.05 ttl=0.00 sum=99.93 other=0.00 [route: setup=- reconv=- repair=-]
+# stddev beeadhoc pdr=1.64 delay=8.0 delay99=33.3 nrl=1.671 nrl_bytes=1.424
+# reorder beeadhoc ratio=0.0095 ratioWorstFlow=0.0266 extentMean=4.07 extentMax=14.80 bufMax=2513.60
+##ARGS## routing-compare --scenario=paper --runs=5 --nNodes=100 --time=900 --areaX=3000 --areaY=1000 --flows=20 --cbrBps=2048 --speed=10 --speedMin=0 --pause=30 --propagation=tworay --range=250 --diag --mobility=rwp --transport=udp --protocols=aodv,dsdv,beeadhoc --firstRun=16 --protocols=beeadhoc --ns3::adaptive::BeeAdHocRoutingProtocol::InitialScoutTtl=10
+##PROV## commit=f14d5ccfead1a0a59547e3df564c51c486ddcec6 ref=main run_id=48494116622 attempt=1 image=ghcr.io/swarm-routing/anthocnet-dev@sha256:4bd7bca437d1b57829fa3054ddd6c2e67d5b0e2ba1dda5de1821e1603a8e3878 profile=release harness=routing-compare base=ghcr.io/swarm-routing/ns3-dev:3.49-optimized-9d86ec5@sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b base_tag=ghcr.io/swarm-routing/ns3-dev:3.49-optimized build_profile=optimized modules=routing-bench@8c1a9b36d1aa4f20242b24b8692c69256b1f8564,oracle@f14d5ccfead1a0a59547e3df564c51c486ddcec6,aomdv@f14d5ccfead1a0a59547e3df564c51c486ddcec6,gpsr@f14d5ccfead1a0a59547e3df564c51c486ddcec6,adaptive@f14d5ccfead1a0a59547e3df564c51c486ddcec6,anthocnet@f14d5ccfead1a0a59547e3df564c51c486ddcec6 key=81a2c4274c66490f5a59dfacbf640178e3d063cdbd6edab0b984ce19c1e949f4
