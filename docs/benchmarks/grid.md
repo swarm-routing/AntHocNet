@@ -804,6 +804,44 @@ printed). That is the derived radius acting as the reference it is, not a
 bound, and the reason the disk is the headline. Routing still dominates AODV's
 gap in every cell under either reference.
 
+**Confirmed on ns-3 3.49 ([#1337](https://github.com/swarm-routing/AntHocNet/issues/1337)).**
+The same cells, source, arms, seeds and 300 m disk, re-run in the campaign
+image `ghcr.io/swarm-routing/anthocnet-dev:00ae02f-rb1.2.0-adf4c85-optimized`
+(`@sha256:ff9fa5d243d5f415a28587cd1d0a4998ef98d8cb091dbef7908f89c71e99927e`,
+built by `campaign-image.yml` run 48103425088 with `harness: lock`) on the
+org's shared base
+`ghcr.io/swarm-routing/ns3-dev@sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b`
+(ns-3.49 optimized), with routing-bench from `ns3-tools.lock` (sim-tools
+v1.2.0 at `8c1a9b36d1aa4f20242b24b8692c69256b1f8564`). Every cell's
+`##PROV##` records this image, base and module set; the image's labels
+record the build run and the harness. Plan:
+[`tools/bench/campaigns/v2.7.0-grid-460-disk-confirm349.yaml`](../../tools/bench/campaigns/v2.7.0-grid-460-disk-confirm349.yaml)
+(generation `g460d-c349`), pre-registered on #1337 before dispatch; cells
+`results/cells/grid-<mobility>-<channel>-g460d-c349.txt`. Read by the same
+scripts under the plan's rule; no 3.48 → 3.49 delta is quoted as an effect
+(cross-image rule).
+
+- **Control:** the anthocnet, aodv, olsr and dsdv `##RUN##` rows of every
+  `g460d-c349` cell are byte-identical to the `g460-c349` cell's (80 of 80
+  per cell).
+- **Confirmed:** routing dominates the gap in every cell (anthocnet
+  88.4–95.7 %, aodv 95.6–99.5 %), and every routing interval lies above zero,
+  as in `g460d`. On the sensitivity row (the `g460-c349` cells) every sign is
+  the `g460` one: AntHocNet's routing interval lies below zero on two-ray (it
+  out-delivers the derived-radius oracle) and above zero on Nakagami; AODV's
+  lies above zero everywhere.
+- **Moved, tracked on
+  [swarm-routing/sim-tools#510](https://github.com/swarm-routing/sim-tools/issues/510)
+  (NS3-008):** the routing-share values differ from `g460d`'s. Under the
+  plan's rule 4 they are logged on the ticket that covers this
+  confirmation's 3.49 moves (decision on #1337, 2026-12-15), not on a new
+  one. The cause is not isolated: the ns-3 release and the harness
+  (routing-bench v0.1.0 → sim-tools v1.2.0, aodv behind the NS3-001 guard)
+  changed together. The moves do not change the routing-dominance reading.
+- `scenario_check.py results`: every FAIL is the matched-set hop gate
+  (62–80 per cell), pre-registered as expected; no hop number is read from
+  these cells.
+
 #### Superseded: the v1.5.0 decomposition (300 m `--range`, before #464)
 
 Measured at `40b434d` / `4611bbb` on ns-3 3.42, with the oracle then pinned to
@@ -896,9 +934,13 @@ five arms delivered, the same transmissions in every arm since #459:
 | rwp | tworay | 1.408 | 1.483 | 1.369 | 1.376 | **1.340** | **holds 20/20 against every arm** |
 | ssrwp | tworay | 1.387 | 1.467 | 1.353 | 1.359 | **1.326** | **holds 20/20 against every arm** |
 | gaussmarkov | tworay | 1.467 | 1.504 | 1.400 | 1.406 | **1.362** | **holds 20/20 against every arm** |
-| rwp | nakagami | 1.361 | 1.224 | 1.209 | 1.081 | **1.236** | anthocnet 20/20; aodv 4/20, olsr 1/20, dsdv 0/20 |
-| ssrwp | nakagami | 1.366 | 1.228 | 1.219 | 1.080 | **1.242** | anthocnet 20/20; aodv 1/20, olsr 0/20, dsdv 0/20 |
-| gaussmarkov | nakagami | 1.452 | 1.236 | 1.233 | 1.097 | **1.268** | anthocnet 20/20; aodv 0/20, olsr 0/20, dsdv 0/20 |
+| rwp | nakagami | 1.361 | 1.224 | 1.209 | 1.081 | **1.236** | anthocnet 20/20; aodv ~~4/20~~†, olsr ~~1/20~~†, dsdv 0/20 |
+| ssrwp | nakagami | 1.366 | 1.228 | 1.219 | 1.080 | **1.242** | anthocnet 20/20; aodv ~~1/20~~†, olsr 0/20, dsdv 0/20 |
+| gaussmarkov | nakagami | 1.452 | 1.236 | 1.233 | 1.097 | **1.268** | anthocnet 20/20; aodv ~~0/20~~†, olsr 0/20, dsdv 0/20 |
+
+† Superseded by the ns-3 3.49 confirmation (`g460-c349`, below), which
+lists the current tallies. The struck 3.48 tally is kept as the record
+(ADR-0013).
 
 - **Two-ray: the bound holds in every seed of every cell**, by
   0.028–0.037 hops against the closest arm (olsr; paired 95 % intervals all
@@ -935,6 +977,53 @@ refusal gate reads 63 oracle refusals (seed 9) against the second seed block's
 drop row, which prints `route=0.00`; the first block's row, where seed 9 is,
 books them (`route=0.04`). It concerns the oracle's PDR denominator, not the
 matched set.
+
+#### Confirmed on ns-3 3.49 ([#1337](https://github.com/swarm-routing/AntHocNet/issues/1337))
+
+> The same six cells, source (`00ae02f`), arms and seeds 1–20, re-run in the
+> campaign image `ghcr.io/swarm-routing/anthocnet-dev:00ae02f-rb1.2.0-adf4c85-optimized`
+> (`@sha256:ff9fa5d243d5f415a28587cd1d0a4998ef98d8cb091dbef7908f89c71e99927e`,
+> built by `campaign-image.yml` run 48103425088 with `harness: lock`) on the
+> org's shared base
+> `ghcr.io/swarm-routing/ns3-dev@sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b`
+> (ns-3.49 optimized), with one harness change: routing-bench is
+> `ns3-tools.lock`'s release (sim-tools v1.2.0 at
+> `8c1a9b36d1aa4f20242b24b8692c69256b1f8564`, its aodv arm behind the NS3-001
+> ICMP guard), not the v0.1.0 one `00ae02f` installs. Every cell's `##PROV##`
+> records this image, base and module set; the image's labels record the
+> build run and the harness. Plan:
+> [`tools/bench/campaigns/v2.7.0-grid-460-confirm349.yaml`](../../tools/bench/campaigns/v2.7.0-grid-460-confirm349.yaml)
+> (generation `g460-c349`), pre-registered on #1337 before dispatch. Cells:
+> `results/cells/grid-<mobility>-<channel>-g460-c349.txt`. Read by the same
+> scripts under the plan's rule; no 3.48 → 3.49 delta is quoted as an effect
+> (cross-image rule).
+
+- **Confirmed:** the latency claims in all six cells (meanC oracle faster,
+  p99C positive on two-ray and inverted on Nakagami, every interval excluding
+  zero, as above); the `scenario_check` verdicts (two-ray WARN; Nakagami FAIL
+  on the #431 residual, 11 / 16 / 16 fails, as on 3.48); and 20 of the 24
+  hop-bound tallies, including 20/20 against every arm on two-ray and
+  anthocnet 20/20, dsdv 0/20 on Nakagami.
+- **Superseded (†):** four Nakagami tallies against aodv and olsr differ
+  from the 3.48 ones. Under the plan's rule 3 the 3.49 tallies below replace
+  them; no RCAPA (maintainer decision on #1337, 2026-12-09). The paired
+  oracle − arm margins in those cells keep their sign, with every interval
+  above zero: aodv +0.013 / +0.014 / +0.027, olsr +0.024 / +0.023 / +0.033
+  (rwp / ssrwp / gaussmarkov). The cause is not isolated: the ns-3 release
+  and the harness (routing-bench v0.1.0 → sim-tools v1.2.0, aodv behind the
+  NS3-001 guard) changed together.
+
+The hop bound at 3.49 (oracle hopsC ≤ arm hopsC, seeds of 20, from
+`tools/bench/common_tables.py` on the `g460-c349` cells):
+
+| mobility | channel | hop bound (oracle ≤ arm, seeds) |
+|---|---|---|
+| rwp | tworay | **holds 20/20 against every arm** |
+| ssrwp | tworay | **holds 20/20 against every arm** |
+| gaussmarkov | tworay | **holds 20/20 against every arm** |
+| rwp | nakagami | anthocnet 20/20; aodv 2/20, olsr 0/20, dsdv 0/20 |
+| ssrwp | nakagami | anthocnet 20/20; aodv 3/20, olsr 0/20, dsdv 0/20 |
+| gaussmarkov | nakagami | anthocnet 20/20; aodv 2/20, olsr 0/20, dsdv 0/20 |
 
 #### Superseded: the `4611bbb` re-measure (ns-3 3.42, before #496 and #521)
 
