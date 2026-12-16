@@ -189,6 +189,14 @@ as the eighth family.
 - **Confirmed:** in every shell, all four paired intervals keep their sign and
   their exclusion of zero, OPSPF leads the measured native arms (OPSPF and
   geo-greedy), and each verdict is v2.4.0's (PAIRED-MIXED).
+- **Moved, tracked on
+  [swarm-routing/sim-tools#510](https://github.com/swarm-routing/sim-tools/issues/510)
+  (NS3-008):** the paired values differ from v2.4.0's; their sign and their
+  exclusion of zero do not. Under the plan's rule 4 they are logged on the
+  ticket that covers the 3.49 confirmations' moves (decision on #1337), not
+  on a new one. Here the harness did not change (`leo-walker` links no
+  routing-bench), so what changed is the ns-3 release and its image, and the
+  cause within it is not isolated.
 - **Not confirmed on 3.49: anything that needs a gpsr3d row.** gpsr3d's three
   cells are left out of the plan (decision on #1337). Its v2.4.0 row, the
   "far ahead of the geographic arms" reading against it, and OPSPF's rank as
