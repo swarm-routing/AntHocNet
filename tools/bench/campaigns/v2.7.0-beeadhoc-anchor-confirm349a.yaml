@@ -32,9 +32,15 @@
 #   ringoff), protocols, flags and seeds 1-20 in four blocks of 5.
 #
 # Reading, fixed before dispatch: v270a's rule, unchanged, on these cells.
-#   0. Each cell carries `##CONFIG## attr routing-bench::aodv::IcmpNoRoute=veto-all`
-#      (the harness ran with (A); helper/stock-arms.cc in v1.3.0); a cell
-#      without it is not read.
+#   0. Each cell whose resolved protocols include aodv (the control arm)
+#      carries `##CONFIG## attr routing-bench::aodv::IcmpNoRoute=veto-all`
+#      (the harness ran with (A); helper/stock-arms.cc in v1.3.0); such a
+#      cell without it is not read. The ringoff arm runs beeadhoc alone (its
+#      later `--protocols=beeadhoc` wins: its ##CONFIG## reads
+#      protocols=beeadhoc), and the harness prints an arm's attrs only for
+#      the arms it runs, so ringoff cells carry no aodv line and are not held
+#      to it; the control cells, on the same image and harness, certify the
+#      mode.
 #   PRIMARY: at each pause time, beeadhoc's NRL below AODV's and below
 #   DSDV's, paired by seed (the paired 95 % CI of beeadhoc - other wholly
 #   below zero). PASS if it holds against both at >= 4 of the 5 pause times
