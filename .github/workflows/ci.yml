@@ -118,6 +118,14 @@ jobs:
         run: |
           python3 -I tools/checks/check-icmp-guard.py --self-test
           python3 -I tools/checks/check-icmp-guard.py
+      - name: Every ns-3 log component carries its module's prefix (#1376)
+        # ns-3 aborts at start-up when two modules in one program define the
+        # same log component, which a build of this repo alone never shows
+        # (the adaptive TermiteRoutingProtocol beside swarm-routing/Termite's).
+        # Static, stdlib-only, <1 s.
+        run: |
+          python3 -I tools/checks/check-log-components.py --self-test
+          python3 -I tools/checks/check-log-components.py
 
   # The three areas (#610), each a reusable workflow. A call job's result is
   # its jobs' combined result, so the gate below still sees every check.
