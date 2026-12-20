@@ -29,8 +29,8 @@
  *   retry limit or an unanswered ARP), or when their whole row has decayed to
  *   the floor (§4.2.3).
  */
-#ifndef TERMITE_ROUTING_PROTOCOL_H
-#define TERMITE_ROUTING_PROTOCOL_H
+#ifndef ADAPTIVE_TERMITE_ROUTING_PROTOCOL_H
+#define ADAPTIVE_TERMITE_ROUTING_PROTOCOL_H
 
 #include "adaptive-routing-base.h"
 #include "adaptive-tables.h"
@@ -109,4 +109,4 @@ private:
 }  // namespace adaptive
 }  // namespace ns3
 
-#endif  // TERMITE_ROUTING_PROTOCOL_H
+#endif  // ADAPTIVE_TERMITE_ROUTING_PROTOCOL_H

@@ -27,8 +27,8 @@
  *   acknowledgement (WifiMac "AckedMpdu"), which also folds in MAC retries;
  * - the initial Q value of an untried (d, y) is not given (QInit).
  */
-#ifndef QROUTING_ROUTING_PROTOCOL_H
-#define QROUTING_ROUTING_PROTOCOL_H
+#ifndef ADAPTIVE_QROUTING_ROUTING_PROTOCOL_H
+#define ADAPTIVE_QROUTING_ROUTING_PROTOCOL_H
 
 #include "adaptive-routing-base.h"
 
@@ -103,4 +103,4 @@ private:
 }  // namespace adaptive
 }  // namespace ns3
 
-#endif  // QROUTING_ROUTING_PROTOCOL_H
+#endif  // ADAPTIVE_QROUTING_ROUTING_PROTOCOL_H

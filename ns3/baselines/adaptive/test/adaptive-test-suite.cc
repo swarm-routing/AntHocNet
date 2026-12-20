@@ -11,7 +11,7 @@
 
 #include "ns3/adaptive-packet.h"
 #include "ns3/adaptive-tables.h"
-#include "ns3/beeadhoc-routing-protocol.h"
+#include "ns3/adaptive-beeadhoc-routing-protocol.h"
 #include "ns3/packet.h"
 #include "ns3/test.h"
 

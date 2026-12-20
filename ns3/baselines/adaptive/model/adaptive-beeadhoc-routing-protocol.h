@@ -28,8 +28,8 @@
  *   the source turns it into a forager. No scout back within the resend
  *   interval: another scout with a larger TTL (expanding ring search).
  */
-#ifndef BEEADHOC_ROUTING_PROTOCOL_H
-#define BEEADHOC_ROUTING_PROTOCOL_H
+#ifndef ADAPTIVE_BEEADHOC_ROUTING_PROTOCOL_H
+#define ADAPTIVE_BEEADHOC_ROUTING_PROTOCOL_H
 
 #include "adaptive-routing-base.h"
 #include "adaptive-tables.h"
@@ -228,4 +228,4 @@ private:
 }  // namespace adaptive
 }  // namespace ns3
 
-#endif  // BEEADHOC_ROUTING_PROTOCOL_H
+#endif  // ADAPTIVE_BEEADHOC_ROUTING_PROTOCOL_H

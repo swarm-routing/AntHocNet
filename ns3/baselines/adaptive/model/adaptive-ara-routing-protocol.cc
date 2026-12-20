@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Daniel Henrique Joppi
 
-#include "ara-routing-protocol.h"
+#include "adaptive-ara-routing-protocol.h"
 
 #include "adaptive-packet.h"
 

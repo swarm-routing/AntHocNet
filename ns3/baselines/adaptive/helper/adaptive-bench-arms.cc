@@ -11,7 +11,7 @@
 
 #include "ns3/adaptive-helper.h"
 #include "ns3/adaptive-routing-base.h"
-#include "ns3/beeadhoc-routing-protocol.h"
+#include "ns3/adaptive-beeadhoc-routing-protocol.h"
 #include "ns3/ipv4.h"
 #include "ns3/routing-bench-arm.h"
 

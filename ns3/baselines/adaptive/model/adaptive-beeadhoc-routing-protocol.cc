@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Daniel Henrique Joppi
 
-#include "beeadhoc-routing-protocol.h"
+#include "adaptive-beeadhoc-routing-protocol.h"
 
 #include "ns3/boolean.h"
 #include "ns3/log.h"

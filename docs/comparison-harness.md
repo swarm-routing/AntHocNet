@@ -182,7 +182,7 @@ decay, bounded with floor, ceiling and pruning) and the proportional draw.
 target and a value.
 
 The module links only stock ns-3 (core, network, internet, wifi). Start from
-[`qrouting-routing-protocol.cc`](https://github.com/swarm-routing/AntHocNet/blob/main/ns3/baselines/adaptive/model/qrouting-routing-protocol.cc),
+[`adaptive-qrouting-routing-protocol.cc`](https://github.com/swarm-routing/AntHocNet/blob/main/ns3/baselines/adaptive/model/adaptive-qrouting-routing-protocol.cc),
 the smallest complete arm (about 270 lines), and install it with `AdaptiveHelper("ns3::adaptive::<YourType>")`.
 
 ### Registering an arm
