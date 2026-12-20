@@ -27,8 +27,8 @@
  * initial-pheromone function or the expiry threshold; every one is an
  * attribute here and a declared deviation in ns3/baselines/adaptive/README.md.
  */
-#ifndef ARA_ROUTING_PROTOCOL_H
-#define ARA_ROUTING_PROTOCOL_H
+#ifndef ADAPTIVE_ARA_ROUTING_PROTOCOL_H
+#define ADAPTIVE_ARA_ROUTING_PROTOCOL_H
 
 #include "adaptive-routing-base.h"
 #include "adaptive-tables.h"
@@ -116,4 +116,4 @@ private:
 }  // namespace adaptive
 }  // namespace ns3
 
-#endif  // ARA_ROUTING_PROTOCOL_H
+#endif  // ADAPTIVE_ARA_ROUTING_PROTOCOL_H

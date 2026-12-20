@@ -48,19 +48,21 @@ build_lib(
     ${adaptive_bench_sources}
     model/adaptive-routing-base.cc
     model/adaptive-packet.cc
-    model/ara-routing-protocol.cc
-    model/termite-routing-protocol.cc
-    model/qrouting-routing-protocol.cc
-    model/beeadhoc-routing-protocol.cc
+    model/adaptive-ara-routing-protocol.cc
+    model/adaptive-termite-routing-protocol.cc
+    model/adaptive-qrouting-routing-protocol.cc
+    model/adaptive-beeadhoc-routing-protocol.cc
     helper/adaptive-helper.cc
   HEADER_FILES
     model/adaptive-routing-base.h
     model/adaptive-packet.h
     model/adaptive-tables.h
-    model/ara-routing-protocol.h
-    model/termite-routing-protocol.h
-    model/qrouting-routing-protocol.h
-    model/beeadhoc-routing-protocol.h
+    # Prefixed (adaptive-*): a module that exports ns3/<protocol>-routing-protocol.h
+    # (swarm-routing/Termite, ARA, BeeAdHoc, Q-Swarm) builds in the same tree.
+    model/adaptive-ara-routing-protocol.h
+    model/adaptive-termite-routing-protocol.h
+    model/adaptive-qrouting-routing-protocol.h
+    model/adaptive-beeadhoc-routing-protocol.h
     helper/adaptive-helper.h
   LIBRARIES_TO_LINK
     ${adaptive_bench_libs}
