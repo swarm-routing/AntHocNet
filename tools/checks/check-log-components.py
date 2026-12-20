@@ -18,7 +18,16 @@ here, so this check reads ns3/'s C++ and fails on:
   3. a source directory with no prefix in PREFIXES (a new module adds one).
 
 With `--ns3 DIR` it also fails on a name that the ns-3 tree at DIR defines
-under src/ or contrib/, AntHocNet's own installed modules there excepted.
+under src/ or contrib/ (symlinked module directories followed, as
+ns3-build-contrib mounts them), AntHocNet's own installed modules there
+excepted; DIR must hold src/ or contrib/.
+
+It is a lint, not a C++ parser. Comments are skipped, and macro text inside
+a string, character or raw-string literal is not a define. Two C++ forms no
+source in the org uses are not read: a define's name is its one string
+literal (adjacent literals, `"Oracle" "Topology"`, are not joined), and a
+`//` comment ends at its line's newline (a backslash splice does not
+continue it).
 
 Stdlib only.
 
@@ -48,19 +57,39 @@ PREFIXES = {
 # there are this repository's own, not a collision.
 OWN_CONTRIB = {"anthocnet", "adaptive", "aomdv", "gpsr", "oracle"}
 DEFINE = re.compile(r'\bNS_LOG_COMPONENT_DEFINE(?:_MASK)?\s*\(\s*"([^"]+)"')
+# The code before a string literal that is a define's argument (comments
+# already blanked), and before a raw string's opening quote.
+DEFINE_OPEN = re.compile(r"\bNS_LOG_COMPONENT_DEFINE(?:_MASK)?\s*\(\s*$")
+RAW_PREFIX = re.compile(r"(?<![A-Za-z0-9_])(?:u8|u|U|L)?R$")
+
+
+def blank(out: list[str], text: str, i: int, j: int) -> None:
+    out[i:j] = ["\n" if ch == "\n" else " " for ch in text[i:j]]
 
 
 def strip_comments(text: str) -> str:
-    """The text with // and /* */ comments blanked: string and character
-    literals are kept, and every newline stays, so offsets keep their line."""
+    """The text with comments and literal contents blanked, a define's own
+    string argument kept; every newline stays, so offsets keep their line."""
     out = list(text)
     i, n = 0, len(text)
     while i < n:
         c = text[i]
-        if c in "\"'":
+        if c == '"' and RAW_PREFIX.search(text, max(0, i - 4), i):
+            # R"delim( ... )delim": blank everything between the quotes
+            o = text.find("(", i + 1)
+            o = n if o < 0 else o
+            close = ")" + text[i + 1 : o] + '"'
+            k = text.find(close, o)
+            j = n if k < 0 else k + len(close)
+            blank(out, text, i + 1, j - 1 if k >= 0 else n)
+            i = j
+        elif c in "\"'":
             j = i + 1
             while j < n and text[j] != c and text[j] != "\n":
                 j += 2 if text[j] == "\\" else 1
+            head = "".join(out[max(0, i - 200) : i])
+            if not (c == '"' and DEFINE_OPEN.search(head)):
+                blank(out, text, i + 1, min(j, n))
             i = j + 1
         elif text.startswith("//", i):
             j = text.find("\n", i)
@@ -94,8 +123,16 @@ def module_of(rel: str) -> str | None:
     return None
 
 
-def sources(top: str):
-    for dirpath, dirnames, filenames in os.walk(top):
+def sources(top: str, visited: set[str] | None = None):
+    """The C++ files under top, symlinked directories followed once each
+    (visited: the real directories already read, shared across calls)."""
+    visited = set() if visited is None else visited
+    for dirpath, dirnames, filenames in os.walk(top, followlinks=True):
+        real = os.path.realpath(dirpath)
+        if real in visited:  # a link cycle, or a second link to one module
+            dirnames[:] = []
+            continue
+        visited.add(real)
         dirnames.sort()
         for f in sorted(filenames):
             if f.endswith(EXTS):
@@ -140,11 +177,12 @@ def check_repo(files: dict[str, str]) -> tuple[dict[str, str], list[str]]:
 def check_ns3(seen: dict[str, str], ns3: str) -> list[str]:
     """Errors for names the ns-3 tree at ns3 also defines (src/, contrib/)."""
     errors: list[str] = []
+    visited = {os.path.realpath(ns3)}  # a link back to the tree is not re-read
     for sub in ("src", "contrib"):
         top = os.path.join(ns3, sub)
         if not os.path.isdir(top):
             continue
-        for path in sources(top):
+        for path in sources(top, visited):
             parts = os.path.relpath(path, ns3).split(os.sep)
             if sub == "contrib" and len(parts) > 1 and parts[1] in OWN_CONTRIB:
                 continue
@@ -174,6 +212,12 @@ GOOD = {
         '// NS_LOG_COMPONENT_DEFINE("TermiteRoutingProtocol");\n'
         '/* NS_LOG_COMPONENT_DEFINE("QRoutingProtocol"); */\n'
         'const char* s = "// not a comment";\n'
+    ),
+    # macro text in a literal: no define (else it would fail the prefix)
+    "ns3/baselines/adaptive/model/s.cc": (
+        'puts("NS_LOG_COMPONENT_DEFINE(");\nputs("x");\n'
+        'const char* b = R"x(NS_LOG_COMPONENT_DEFINE("QRoutingProtocol");)x";\n'
+        'const char* c = u8R"(NS_LOG_COMPONENT_DEFINE("AraRoutingProtocol");)";\n'
     ),
 }
 BAD = {
@@ -218,30 +262,46 @@ def self_test() -> int:
         if not check_repo(files)[1]:
             print(f"self-test FAIL: '{name}' passes")
             fails += 1
-    with tempfile.TemporaryDirectory() as ns3:
+    with tempfile.TemporaryDirectory() as tmp:
+        ns3 = os.path.join(tmp, "ns-3-dev")
         for rel, text in {
-            "src/aodv/model/aodv.cc": 'NS_LOG_COMPONENT_DEFINE("AntHocNetRoutingProtocol");',
-            "contrib/anthocnet/model/a.cc": 'NS_LOG_COMPONENT_DEFINE("AdaptiveTermiteRoutingProtocol");',
+            "ns-3-dev/src/aodv/model/aodv.cc": 'NS_LOG_COMPONENT_DEFINE("AntHocNetRoutingProtocol");',
+            "ns-3-dev/contrib/anthocnet/model/a.cc": 'NS_LOG_COMPONENT_DEFINE("AdaptiveTermiteRoutingProtocol");',
+            # a module mounted outside the tree, linked into contrib/
+            "mounted/model/m.cc": 'NS_LOG_COMPONENT_DEFINE("OracleTopology");',
+            "empty/README": "",
         }.items():
-            os.makedirs(os.path.dirname(os.path.join(ns3, rel)), exist_ok=True)
-            with open(os.path.join(ns3, rel), "w", encoding="utf-8") as fh:
+            os.makedirs(os.path.dirname(os.path.join(tmp, rel)), exist_ok=True)
+            with open(os.path.join(tmp, rel), "w", encoding="utf-8") as fh:
                 fh.write(text)
+        os.symlink(os.path.join(tmp, "mounted"), os.path.join(ns3, "contrib", "ext"))
+        # a link cycle, and a second link to the mounted module: each read once
+        os.symlink(ns3, os.path.join(tmp, "mounted", "loop"))
+        os.symlink(os.path.join(tmp, "mounted"), os.path.join(ns3, "contrib", "ext2"))
         got = check_ns3(seen, ns3)
-        if len(got) != 1 or "src/aodv" not in got[0]:
+        if (
+            len(got) != 2
+            or not any("src/aodv" in e for e in got)
+            or not any("contrib/ext" in e for e in got)
+        ):
             print(
                 "self-test FAIL: --ns3 reports:\n  " + "\n  ".join(got or ["nothing"])
             )
             fails += 1
-        missing = os.path.join(ns3, "no-such-tree")
-    # a bad --ns3: no value, an empty one, a path that is not a directory
-    bad_args = [["--ns3"], ["--ns3", ""], ["--ns3", missing]]
-    for args in bad_args:
-        if ns3_arg(args)[1] is None:
-            print(f"self-test FAIL: {args} is accepted")
+        # a bad --ns3: no value, an empty one, not a directory, not an ns-3 tree
+        bad_args = [
+            ["--ns3"],
+            ["--ns3", ""],
+            ["--ns3", os.path.join(tmp, "no-such-tree")],
+            ["--ns3", os.path.join(tmp, "empty")],
+        ]
+        for args in bad_args:
+            if ns3_arg(args)[1] is None:
+                print(f"self-test FAIL: {args} is accepted")
+                fails += 1
+        if ns3_arg([]) != (None, None) or ns3_arg(["--ns3", ns3]) != (ns3, None):
+            print("self-test FAIL: a valid --ns3 (or none) is refused")
             fails += 1
-    if ns3_arg([]) != (None, None) or ns3_arg(["--ns3", REPO]) != (REPO, None):
-        print("self-test FAIL: a valid --ns3 (or none) is refused")
-        fails += 1
     cases = len(BAD) + len(bad_args) + 3
     print(
         f"check-log-components self-test: {'FAIL' if fails else 'ok'} ({cases} cases)"
@@ -259,6 +319,8 @@ def ns3_arg(args: list[str]) -> tuple[str | None, str | None]:
         return None, "--ns3 needs an ns-3 tree (got an empty path)"
     if not os.path.isdir(args[1]):
         return None, f"--ns3 {args[1]}: not a directory"
+    if not any(os.path.isdir(os.path.join(args[1], s)) for s in ("src", "contrib")):
+        return None, f"--ns3 {args[1]}: not an ns-3 tree (no src/ or contrib/)"
     return args[1], None
 
 
