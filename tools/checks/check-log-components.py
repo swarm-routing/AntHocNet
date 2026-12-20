@@ -50,10 +50,39 @@ OWN_CONTRIB = {"anthocnet", "adaptive", "aomdv", "gpsr", "oracle"}
 DEFINE = re.compile(r'\bNS_LOG_COMPONENT_DEFINE(?:_MASK)?\s*\(\s*"([^"]+)"')
 
 
+def strip_comments(text: str) -> str:
+    """The text with // and /* */ comments blanked: string and character
+    literals are kept, and every newline stays, so offsets keep their line."""
+    out = list(text)
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c and text[j] != "\n":
+                j += 2 if text[j] == "\\" else 1
+            i = j + 1
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            out[i:j] = " " * (j - i)
+            i = j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out[i:j] = ["\n" if ch == "\n" else " " for ch in text[i:j]]
+            i = j
+        else:
+            i += 1
+    return "".join(out)
+
+
 def defines(text: str) -> list[tuple[int, str]]:
-    """(line, name) of every log component a source text defines."""
+    """(line, name) of every log component a source text defines, comments
+    ignored (a commented-out define is none, a comment inside one is skipped)."""
+    code = strip_comments(text)
     return [
-        (text.count("\n", 0, m.start()) + 1, m.group(1)) for m in DEFINE.finditer(text)
+        (code.count("\n", 0, m.start()) + 1, m.group(1)) for m in DEFINE.finditer(code)
     ]
 
 
@@ -140,6 +169,12 @@ GOOD = {
     "ns3/baselines/adaptive/model/t.cc": 'NS_LOG_COMPONENT_DEFINE ( "AdaptiveTermiteRoutingProtocol" );',
     "ns3/baselines/oracle/model/o.cc": 'NS_LOG_COMPONENT_DEFINE_MASK("OracleTopology", LOG_PREFIX_ALL);',
     "ns3/baselines/gpsr/model/g.h": "// no component here",
+    # commented out: no define (else 'TermiteRoutingProtocol' would fail)
+    "ns3/baselines/adaptive/model/c.cc": (
+        '// NS_LOG_COMPONENT_DEFINE("TermiteRoutingProtocol");\n'
+        '/* NS_LOG_COMPONENT_DEFINE("QRoutingProtocol"); */\n'
+        'const char* s = "// not a comment";\n'
+    ),
 }
 BAD = {
     "unprefixed": {
@@ -154,6 +189,16 @@ BAD = {
     },
     "no prefix entry": {
         "ns3/newmod/model/n.cc": 'NS_LOG_COMPONENT_DEFINE("NewmodThing");'
+    },
+    "comment inside the define": {
+        "ns3/baselines/adaptive/model/t.cc": (
+            'NS_LOG_COMPONENT_DEFINE(/* module */ "TermiteRoutingProtocol");'
+        )
+    },
+    "multi-line comment before the define": {
+        "ns3/baselines/adaptive/model/t.cc": (
+            'NS_LOG_COMPONENT_DEFINE( // the Termite arm\n  "TermiteRoutingProtocol");'
+        )
     },
 }
 
@@ -187,21 +232,46 @@ def self_test() -> int:
                 "self-test FAIL: --ns3 reports:\n  " + "\n  ".join(got or ["nothing"])
             )
             fails += 1
+        missing = os.path.join(ns3, "no-such-tree")
+    # a bad --ns3: no value, an empty one, a path that is not a directory
+    bad_args = [["--ns3"], ["--ns3", ""], ["--ns3", missing]]
+    for args in bad_args:
+        if ns3_arg(args)[1] is None:
+            print(f"self-test FAIL: {args} is accepted")
+            fails += 1
+    if ns3_arg([]) != (None, None) or ns3_arg(["--ns3", REPO]) != (REPO, None):
+        print("self-test FAIL: a valid --ns3 (or none) is refused")
+        fails += 1
+    cases = len(BAD) + len(bad_args) + 3
     print(
-        f"check-log-components self-test: {'FAIL' if fails else 'ok'} ({len(BAD) + 2} cases)"
+        f"check-log-components self-test: {'FAIL' if fails else 'ok'} ({cases} cases)"
     )
     return 1 if fails else 0
+
+
+def ns3_arg(args: list[str]) -> tuple[str | None, str | None]:
+    """(the --ns3 tree or None, an error or None) from the arguments."""
+    if not args:
+        return None, None
+    if args[0] != "--ns3" or len(args) != 2:
+        return None, "usage"
+    if not args[1]:
+        return None, "--ns3 needs an ns-3 tree (got an empty path)"
+    if not os.path.isdir(args[1]):
+        return None, f"--ns3 {args[1]}: not a directory"
+    return args[1], None
 
 
 def main(argv: list[str]) -> int:
     args = argv[1:]
     if args == ["--self-test"]:
         return self_test()
-    ns3 = None
-    if len(args) == 2 and args[0] == "--ns3":
-        ns3 = args[1]
-    elif args:
+    ns3, err = ns3_arg(args)
+    if err == "usage":
         print(__doc__.split("Usage:")[1].rstrip(), file=sys.stderr)
+        return 2
+    if err:
+        print(f"check-log-components: {err}", file=sys.stderr)
         return 2
     seen, errors = check_repo(scan(REPO))
     if ns3:
