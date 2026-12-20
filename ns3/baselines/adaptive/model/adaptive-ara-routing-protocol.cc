@@ -12,7 +12,7 @@
 
 namespace ns3 {
 
-NS_LOG_COMPONENT_DEFINE("AraRoutingProtocol");
+NS_LOG_COMPONENT_DEFINE("AdaptiveAraRoutingProtocol");
 
 namespace adaptive {
 

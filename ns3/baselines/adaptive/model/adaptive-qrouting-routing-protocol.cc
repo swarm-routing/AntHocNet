@@ -16,7 +16,7 @@
 
 namespace ns3 {
 
-NS_LOG_COMPONENT_DEFINE("QRoutingProtocol");
+NS_LOG_COMPONENT_DEFINE("AdaptiveQRoutingProtocol");
 
 namespace adaptive {
 

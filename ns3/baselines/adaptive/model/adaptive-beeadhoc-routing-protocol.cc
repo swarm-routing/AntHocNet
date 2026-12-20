@@ -13,7 +13,7 @@
 
 namespace ns3 {
 
-NS_LOG_COMPONENT_DEFINE("BeeAdHocRoutingProtocol");
+NS_LOG_COMPONENT_DEFINE("AdaptiveBeeAdHocRoutingProtocol");
 
 namespace adaptive {
 

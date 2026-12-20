@@ -298,6 +298,7 @@ python3 docs/tools/check-mermaid.py .   # mermaid blocks render on GitHub
 python3 docs/tools/check-headers.py .   # SPDX headers on every source file
 python3 tools/checks/check-wire-doc.py   # docs/wire-format.md names the codec's kWireVersion (#981)
 python3 tools/checks/check-icmp-guard.py # every AODV/AOMDV/GPSR install behind the ICMP guard (NS3-001, #843; CI gate)
+python3 tools/checks/check-log-components.py # every ns-3 log component unique and module-prefixed (#1376; CI gate; --ns3 DIR also checks a tree)
 mkdocs build --strict                   # nav + anchors (needs web/shell: run tools/checks/fetch-site-web.sh first)
 tools/release/check-bundle.sh           # release package: no agent files, tools present
 # C++ formatting (.clang-format, clang-format-18; lint.yml fails on a diff, #35):
