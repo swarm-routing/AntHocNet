@@ -1,0 +1,99 @@
+# #1337 / NS3-008 (swarm-routing/sim-tools#510): the re-read of the BeeAdHoc
+# anchor's ns-3.49 confirmation on the harness with NS3-008's corrective
+# action (A). Pre-registered on #1337 before dispatch.
+#
+# Why a new generation: v270a-c349 (tools/bench/campaigns/
+# v2.7.0-beeadhoc-anchor-confirm349.yaml, never edited; cells on #1358) was
+# built on routing-bench sim-tools v1.2.0, whose aodv arm forwarded the
+# no-route ICMP flood NS3-008 found. Its aodv numbers moved against v270a
+# (3.42) while dsdv's did not, so its reading was held under rule 4.
+# Corrective action (A), swarm-routing/sim-tools#511 (1e6cbc8), makes the
+# aodv arm veto every no-route ICMP and print
+# `routing-bench::aodv::IcmpNoRoute=veto-all` on ##CONFIG##. It ships in
+# sim-tools v1.3.0 (c0b3238). The v270a-c349 cells stay the record of the
+# pre-(A) run; for aodv they are superseded by this generation.
+#
+# The published side: tools/bench/campaigns/v2.7.0-beeadhoc-anchor.yaml
+# (generation v270a, never edited), commit = this plan's source_sha, legacy
+# in-job build on ghcr.io/danieljoppi/ns3:3.42-opt: ns-3 3.42, so the
+# cross-image rule applies (3.42 -> 3.49).
+#
+# What this plan changes against v270a-c349, and only this:
+#   - image: a campaign image built FROM the org's current shared base,
+#     ghcr.io/swarm-routing/ns3-dev@sha256:3217557e1c56a2a3b951a9d98fbda84fd406b8d7cf1215de9436c69410d326ad
+#     (swarm-routing/.github ns3-image.lock IMAGE_OPTIMIZED_DIGEST, revision
+#     a6f33cf; ns-3.49 optimized), not v270a-c349's adf4c856... base.
+#   - HARNESS: routing-bench from ns3-tools.lock's release on main,
+#     swarm-routing/sim-tools v1.3.0 at
+#     c0b32385ade735dc4a8cb1bf802e104c4e385713 (= the org lock's
+#     ROUTING_BENCH_COMMIT), which contains (A); v270a-c349 had v1.2.0.
+#     AntHocNet's modules are still built at the published source_sha.
+#   Same five cells (pause 1, 30, 100, 500, 1000 s), arms (control and
+#   ringoff), protocols, flags and seeds 1-20 in four blocks of 5.
+#
+# Reading, fixed before dispatch: v270a's rule, unchanged, on these cells.
+#   0. Each cell carries `##CONFIG## attr routing-bench::aodv::IcmpNoRoute=veto-all`
+#      (the harness ran with (A); helper/stock-arms.cc in v1.3.0); a cell
+#      without it is not read.
+#   PRIMARY: at each pause time, beeadhoc's NRL below AODV's and below
+#   DSDV's, paired by seed (the paired 95 % CI of beeadhoc - other wholly
+#   below zero). PASS if it holds against both at >= 4 of the 5 pause times
+#   in the control setting; otherwise MISS.
+#   SECONDARY (reported, not gated): energy per delivered packet, mean delay,
+#   PDR, throughput, the ringoff setting, ##INPKT## beside nrl_bytes.
+#   The verdict is CONFIRMED when it is v270a's (MISS); a PASS on 3.49
+#   supersedes it, with the reason, and goes to the maintainer before the
+#   arm's status changes. A number that moves is logged on NS3-008
+#   (swarm-routing/sim-tools#510) before any reading; the ns-3 release and
+#   the harness changed together, so a move is not attributed to either
+#   alone. Nothing is re-tuned.
+#
+# Image: built by campaign-image.yml run 50557493402 (`harness: lock`,
+# commit = source_sha, base-digest = the shared base above, tag
+# f14d5cc-rb1.3.0-3217557-optimized); its labels record the build run, the
+# base digest and routing-bench=swarm-routing/sim-tools@c0b3238.
+# 5 cells x 4 blocks x 2 arms = 40 jobs, --cap 12.
+#
+#   P=tools/bench/campaigns/v2.7.0-beeadhoc-anchor-confirm349a.yaml
+#   ns3-campaign plan     $P
+#   ns3-campaign dispatch $P --cap 12
+#   ns3-campaign status   $P --brief
+#   ns3-campaign collect  $P --out results/cells
+#   ns3-campaign verdicts $P --dir results/cells
+generation: v270a-c349a
+ref: main
+repo: swarm-routing/AntHocNet
+source_sha: f14d5ccfead1a0a59547e3df564c51c486ddcec6
+image: ghcr.io/swarm-routing/anthocnet-dev@sha256:7fd9cfcc20d1d93e1e5baeba34b21ab374952495aedea79fc0d5e1c6c9147c2e
+program: routing-compare
+cap: 12
+control: control
+
+arms:
+  control: ""
+  ringoff: "--protocols=beeadhoc --ns3::adaptive::BeeAdHocRoutingProtocol::InitialScoutTtl=10"
+
+cells:
+  anchor-bee-p1:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=5 --nNodes=100 --time=900 --areaX=3000 --areaY=1000 --flows=20 --cbrBps=2048 --speed=10 --speedMin=0 --pause=1 --propagation=tworay --range=250 --diag --mobility=rwp --transport=udp --protocols=aodv,dsdv,beeadhoc"}
+    blocks: [1, 6, 11, 16]
+  anchor-bee-p30:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=5 --nNodes=100 --time=900 --areaX=3000 --areaY=1000 --flows=20 --cbrBps=2048 --speed=10 --speedMin=0 --pause=30 --propagation=tworay --range=250 --diag --mobility=rwp --transport=udp --protocols=aodv,dsdv,beeadhoc"}
+    blocks: [1, 6, 11, 16]
+  anchor-bee-p100:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=5 --nNodes=100 --time=900 --areaX=3000 --areaY=1000 --flows=20 --cbrBps=2048 --speed=10 --speedMin=0 --pause=100 --propagation=tworay --range=250 --diag --mobility=rwp --transport=udp --protocols=aodv,dsdv,beeadhoc"}
+    blocks: [1, 6, 11, 16]
+  anchor-bee-p500:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=5 --nNodes=100 --time=900 --areaX=3000 --areaY=1000 --flows=20 --cbrBps=2048 --speed=10 --speedMin=0 --pause=500 --propagation=tworay --range=250 --diag --mobility=rwp --transport=udp --protocols=aodv,dsdv,beeadhoc"}
+    blocks: [1, 6, 11, 16]
+  anchor-bee-p1000:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=5 --nNodes=100 --time=900 --areaX=3000 --areaY=1000 --flows=20 --cbrBps=2048 --speed=10 --speedMin=0 --pause=1000 --propagation=tworay --range=250 --diag --mobility=rwp --transport=udp --protocols=aodv,dsdv,beeadhoc"}
+    blocks: [1, 6, 11, 16]
+
+jobs:
+  - {arms: [control, ringoff], cells: "*"}
