@@ -172,7 +172,7 @@ measured what that does ([results](v2.7.x-image-control.md)).
 Every protocol in the org runs its registered and published campaigns on one
 shared ns-3 image and one harness:
 
-- **image:** `ghcr.io/swarm-routing/ns3-dev@sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b`
+- **image:** `ghcr.io/swarm-routing/ns3-dev@sha256:87bdb0acc156af7e0622415801ec091d0cdcb8bc7fc3070bfe6897e3b63d96b9`
   (ns-3.49, `optimized`). `campaign-image.yml` builds `FROM` it by default
   (`base-digest`, whatever `ns3-dev:3.49-optimized` resolves to later), and
   the `benchmarks.yml` table uses those defaults. Another base is a deliberate
