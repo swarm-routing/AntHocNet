@@ -33,7 +33,7 @@ name: Campaign image
 # Base rule (maintainer decision 2026-12-08, swarm-routing/.github#1197): every
 # org campaign runs on one shared ns-3 image, so the default base is that
 # image by digest, ns3-dev 3.49-optimized =
-# sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b
+# sha256:87bdb0acc156af7e0622415801ec091d0cdcb8bc7fc3070bfe6897e3b63d96b9
 # (`base-digest`), whatever the tag resolves to later. The AODV-family arms
 # (aodv, aomdv) run behind routing-bench's ICMP no-route guard, so ns-3.49's
 # AODV livelock (#843, NS3-001) does not hang them. Another base is a
@@ -63,7 +63,7 @@ on:
       base-digest:
         description: "sha256:<64 hex> of ns3-dev:<ns3-version>-optimized to build FROM: the org's shared image by default; empty = resolve the tag once"
         type: string
-        default: 'sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b'
+        default: 'sha256:87bdb0acc156af7e0622415801ec091d0cdcb8bc7fc3070bfe6897e3b63d96b9'
       commit:
         description: "40-char commit to build; empty = the head of the dispatched ref"
         type: string
@@ -80,7 +80,7 @@ on:
         default: '3.49'
       base-digest:
         type: string
-        default: 'sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b'
+        default: 'sha256:87bdb0acc156af7e0622415801ec091d0cdcb8bc7fc3070bfe6897e3b63d96b9'
       commit:
         type: string
         default: ''
@@ -125,7 +125,7 @@ jobs:
           BASE_IN: ${{ inputs.base-digest }}
           HARNESS_IN: ${{ inputs.harness }}
           # The org's shared image (maintainer decision 2026-12-08): ns-3.49 only.
-          SHARED: sha256:adf4c856ebf6942ebf3006d1cc12e911ef36257f2cfd96492d8a7b44eeb79b6b
+          SHARED: sha256:87bdb0acc156af7e0622415801ec091d0cdcb8bc7fc3070bfe6897e3b63d96b9
         run: |
           set -euo pipefail
           c=${COMMIT_IN:-$GITHUB_SHA}
