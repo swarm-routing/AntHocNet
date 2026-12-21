@@ -180,7 +180,7 @@ shared ns-3 image and one harness:
 - **harness:** routing-bench from swarm-routing/sim-tools, which carries the
   NS3-001 AODV livelock guard (`IcmpErrorGuardHelper`, in every sim-tools
   release since v1.1.3). AntHocNet takes it by release through
-  `ns3-tools.lock` (v1.2.0), never a commit off a release.
+  `ns3-tools.lock` (v1.3.0), never a commit off a release.
 - **Earlier numbers.** A number published on ns-3 3.48 keeps its record: it
   stays valid as a number of its recorded image and release (the rule
   below, read 1). It counts as a release result on the shared pins only after
