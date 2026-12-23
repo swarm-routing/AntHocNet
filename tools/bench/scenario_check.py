@@ -83,10 +83,10 @@ MAX_PATH_LENGTH = 100
 HOLD_CEILING_MS = 5000.0
 # #805: the adaptive arms (RoutingBase) hold data for up to their MaxQueueTime,
 # 30 s (ns-3 AODV's default), so their ceiling is that plus the same headroom.
-# `termite` stays for the v2.5.0 and v2.6.0 cells of the Termite arm removed
-# in #1387.
+# `termite` and `termite-ahn` stay for saved output of the Termite arm removed
+# in #1387 (the v2.5.0 and v2.6.0 cells; runs pinned after its rename).
 HOLD_CEILING_MS_BY_ARM = {
-    a: 35000.0 for a in ("ara", "termite", "qrouting", "beeadhoc")}
+    a: 35000.0 for a in ("ara", "termite", "termite-ahn", "qrouting", "beeadhoc")}
 
 # #230: the baselines all install exactly one route per destination at a time,
 # so their path_div_used is 1.0 by construction. Anything materially above that

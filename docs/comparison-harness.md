@@ -181,8 +181,8 @@ The base's services cover sending and flushing:
 - `DropQueued(dst)` gives up on them.
 - `Rng()` is the pinned random stream.
 
-`adaptive-tables.h` holds reusable pheromone tables (geometric or exponential
-decay, bounded with floor, ceiling and pruning) and the proportional draw.
+`adaptive-tables.h` holds a reusable pheromone table (geometric or exponential
+decay, entries below a floor pruned) and the proportional draw.
 `ControlHeader` is a 24-byte control header with type, hops, ttl, seq, origin,
 target and a value.
 
