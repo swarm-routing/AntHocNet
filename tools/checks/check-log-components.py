@@ -6,7 +6,7 @@
 ns-3 registers each `NS_LOG_COMPONENT_DEFINE("Name")` in one process-wide
 table and aborts at start-up when two modules linked into one program define
 the same name ("Log component ... has already been registered once"). The
-adaptive module's `TermiteRoutingProtocol` did exactly that beside
+adaptive module's `TermiteRoutingProtocol` (removed, #1387) did exactly that beside
 swarm-routing/Termite's module. Another module's names cannot be read from
 here, so this check reads ns3/'s C++ and fails on:
 

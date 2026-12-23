@@ -1,8 +1,8 @@
 # Adaptive-routing comparator module (ns-3.36+ CMake build) — the v2.5.0 arms
-# of the AntHocNet comparison harness (#563): ARA (#586), Termite (#587) and
-# tabular Q-routing (#588), each written from its paper. Provenance, the
-# fidelity sheet of every parameter and each deviation are in README.md next
-# to this file.
+# of the AntHocNet comparison harness (#563): ARA (#586) and tabular
+# Q-routing (#588), and BeeAdHoc (#589, v2.7.0), each written from its paper.
+# Provenance, the fidelity sheet of every parameter and each deviation are in
+# README.md next to this file.
 #
 # Installed into $(NS3DIR)/contrib/adaptive by `make install-ns3`, alongside
 # the anthocnet, aomdv, gpsr and oracle modules.
@@ -49,7 +49,6 @@ build_lib(
     model/adaptive-routing-base.cc
     model/adaptive-packet.cc
     model/adaptive-ara-routing-protocol.cc
-    model/adaptive-termite-routing-protocol.cc
     model/adaptive-qrouting-routing-protocol.cc
     model/adaptive-beeadhoc-routing-protocol.cc
     helper/adaptive-helper.cc
@@ -60,7 +59,6 @@ build_lib(
     # Prefixed (adaptive-*): a module that exports ns3/<protocol>-routing-protocol.h
     # (swarm-routing/Termite, ARA, BeeAdHoc, Q-Swarm) builds in the same tree.
     model/adaptive-ara-routing-protocol.h
-    model/adaptive-termite-routing-protocol.h
     model/adaptive-qrouting-routing-protocol.h
     model/adaptive-beeadhoc-routing-protocol.h
     helper/adaptive-helper.h
@@ -69,8 +67,7 @@ build_lib(
     ${libcore}
     ${libnetwork}
     ${libinternet}
-    # wifi: the "DroppedMpdu" MAC transmit-failure trace (link loss) and the
-    # promiscuous overhearing Termite learns from.
+    # wifi: the "DroppedMpdu" MAC transmit-failure trace (link loss).
     ${libwifi}
   TEST_SOURCES
     test/adaptive-test-suite.cc

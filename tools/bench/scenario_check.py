@@ -83,8 +83,8 @@ MAX_PATH_LENGTH = 100
 HOLD_CEILING_MS = 5000.0
 # #805: the adaptive arms (RoutingBase) hold data for up to their MaxQueueTime,
 # 30 s (ns-3 AODV's default), so their ceiling is that plus the same headroom.
-# `termite` stays for the cells measured before the arm's rename to
-# `termite-ahn` (pre-v2.10, swarm-routing/Termite#59).
+# `termite` and `termite-ahn` stay for saved output of the Termite arm removed
+# in #1387 (the v2.5.0 and v2.6.0 cells; runs pinned after its rename).
 HOLD_CEILING_MS_BY_ARM = {
     a: 35000.0 for a in ("ara", "termite", "termite-ahn", "qrouting", "beeadhoc")}
 
@@ -271,9 +271,9 @@ DROPID_LINE = re.compile(
 DROPID_REINJ_FIELDS = re.compile(
     r"^\s*##DROPID##\s+(\d+)\s+([a-z][\w-]*)\s+.*\bmacDrops=(\d+)\b"
     r".*\breinjected=(\d+)\b.*\bunackedRx=(-?\d+)\b")
-# #761: the adaptive arms' per-packet terminal-fate tail (ara/termite-ahn, once
-# termite/qrouting only). `unseen` is offered minus every partition class, so it can only go
-# negative if one packet was booked in two classes.
+# #761: the adaptive arms' per-packet terminal-fate tail (ara/qrouting, and
+# termite in the cells before #1387). `unseen` is offered minus every
+# partition class, so it can only go negative if one packet was booked in two classes.
 DROPID_FATE = re.compile(
     r"^\s*##DROPID##\s+(\d+)\s+([a-z][\w-]*)\s+.*\bunseen=(-?\d+)\b")
 # #800: the same tail's `delivered` (distinct (flow, seq) keys at the sinks)

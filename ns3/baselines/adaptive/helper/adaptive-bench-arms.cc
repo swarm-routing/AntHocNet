@@ -4,9 +4,9 @@
 /*
  * The adaptive comparators as arms of the comparison harness (ADR-0027,
  * #768), compiled in only when routing-bench is installed beside this module:
- * ARA (#586), Termite (#587) and tabular Q-routing (#588), each written from
- * its paper, and BeeAdHoc (#589, v2.7.0), written from the PG 460 report
- * (README.md has the fidelity sheets).
+ * ARA (#586) and tabular Q-routing (#588), each written from its paper, and
+ * BeeAdHoc (#589, v2.7.0), written from the PG 460 report (README.md has the
+ * fidelity sheets).
  */
 
 #include "ns3/adaptive-helper.h"
@@ -116,12 +116,6 @@ private:
 Ptr<bench::Arm> MakeAraArm() {
     return Create<AdaptiveArm>("ara", "ns3::adaptive::AraRoutingProtocol");
 }
-// `termite-ahn`, renamed from `termite` (pre-v2.10): swarm-routing/Termite owns
-// the arm name `termite` org-wide, and this one runs beside it
-// (swarm-routing/Termite#59).
-Ptr<bench::Arm> MakeTermiteAhnArm() {
-    return Create<AdaptiveArm>("termite-ahn", "ns3::adaptive::TermiteRoutingProtocol");
-}
 Ptr<bench::Arm> MakeQRoutingArm() {
     return Create<AdaptiveArm>("qrouting", "ns3::adaptive::QRoutingProtocol");
 }
@@ -135,10 +129,6 @@ namespace bench {
 void RegisterArms_adaptive() {
     RegisterArm("ara", "ARA (Gunes et al. 2002), purely reactive ACO (#586)",
                 &adaptive::MakeAraArm);
-    RegisterArm("termite-ahn",
-                "Termite (Roth & Wicker 2003) as AntHocNet's adaptive arm, alias for cross-repo "
-                "pairing (swarm-routing/Termite#59)",
-                &adaptive::MakeTermiteAhnArm);
     RegisterArm("qrouting", "tabular Q-routing (Boyan & Littman 1994) (#588)",
                 &adaptive::MakeQRoutingArm);
     RegisterArm("beeadhoc", "BeeAdHoc (Wedde et al. 2005), bee-inspired source routing (#589)",

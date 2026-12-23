@@ -91,7 +91,7 @@ esac
 help=$(./ns3 run "routing-compare --PrintHelp" 2>&1 || true)
 arms=$(printf '%s\n' "$help" | sed -n 's/.*Comma-separated list (\([a-z0-9,-]*\)).*/\1/p' | head -n 1)
 case ",$PKGS," in
-    *,adaptive,*) want="aodv,ara,beeadhoc,dsdv,hwmp,olsr,qrouting,termite-ahn" ;;
+    *,adaptive,*) want="aodv,ara,beeadhoc,dsdv,hwmp,olsr,qrouting" ;;
     *)            want="aodv,dsdv,hwmp,olsr" ;;
 esac
 if [ "$arms" != "$want" ]; then

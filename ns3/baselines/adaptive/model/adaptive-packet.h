@@ -3,10 +3,10 @@
 
 /**
  * The control message of the adaptive arms: one fixed 24-byte layout for the
- * discovery ants of ARA (FANT, BANT), Termite (RREQ, RREP, hello, seed) and the
- * Q-routing hello and estimate feedback. Each arm uses only the fields it
- * needs; the layout is the arm's own (it never shares a port or a wire with
- * AntHocNet, whose format is core/ant_message_codec).
+ * discovery ants of ARA (FANT, BANT) and the Q-routing hello and estimate
+ * feedback. Each arm uses only the fields it needs; the layout is the
+ * arm's own (it never shares a port or a wire with AntHocNet, whose format is
+ * core/ant_message_codec).
  *
  *   0  type     u8
  *   1  hops     u8    hops travelled so far
@@ -34,11 +34,6 @@ namespace adaptive {
 enum MessageType : uint8_t {
     ARA_FANT = 1,
     ARA_BANT = 2,
-    TERMITE_RREQ = 10,
-    TERMITE_RREP = 11,
-    TERMITE_HELLO = 12,
-    TERMITE_HELLO_REPLY = 13,
-    TERMITE_SEED = 14,
     QR_HELLO = 20,
     QR_ESTIMATE = 21,
 };
