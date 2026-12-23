@@ -1,6 +1,6 @@
 # Adaptive-routing comparator module — provenance and fidelity sheets
 
-The v2.5.0 comparators ([#563](https://github.com/swarm-routing/AntHocNet/issues/563)):
+The adaptive-routing comparators ([#563](https://github.com/swarm-routing/AntHocNet/issues/563)):
 one ns-3 module, `contrib/adaptive`, holding three arms of the
 `anthocnet-compare` harness. Each is **written from its paper**. None is a
 port: no maintained ns-3 implementation of any of them exists.
@@ -13,16 +13,18 @@ three gates before an arm's numbers count.
 | arm | protocol | family | issue |
 |---|---|---|---|
 | `ara` | ARA, Güneş, Sorges, Bouazizi, IWAHN 2002 | swarm (reactive ACO) | [#586](https://github.com/swarm-routing/AntHocNet/issues/586) |
-| `termite-ahn` | Termite, Roth & Wicker, GLOBECOM 2003 / Roth 2005 | stigmergic | [#587](https://github.com/swarm-routing/AntHocNet/issues/587) |
-
-The Termite arm is `termite-ahn`, renamed from `termite` (pre-v2.10) so it can
-run beside swarm-routing/Termite's arm, which owns the name `termite` org-wide
-([swarm-routing/Termite#59](https://github.com/swarm-routing/Termite/issues/59)).
-Plans and cells before the rename (v2.5.0, v2.6.0) name it `termite`.
 | `qrouting` | Q-routing, Boyan & Littman, NIPS 6 (1994) | learned (tabular) | [#588](https://github.com/swarm-routing/AntHocNet/issues/588) |
 | `beeadhoc` | BeeAdHoc, Wedde, Farooq et al., GECCO 2005; written from the authors' PG 460 report (2006) | swarm (bee-inspired, source routing) | [#589](https://github.com/swarm-routing/AntHocNet/issues/589) (v2.7.0) |
 
-The four are one module because they share all of their ns-3 plumbing
+A fourth arm, Termite ([#587](https://github.com/swarm-routing/AntHocNet/issues/587)),
+was removed after v2.10.0 ([#1387](https://github.com/swarm-routing/AntHocNet/issues/1387)):
+[swarm-routing/Termite](https://github.com/swarm-routing/Termite) ships the
+protocol as the arm `termite`. The v2.5.0 and v2.6.0 plans and cells that name
+`termite` measured the arm removed here (named `termite-ahn` in its last
+unreleased form); its code and fidelity sheet are in this repository's history
+up to v2.10.0.
+
+The three are one module because they share all of their ns-3 plumbing
 (`model/adaptive-routing-base.{h,cc}`), and none of it is routing policy. Each
 arm is its own class, with its own TypeId, attributes and UDP port. None
 shares code with the AntHocNet adapter or `core/`. The #244 ablation
@@ -35,15 +37,15 @@ Before any arm's numbers count, it must clear three gates (AGENTS.md
 paper's headline trend. The anchors are pre-registered and run separately;
 their verdicts land on each arm's issue and on the v2.5.0 comparator page.
 
-## Shared plumbing (all four arms)
+## Shared plumbing (all three arms)
 
 | What | How | Why |
 |---|---|---|
-| Control traffic | One UDP socket per interface (unicast plus subnet broadcast), TTL 1, ports 5541 / 5542 / 5543 / 5544 | The harnesses count routing control as UDP not addressed to the data port, the same rule as every other arm |
+| Control traffic | One UDP socket per interface (unicast plus subnet broadcast), TTL 1, ports 5541 (`ara`) / 5543 (`qrouting`) / 5544 (`beeadhoc`) | The harnesses count routing control as UDP not addressed to the data port, the same rule as every other arm |
 | No route yet | The packet is bounced through loopback and held with its forwarding callbacks: 64 packets, 30 s (ns-3 AODV's defaults); dropped through the error callback, which FlowMonitor books as a route drop | The AODV pattern, so held-packet loss lands in the same drop column for every arm |
-| Previous hop | The sender stamps a `PrevHopTag` (its address and its upstream) on every data packet | All three papers learn per neighbour from data. A real node reads the sender from the link-layer source address, which ns-3's `RouteInput` does not expose. A tag adds no bytes, like the MAC address it stands in for |
-| Link failure | WifiMac `DroppedMpdu` at the retry limit, resolved to the neighbour's IP through the ARP cache | ARA §3.3 ("missing acknowledgement"), Termite's lost neighbour. Same detector as the AntHocNet adapter's ADR-0008 detector D |
-| The packet under a failed link | Recovered from the MPDU and re-routed by the arm, counted as `reinjected` so the harness's drop book nets it out of the MAC column | ARA §3.3 and Termite both resend on a remaining link |
+| Previous hop | The sender stamps a `PrevHopTag` (its address and its upstream) on every data packet | The papers learn per neighbour from data. A real node reads the sender from the link-layer source address, which ns-3's `RouteInput` does not expose. A tag adds no bytes, like the MAC address it stands in for |
+| Link failure | WifiMac `DroppedMpdu` at the retry limit, resolved to the neighbour's IP through the ARP cache | ARA §3.3 ("missing acknowledgement"). Same detector as the AntHocNet adapter's ADR-0008 detector D |
+| The packet under a failed link | Recovered from the MPDU and re-routed by the arm, counted as `reinjected` so the harness's drop book nets it out of the MAC column | ARA §3.3 resends on a remaining link |
 | Randomness | One `UniformRandomVariable` per node, pinned by `AdaptiveHelper::AssignStreams` | #352 seed independence |
 
 ## ARA — fidelity sheet
@@ -73,43 +75,6 @@ connections, ns-2. Headline trend against AODV: at high mobility (pause
 0–100 s), ARA delivers more than AODV (> 95 % vs below 95 %) at lower
 routing overhead in bits. At low mobility, ARA's overhead is slightly above
 AODV's.
-
-## Termite — fidelity sheet
-
-Source: M. H. Roth, *Termite: A Swarm Intelligent Routing Algorithm for Mobile
-Wireless Ad-Hoc Networks*, PhD dissertation, Cornell University, 2005,
-chapter 4 (<https://hdl.handle.net/1813/240>; `R05` in
-[`docs/references.bib`](../../../docs/references.bib)). Section and table
-numbers below are the dissertation's. The GLOBECOM 2003 paper (Roth & Wicker)
-is the same algorithm's first report and was not obtained.
-
-| Dissertation | Implementation | Status |
-|---|---|---|
-| §4.2.2 every packet arriving at i from r with source s: P(r, s) ← P(r, s) + γ | Same, for data, every control type and overheard packets | as written |
-| γ | 1 | **not in Table 4.1**: equal to the initial pheromone |
-| decay P ← P·e^{−(t − t_last)·τ}, τ = 0.105 per 1 s period | Same law, evaluated continuously | as written (Table 4.1) |
-| §4.2.4 initial pheromone 1, floor 0.1, ceiling 10000: a new destination's column and a new neighbour's row start at the initial value; no cell below the floor or above the ceiling | Same (`BoundedPheromoneTable`) | as written (Table 4.1) |
-| §4.2.3 a destination is forgotten when its column has decayed to the floor; a neighbour when its row has; a lost neighbour's row is removed at once | Same, checked every second; a lost neighbour is a MAC retry-limit drop or an unanswered ARP | as written |
-| eq. 4.3 p(n, d) = (P(n,d) + K)^F / Σ_{j ∈ N − r} (P(j,d) + K)^F, never back to the arrival link | Same | as written |
-| K | 0 | as written (§4.2.5 "nominal value of K is zero") |
-| F | 10 | **not in Table 4.1**: §5.4 finds high sensitivities best, and §7.3 runs F = 10 |
-| §4.2.6 unknown destination: buffer, send RREQs on a uniform random walk (never back to the arrival link, pheromone ignored); a node with any pheromone for the destination replies; no reply within the rreq timeout → the buffered packets are dropped | Same: 2 RREQs per request, rreq timeout 2 s, TTL 32 | as written (Table 4.1) |
-| RREP's source is the requested destination, routed to the requester by eq. 4.3 | Same | as written |
-| hello only while isolated, every hello period, until a reply; every hearer replies | Same: hello period 1 s, replies jittered by U[0, 10 ms) | as written (jitter: implementation detail) |
-| seed: a short random walk advertising its origin | Every 30 s per node, TTL 4, phase drawn uniformly at start | as written (Table 4.1) |
-| neighbours gained by overhearing | Promiscuous reception of data (via its `PrevHopTag`) and control | as written |
-| data TTL 32 | the harness's IP TTL (64) | **deviation**: the data TTL belongs to the traffic generator, which every arm shares |
-| control packets at high priority (slides) | one MAC queue | **deviation** |
-| §4.4.1 traffic: every data packet is acknowledged by its destination | the harness's traffic, one-way CBR in the families | **not a protocol choice, but it matters**: with one-way traffic a sink never sends, so the trail toward it comes only from route replies and seeds, and decays to the floor in about 22 s. Data then random-walks to its TTL. On the 16-node static smoke Termite delivers 19.6 % this way, against 85.6 % for an earlier version that kept sinks known with a periodic hello the dissertation does not have. The anchor uses acknowledged (TCP) traffic, as Roth's did |
-
-Anchor (§7.3, the comparison with AODV; that chapter's ReTermite adds a
-pheromone repel term R and its own constants): 100 nodes, 2200 × 600 m,
-802.11b at 2 Mbit/s, 250 m range, random waypoint with zero pause, speeds
-1/5/10/20 m/s, 600 s, 10 flows, each packet acknowledged. Trend: ReTermite
-delivers at least 95 % and AODV at least 90 %; ReTermite degrades more
-gracefully with speed. This arm is chapter-4 Termite with Table 4.1
-constants, so it is held to the qualitative trend, not to ReTermite's
-numbers.
 
 ## Q-routing — fidelity sheet
 

@@ -22,7 +22,7 @@ ns3/
 CI check scripts live in [`tools/checks/`](../tools/checks). The installed
 layout is the same as before the #608 move: `contrib/anthocnet`,
 `contrib/aomdv`, `contrib/gpsr` and `contrib/oracle`, plus `contrib/adaptive`
-(the v2.5.0 ARA, Termite and Q-routing comparators, #563).
+(the ARA, Q-routing and BeeAdHoc comparators, #563).
 
 ## Install
 
@@ -88,8 +88,8 @@ data packets delivered, counted uniformly at the IP layer):
 
 ```bash
 # requires aodv, aomdv, olsr, dsdv, gpsr (the vendored #296 baselines),
-# oracle (the #296 shortest-path control), adaptive (the ara, termite-ahn,
-# qrouting and beeadhoc arms, #563), mesh (the 802.11s hwmp arm, #708) and flow-monitor enabled
+# oracle (the #296 shortest-path control), adaptive (the ara, qrouting
+# and beeadhoc arms, #563), mesh (the 802.11s hwmp arm, #708) and flow-monitor enabled
 ./ns3 configure --enable-examples \
   --enable-modules='anthocnet;aomdv;gpsr;oracle;adaptive;routing-bench;wifi;mobility;applications;aodv;olsr;dsdv;flow-monitor;point-to-point;mesh'
 ./ns3 build
@@ -315,7 +315,7 @@ ns3/
   wscript                              ns-3 < 3.36 build (unsupported)
   aomdv/                               vendored AOMDV baseline module (#296;
                                        provenance + license in aomdv/README.md)
-  adaptive/                            ARA, Termite and Q-routing, written from their
+  adaptive/                            ARA, Q-routing and BeeAdHoc, written from their
                                        papers (#563; fidelity sheets in adaptive/README.md)
 ```
 

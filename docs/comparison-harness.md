@@ -41,7 +41,7 @@ randomness is pinned through `AssignStreams`, so seed *k* gives every arm the
 same node trajectories and flow schedule
 ([#352](https://github.com/swarm-routing/AntHocNet/issues/352)).
 
-Built-in arms, as of v2.5.0:
+Built-in arms:
 
 | arm | what it is | module |
 |---|---|---|
@@ -51,7 +51,12 @@ Built-in arms, as of v2.5.0:
 | `gpsr`, `gpcr`, `gpsr3d` | geographic routing and its VANET/FANET modes | `gpsr` (vendored) |
 | `hwmp` | 802.11s mesh path selection | `routing-bench` (stock ns-3 `mesh`) |
 | `oracle` | shortest-path ground truth, an upper bound | `oracle` |
-| `ara`, `termite-ahn`, `qrouting`, `beeadhoc` | ant-colony, stigmergic, learned and bee-inspired comparators (`beeadhoc`: v2.7.0, #589; `termite-ahn`: renamed from `termite` (pre-v2.10) so it can run beside swarm-routing/Termite's arm, swarm-routing/Termite#59) | `adaptive` |
+| `ara`, `qrouting`, `beeadhoc` | ant-colony, learned and bee-inspired comparators (`beeadhoc`: v2.7.0, #589) | `adaptive` |
+
+Termite is not one of them any more: its arm here was removed after v2.10.0
+([#1387](https://github.com/swarm-routing/AntHocNet/issues/1387)), and
+[swarm-routing/Termite](https://github.com/swarm-routing/Termite) ships the
+`termite` arm.
 
 `routing-compare --PrintHelp` lists the arms actually installed: the
 `--protocols` help is built from the registry. With only `routing-bench`
@@ -141,7 +146,7 @@ sheet. Then register it, as described [below](#registering-an-arm).
 For a protocol written from a paper that keeps a per-neighbour table (ant
 colony, stigmergic, Q-learning-style), `ns3/baselines/adaptive/` gives you a
 base class, `ns3::adaptive::RoutingBase`, that does all the ns-3 plumbing.
-The arm writes only its policy. ARA, Termite and Q-routing are each one file
+The arm writes only its policy. ARA, Q-routing and BeeAdHoc are each one file
 pair on top of it.
 
 **What the base does for you:**
@@ -240,7 +245,8 @@ two vendored arms once compiled, passed CI and forwarded nothing
    numbers.
 
    The [v2.5.0 comparators](benchmarks/v2.5.0-comparators.md) are the worked
-   example: ARA passed; Termite and Q-routing missed and shipped as verdicts.
+   example: ARA passed; Termite (its arm since removed) and Q-routing
+   missed and shipped as verdicts.
 
 ## Packaging and what is planned
 

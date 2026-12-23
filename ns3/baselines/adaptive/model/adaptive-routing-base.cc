@@ -484,9 +484,9 @@ void RoutingBase::NotifyInterfaceUp(uint32_t interface) {
     bcast->SetIpTtl(1);
     m_bcastSockets[bcast] = iface;
 
-    // MAC transmit failure (ARA §3.3 "missing acknowledgement"; Termite's
-    // lost neighbour). Tolerated if the device is not wifi or the trace is
-    // absent on this release: link loss then shows as route expiry only.
+    // MAC transmit failure (ARA §3.3 "missing acknowledgement").
+    // Tolerated if the device is not wifi or the trace is absent on this
+    // release: link loss then shows as route expiry only.
     Ptr<WifiNetDevice> wifi = dev ? dev->GetObject<WifiNetDevice>() : nullptr;
     if (wifi && wifi->GetMac()) {
         wifi->GetMac()->TraceConnectWithoutContext("DroppedMpdu",

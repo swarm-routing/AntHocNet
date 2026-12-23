@@ -3,7 +3,7 @@
 
 /**
  * Shared ns-3 plumbing for the v2.5.0 adaptive-routing comparator arms (#563):
- * ARA (#586), Termite (#587) and tabular Q-routing (#588).
+ * ARA (#586) and tabular Q-routing (#588), and BeeAdHoc (#589, v2.7.0).
  *
  * This file holds no routing policy. It is what every per-hop, table-driven
  * arm needs from ns-3 and nothing else:
@@ -16,14 +16,14 @@
  *   callbacks, and released when the arm learns a route (or dropped through
  *   the error callback, which FlowMonitor books as a route drop);
  * - the previous hop of every data packet (PrevHopTag, below), which each of
- *   the three papers reads and ns-3's RouteInput does not expose;
+ *   the papers reads and ns-3's RouteInput does not expose;
  * - a data packet ARP drops because its next hop never answered (the
  *   neighbour left) is the same link failure seen one layer earlier, and is
  *   recovered and re-routed the same way;
  * - MAC transmit failure (WifiMac "DroppedMpdu", retry limit) resolved to the
  *   failed neighbour's IP, with the dropped data packet recovered so the arm
- *   can re-route it — ARA §3.3 and Termite's route repair both resend a
- *   packet on a remaining link — counted for the harness's drop book.
+ *   can re-route it (ARA §3.3 resends a packet on a remaining link), counted
+ *   for the harness's drop book.
  *
  * Each arm implements the policy hooks: SelectNextHop, the per-hop learning
  * (OnDataReceived / OnDataForwarded), discovery, control messages and the
@@ -71,11 +71,10 @@ namespace adaptive {
  * The IP address of the node that last transmitted this data packet.
  *
  * Every arm here learns per neighbour from data traffic (ARA §3.2: "the next
- * hop vj increases the pheromone value of the entry (vS, vi)"; Termite: the
- * pheromone of the link a packet arrived on; Q-routing: the estimate is sent
- * back to the sender). A real implementation reads the sender from the link
- * layer's source address. ns-3's RouteInput passes the incoming device but not
- * that address, so the sender stamps itself here before each transmission. A
+ * hop vj increases the pheromone value of the entry (vS, vi)"; Q-routing: the
+ * estimate is sent back to the sender). A real implementation reads the sender
+ * from the link layer's source address. ns-3's RouteInput passes the incoming
+ * device but not that address, so the sender stamps itself here before each transmission. A
  * packet tag is simulator metadata: it adds no bytes on the air, exactly like
  * the MAC source address it stands in for, which the frame carries anyway.
  */

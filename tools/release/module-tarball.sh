@@ -13,7 +13,7 @@
 #
 # The same run also writes the package that stands alone (#770):
 #
-#   adaptive-<ver>.tar.gz        contrib/adaptive (ARA, Termite, Q-routing, BeeAdHoc)
+#   adaptive-<ver>.tar.gz        contrib/adaptive (ARA, Q-routing, BeeAdHoc)
 #
 # It unpacks into contrib/ with its README, the licence and an install note,
 # builds alone, and registers its arms with routing-bench when both are
@@ -68,7 +68,7 @@ p="$tmp/pkg-$pkg"
 mkdir -p "$p"
 cp -r "$tmp/ns3/contrib/$pkg" "$p/"
 src="$repo/ns3/baselines/adaptive"
-what="the adaptive-routing comparator arms (ARA, Termite, Q-routing, BeeAdHoc), written from their papers"
+what="the adaptive-routing comparator arms (ARA, Q-routing, BeeAdHoc), written from their papers"
 check="./test.py -s adaptive"
 cp "$src/README.md" "$p/$pkg/README.md"
 cp "$repo/LICENSE" "$p/$pkg/LICENSE"

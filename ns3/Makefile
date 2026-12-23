@@ -39,7 +39,7 @@ AOMDV_DEST = $(NS3DIR)/contrib/aomdv
 # it needs (the Dijkstra layer) the same way the anthocnet module carries the
 # algorithm core.
 ORACLEDEST = $(NS3DIR)/contrib/oracle
-# v2.5.0 (#563): the adaptive-routing comparators (ARA, Termite, Q-routing),
+# v2.5.0 (#563): the adaptive-routing comparators (ARA, Q-routing, BeeAdHoc),
 # one self-contained module written from the papers (baselines/adaptive/README.md).
 ADAPTIVEDEST = $(NS3DIR)/contrib/adaptive
 # v2.6.0 (ADR-0027, #766): routing-bench, the protocol-agnostic comparison
