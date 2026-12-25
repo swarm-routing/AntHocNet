@@ -170,8 +170,8 @@ These were latent in the original NS-2 module and are fixed in `core/`:
   `ns3-tools.lock` pins through `tools/ns3_tools.py run` (ns3-tools#29, which
   also moved the `routing-bench` harness there); shipped scripts in
   `tools/bench/` do scenario pre-flight + result-plausibility validation
-  (`scenario_check.py`, #134) and throttled legacy campaigns from a plan file
-  (`campaign.py`, #662); the `.claude/skills/` hold the
+  (`scenario_check.py`, #134) and read the committed campaign plans
+  (`campaign.py`, #662; `ns3-campaign` runs them); the `.claude/skills/` hold the
   procedures and the diff invariant checks — raw tables and logs stay out of
   LLM context; only script verdicts are read. Release packages carry no agent
   files (`tools/release/check-bundle.sh`, #604).

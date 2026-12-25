@@ -17,7 +17,7 @@ name: Rescue run artifacts into docs (manual)
 #
 # bundle_run_ids gathers every artifact of each given run into ONE artifact,
 # `rescue-bundle` (<run id>/<artifact files>), and commits nothing. A campaign
-# (tools/bench/campaign.py) is 100+ runs; where artifacts can only be fetched
+# (tools/bench/campaigns/) is 100+ runs; where artifacts can only be fetched
 # one signed URL at a time, one bundle replaces 100+ fetches. Unpack it into
 # DIR/<label>/ by the campaign's label -> run id log and pass `collect --from DIR`.
 on:

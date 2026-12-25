@@ -464,7 +464,7 @@ command line), or as an arm of a campaign plan (`tools/bench/campaigns/`):
 Pair **every** ON run with an identical OFF run — baselines are deterministic on
 identical seeds, so an A/B pair is a clean comparison and a lone run is not. For
 multi-point sweeps write one cell per point in a campaign plan and dispatch
-it with `tools/bench/campaign.py`.
+it with `ns3-campaign` (swarm-routing/ns3-tools).
 Core-only parameters (`—` in §3.1) cannot be swept this way; they need a
 `config.h` edit and a rebuilt image.
 

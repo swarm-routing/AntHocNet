@@ -22,8 +22,8 @@ the blob hosts (`api.github.com` JSON reads work; log/artifact/zip 403). So the
 result text must come through `mcp__github__get_job_logs`. Two ways to keep that
 fetch cheap:
 
-- **Preferred:** collect the run's artifact (`ns3-campaign collect` or
-  `campaign.py collect`, or `open_pr=true` on the dispatch). The artifact's `results.txt` is the
+- **Preferred:** collect the run's artifact (`ns3-campaign collect`,
+  or `open_pr=true` on the dispatch). The artifact's `results.txt` is the
   harness output plus `##ARGS##` and `##PROV## commit=…` (#365, #674).
 - **Log tail:** `benchmark-cell.yml`'s last step prints a compact block (the
   `##RUN##` and table rows, the scenario_check verdict, then `##PROV##`), so
@@ -76,20 +76,15 @@ never quote numbers from that cell. Details: [reference/statistics.md](reference
 Every cell runs one pinned commit (#905, swarm-routing/.github#156):
 `benchmark-cell.yml` takes `source_sha` (40 hex), checks it out whatever ref
 it was dispatched at, fails unless HEAD is that commit, and stamps it as
-`##PROV## commit=`. Two paths, chosen by `image`:
-
-- **`image`** (a campaign image by digest, built by `campaign-image.yml` from
-  `source_sha`): the job is the org's `reusable-benchmark-cell.yml`. It checks
-  the image's labels name this repository at `source_sha`, runs the harness
-  with `--no-build`, and a `verdict` job adds the scenario_check verdict.
-  Inputs: `image`, `source_sha`, `harness` (routing-compare | anthocnet-compare
-  | isl-grid | leo-walker), `args` (the harness's own flags verbatim), `seeds`
-  (`<first>-<last>`, optional), `cell`, `label`. This is the path for every
-  new number.
-- **no `image`** (the legacy in-job build): builds `source_sha` inside
-  `legacy_image`, required, by digest (an image of record in `docker/README.md`;
-  the `ns3:<version>` fallback was retired, #987). Only for
-  replay traces (`replay`, `published`) and a control's legacy arm (#867).
+`##PROV## commit=`. `image` is a campaign image by digest, built by
+`campaign-image.yml` from `source_sha`. The job is the org's
+`reusable-benchmark-cell.yml`: it checks the image's labels name this repository
+at `source_sha` and runs the harness with `--no-build`; a `verdict` job adds the
+scenario_check verdict. Inputs: `image`, `source_sha`, `harness`
+(routing-compare | anthocnet-compare | isl-grid | leo-walker), `args` (the
+harness's own flags verbatim), `seeds` (`<first>-<last>`, optional), `cell`,
+`label`. `replay=<id>` also records the first anthocnet run as a replay trace
+(#641), checked against `published=<cell>`.
 
 A single run: `mcp__github__actions_run_trigger` on `benchmark-cell.yml` with
 those inputs. To build an image for a commit, dispatch `campaign-image.yml`
@@ -99,14 +94,14 @@ with `commit=<40 hex>` (the base defaults to the org's shared ns-3.49 image by d
 summary and `campaign-image` artifact give the digest. `open_pr=true` with
 `cell=<name>` opens a PR adding `results/cells/<name>.txt`.
 paper-benchmark / satellite-benchmark / scenario-matrix were removed in v2.5.0
-(#746); both campaign tools still translate plans that name them.
+(#746); `ns3-campaign` still translates plans that name them.
 Pair every ON run with an identical OFF run for a clean A/B (baselines are
 deterministic on identical seeds).
 
 **A campaign (more than a handful of runs) goes through `ns3-campaign` and a
 committed plan** (#662, #905). `ns3-campaign` is swarm-routing/ns3-tools'
 runner (`pip install ./python` in a checkout of it; or run
-`python/ns3_tool/change_plan.py` directly), a port of `tools/bench/campaign.py`.
+`python/ns3_tool/change_plan.py` directly).
 The plan is `tools/bench/campaigns/<release>.yaml`: cells, arms and which arm
 runs where, plus `repo`, `source_sha` and `image` (or per arm
 `pins.<arm>: {source_sha, image}`), all required to dispatch. Cells written
@@ -127,25 +122,14 @@ ns3-campaign verdicts $P --dir results/cells    # bench_parse --ab per arm x cel
   (#1321): an agent session cannot push a tag, so the workflow makes it with
   its own token. An agent never dispatches it: ask the maintainer to, with
   `generation` and `ref` (the frozen arm's `pins.<arm>.source_sha` when the
-  arm has one, otherwise the plan's `source_sha`, as `tools/bench/campaign.py`
-  resolves it; if the arms run different commits, ask the maintainer which
+  arm has one, otherwise the plan's `source_sha`; if the arms run different commits, ask the maintainer which
   commit the tag names). It
   creates `campaign/<generation>` on that commit, which must be on `main`,
   does nothing if the tag already names it, and refuses a tag that names
   another commit.
-- **A legacy arm goes through `tools/bench/campaign.py`.** `ns3-campaign`
-  refuses an arm with no image (and a plan with a plan-wide `legacy_images`).
-  An arm in the plan's `legacy_arms` (arm -> {version -> `ghcr.io/...@sha256:...`})
-  runs the in-job build in the image a published cell's `##PROV##` names; only
-  `campaign.py` dispatches it, one log per arm, and it refuses a plan without
-  `source_sha`. `campaigns/v2.7.x-image-control.yaml` (#867) is the example:
-  ```bash
-  python3 tools/bench/campaign.py dispatch $P --arm old --cap 12 --log old.tsv
-  python3 tools/bench/campaign.py status   $P --arm old --log old.tsv --brief
-  python3 tools/bench/campaign.py collect  $P --arm old --log old.tsv --out results/cells
-  ```
-  Both tools count every `benchmark-cell.yml` run against the cap, so two legs
-  together hold at most `cap` runners.
+- **A plan with `legacy_arms` or `legacy_images` is history.** Those arms
+  built AntHocNet in the job (#867's image control); that path was retired
+  by #907, and `ns3-campaign` refuses to dispatch them.
 - **The cap leaves PR CI its runners.** v2.2.0's phase 1 dispatched 36 jobs at
   once and PR CI queued for hours. Never hand-dispatch a campaign.
 - **`dispatch` is resumable.** It skips labels already logged and exits

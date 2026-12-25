@@ -76,8 +76,8 @@ What they published stays pullable and is never rebuilt:
   `danieljoppi` tags, but a later build, so not byte-identical to them. No
   published cell names them. **`ns3` is retired (#987, epic
   swarm-routing/.github#370):** no workflow pulls it any more (the on-demand
-  3.36 leg of `ci-ns3.yml` is gone, and `benchmark-cell.yml`'s legacy path
-  needs `legacy_image` by digest), and the maintainer deletes the package, so
+  3.36 leg of `ci-ns3.yml` and `benchmark-cell.yml`'s legacy path are gone,
+  #907), and the maintainer deletes the package, so
   that `ghcr.io/swarm-routing/ns3` becomes sim-containers' official base.
   `anthocnet-ns3` stays frozen.
 - NS-2 images (`ns2`, `anthocnet-ns2` at `2.34` / `2.35`), built through
@@ -113,11 +113,11 @@ not a pin: use the digest. The campaign images of new numbers are a separate
 set (`ghcr.io/swarm-routing/anthocnet-dev@sha256:...`, `anthocnet-ns3-campaign` before #987, built by
 `campaign-image.yml`), recorded in each run's `##PROV##` line.
 
-No workflow on `main` pushes to `ghcr.io/danieljoppi/`, and none pulls from it
-for new work. The one reader is the control campaign: a plan's
-`legacy_images` names a `danieljoppi` digest so a published cell can be re-run
-in the image its `##PROV##` names (`tools/bench/campaigns/v2.7.x-image-control*.yaml`,
-`benchmark-cell.yml` `legacy_image`). For the v2.4.0 cells, the control-plan
+No workflow on `main` pushes to `ghcr.io/danieljoppi/` or pulls from it. The
+control campaign did: its plans' `legacy_arms` name a `danieljoppi` digest, so
+a published cell was re-run in the image its `##PROV##` names
+(`tools/bench/campaigns/v2.7.x-image-control*.yaml`). That in-job build was
+retired by #907; re-running one needs a tag before it, v2.10.0 or older. For the v2.4.0 cells, the control-plan
 digests were pushed after those runs, so they are not proven to be the image
 bytes the original runs used. Only the account owner can change those
 packages (keep them public, delete nothing); the checklist is on #110.

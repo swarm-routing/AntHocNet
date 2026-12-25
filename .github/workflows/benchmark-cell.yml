@@ -1,39 +1,32 @@
 name: Benchmark cell
-# The label `ns3-campaign dispatch` and `campaign.py dispatch` find a run by.
+# The label `ns3-campaign dispatch` finds a run by.
 run-name: ${{ inputs.label || inputs.cell || 'benchmark cell' }}
 
 # One benchmark cell (one harness invocation, any number of seeds) on one
 # commit pinned by `source_sha` (#905, swarm-routing/.github#156). Whatever
-# ref this is dispatched at, every path checks out `source_sha` and fails
+# ref this is dispatched at, every job checks out `source_sha` and fails
 # unless HEAD is that commit, so a campaign dispatched over hours from a moving
 # branch tests one commit in every cell (#867). ##PROV## commit= names it.
 #
-# Two paths, chosen by `image`:
+# The cell runs in `image`, a campaign image by digest, built by
+# campaign-image.yml from `source_sha`. The job `cell` is swarm-routing/.github's
+# reusable-benchmark-cell.yml@main in prebuilt mode. It checks the image's
+# labels name this repository at `source_sha`, runs the harness with
+# `./ns3 run --no-build` (every cell of a campaign runs one binary, #866) and
+# uploads the artifact `benchmark-cell` (results.txt with ##ARGS##/##PROV##,
+# kept 7 days; `benchmark-cell-<key>` when `key` is given). `verdict` adds
+# the scenario_check verdict. Campaigns go through `ns3-campaign`
+# (swarm-routing/ns3-tools), which dispatches this workflow with image,
+# source_sha, harness, args, cell, label and `key`, the cell key over every
+# pinned input, so a re-dispatched campaign reuses a cell already run
+# (swarm-routing/ns3-tools#155).
 #
-# - `image` (a campaign image by digest, built by campaign-image.yml from
-#   `source_sha`): the job `cell` is swarm-routing/.github's
-#   reusable-benchmark-cell.yml@main in prebuilt mode. It checks the image's
-#   labels name this repository at `source_sha`, runs the harness with
-#   `./ns3 run --no-build` (every cell of a campaign runs one binary, #866) and
-#   uploads the artifact `benchmark-cell` (results.txt with ##ARGS##/##PROV##,
-#   kept 7 days; `benchmark-cell-<key>` when `key` is given). `verdict` adds
-#   the scenario_check verdict. Campaigns go through `ns3-campaign`
-#   (swarm-routing/ns3-tools), which dispatches this path with image,
-#   source_sha, harness, args, cell, label and `key`, the cell key over every
-#   pinned input, so a re-dispatched campaign reuses a cell already run
-#   (swarm-routing/ns3-tools#155).
-# - no `image` (the legacy in-job build): the job `legacy` runs in
-#   `legacy_image`, given by digest: the image a published cell's ##PROV##
-#   names, ghcr.io/danieljoppi/ns3@sha256:... (docker/README.md "Images of
-#   record"; #867). The fallback to this repo's ghcr.io/swarm-routing/ns3:<version>
-#   was retired with that package (#987), which no published cell names.
-#   The job installs, configures and builds the module from `source_sha`;
-#   those images hold ns-3 only. It is the path for replay traces (#641)
-#   and for the legacy arm of a control; `tools/bench/campaign.py` dispatches
-#   it for plans with legacy images, and nothing else.
+# `replay` adds the job `replay` (#641): the same command line in the same
+# image with --vizTrace, checked by check-viz-trace.py.
 #
-# Both paths share this workflow, so a campaign's two legs count against one
-# runner cap (both tools count this workflow's queued and running runs).
+# The in-job build in a frozen ns-3 image (`legacy_image`: #867's old arm) was
+# retired by #907. Re-running such a cell needs a tag before that removal,
+# v2.10.0 or older.
 #
 # `open_pr` opens a PR that adds the cell to results/cells/ (and the replay
 # trace to results/replay/) with its provenance and its scenario_check
@@ -53,15 +46,15 @@ run-name: ${{ inputs.label || inputs.cell || 'benchmark cell' }}
 #   check is wanted. The job prints a notice saying so.
 #
 # `args` is the harness's own command line, so every dispatch shape of the
-# workflows retired in v2.5.0 (#746) fits; the campaign tools translate
+# workflows retired in v2.5.0 (#746) fits; `ns3-campaign` translates
 # committed plans that still name them. rescue-artifacts.yml is recovery, not
 # a dispatch shape, and stays.
 on:
   workflow_dispatch:
     inputs:
       image:
-        description: 'Campaign image by digest (campaign-image.yml): ghcr.io/swarm-routing/anthocnet-dev@sha256:... (anthocnet-ns3-campaign@sha256:... before #987); empty = the legacy in-job build'
-        default: ''
+        description: 'Campaign image by digest (campaign-image.yml): ghcr.io/swarm-routing/anthocnet-dev@sha256:... (anthocnet-ns3-campaign@sha256:... before #987)'
+        required: true
       source_sha:
         description: '40-char commit every cell checks out, whatever the dispatch ref (the image must be built from it)'
         required: true
@@ -72,28 +65,22 @@ on:
         description: 'The harness flags, verbatim (e.g. --scenario=paper --runs=20 --protocols=anthocnet,aodv,olsr,dsdv,oracle --diag)'
         required: true
       seeds:
-        description: 'Image path only: RngRun range <first>-<last>, appended as --firstRun/--runs; empty = in args'
+        description: 'RngRun range <first>-<last>, appended as --firstRun/--runs; empty = in args'
         default: ''
       cell:
         description: 'Cell name ([a-z0-9][a-z0-9._-]*): the PR adds results/cells/<cell>.txt (required with open_pr)'
         default: ''
       label:
-        description: 'Run name (<generation>/<arm>/<cell>), set by the campaign tools'
+        description: 'Run name (<generation>/<arm>/<cell>), set by ns3-campaign'
         default: ''
       key:
         description: 'Cell key (64 hex) ns3-campaign computes over every pinned input; written into ##PROV## and the artifact name, so a later campaign reuses the cell; empty = none'
-        default: ''
-      version:
-        description: 'Legacy path only (no image): the ns-3 version legacy_image holds, e.g. 3.42-opt (its -opt suffix sets the release profile when the image records none); 3.48 for leo-walker'
-        default: '3.42-opt'
-      legacy_image:
-        description: 'Legacy path only, required there (#867, #987): the image to build in, by digest (ghcr.io/<owner>/<name>@sha256:...), e.g. an image of record from docker/README.md'
         default: ''
       title:
         description: "With open_pr: one line for the cell's header, e.g. 'static mesh (paper field, pause=900, disk) 20 seeds'"
         default: ''
       replay:
-        description: 'Legacy path only: ns-3 replay id (#641: manet, mesh, fanet, vanet, isl, leo); also record the first anthocnet run with --vizTrace; the PR adds results/replay/<id>.jsonl'
+        description: 'ns-3 replay id (#641: manet, mesh, fanet, vanet, isl, leo): run the cell once more to record its first anthocnet run with --vizTrace; the PR adds results/replay/<id>.jsonl'
         default: ''
       published:
         description: 'With replay: the published cell the trace must match (results/cells/<name>.txt, checked by check-viz-trace.py)'
@@ -124,7 +111,6 @@ jobs:
           SOURCE_SHA: ${{ inputs.source_sha }}
           SEEDS: ${{ inputs.seeds }}
           CELL: ${{ inputs.cell }}
-          LEGACY_IMAGE: ${{ inputs.legacy_image }}
           REPLAY: ${{ inputs.replay }}
           PUBLISHED: ${{ inputs.published }}
           OPEN_PR: ${{ inputs.open_pr }}
@@ -140,30 +126,14 @@ jobs:
           if [ "$OPEN_PR" = true ] && [ -z "$CELL$REPLAY" ]; then
             echo "::error::open_pr needs a cell and/or a replay name"; exit 1
           fi
-          if [ -n "$IMAGE" ]; then
-            # The reusable cell checks the image itself; these belong to the
-            # legacy in-job build only.
-            for pair in "legacy_image=$LEGACY_IMAGE" "replay=$REPLAY" "published=$PUBLISHED"; do
-              [ -z "${pair#*=}" ] \
-                || { echo "::error::${pair%%=*} is the legacy path (no image); it cannot be combined with image"; exit 1; }
-            done
-            echo "image path: $IMAGE at $SOURCE_SHA"
-          else
-            [ -z "$SEEDS" ] \
-              || { echo "::error::seeds is the image path only; give --firstRun/--runs in args"; exit 1; }
-            # The legacy image is pinned by digest, never by a tag (#867); the
-            # fallback to ghcr.io/swarm-routing/ns3:<version> is retired (#987).
-            [ -n "$LEGACY_IMAGE" ] \
-              || { echo "::error::the legacy path (no image) needs legacy_image by digest, e.g. an image of record in docker/README.md"; exit 1; }
-            [[ "$LEGACY_IMAGE" =~ ^ghcr\.io/[a-z0-9._-]+/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]] \
-              || { echo "::error::legacy_image must be ghcr.io/<owner>/<name>@sha256:<64 hex> (got '$LEGACY_IMAGE')"; exit 1; }
-            echo "legacy path in $LEGACY_IMAGE at $SOURCE_SHA"
-          fi
+          [ -z "$PUBLISHED" ] || [ -n "$REPLAY" ] \
+            || { echo "::error::published names the cell a replay must match; give replay"; exit 1; }
+          # The reusable cell checks the image itself.
+          echo "$IMAGE at $SOURCE_SHA"
 
-  # The image path: the org's reusable cell (swarm-routing/.github#157).
+  # The org's reusable cell (swarm-routing/.github#157).
   cell:
     needs: inputs
-    if: ${{ inputs.image != '' }}
     permissions:
       contents: read
       packages: read
@@ -177,11 +147,11 @@ jobs:
       cell: ${{ inputs.cell }}
       key: ${{ inputs.key }}
 
-  # scenario_check on the image path's results, with the tools of source_sha.
+  # scenario_check on the cell's results, with the tools of source_sha.
   verdict:
     name: scenario_check verdict
     needs: cell
-    if: ${{ always() && inputs.image != '' && needs.cell.result != 'skipped' }}
+    if: ${{ always() && needs.cell.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -213,174 +183,70 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The legacy in-job build (#867's old arm, replay traces).
-  legacy:
-    name: ${{ inputs.harness }} ${{ inputs.cell }} (legacy build)
-    needs: inputs
-    if: ${{ inputs.image == '' }}
+  # The replay trace (#641): the cell's command line again with --vizTrace, in
+  # the image `cell` has checked against source_sha. Recording only reads
+  # state, so the run is the one the cell ran.
+  replay:
+    name: record the replay trace
+    needs: cell
+    if: ${{ inputs.replay != '' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 360   # the hosted-runner ceiling (#121)
-    container:
-      image: ${{ inputs.legacy_image }}
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+    timeout-minutes: 360   # as long as the cell it repeats (#121)
+    permissions:
+      contents: read
+      packages: read
     env:
-      SOURCE_SHA: ${{ inputs.source_sha }}
-    # No Harden-Runner here (swarm-routing/.github#164): a job that runs entirely
-    # in a container cannot take it on a GitHub-hosted runner (it needs sudo on the VM).
+      IMAGE: ${{ inputs.image }}
+      HARNESS: ${{ inputs.harness }}
+      ARGS: ${{ inputs.args }}
+      SEEDS: ${{ inputs.seeds }}
+      PUBLISHED: ${{ inputs.published }}
     steps:
+      - name: Harden the runner (audit egress)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        timeout-minutes: 2  # its download and start take seconds (swarm-routing/.github#164)
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The pinned commit, not the dispatch ref (#867, #905).
           ref: ${{ inputs.source_sha }}
           persist-credentials: false
-      - name: HEAD must be source_sha
-        shell: bash
+      - name: Record the trace
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          head=$(git rev-parse HEAD)
-          if [ "$head" != "$SOURCE_SHA" ]; then
-            echo "::error::checked out $head, not source_sha $SOURCE_SHA; refusing to run the cell"
-            exit 1
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # A plan names repo fixtures as $GITHUB_WORKSPACE/...; the input is
+          # literal text, so expand that one variable, as the cell does.
+          args="${ARGS//\$GITHUB_WORKSPACE/$GITHUB_WORKSPACE}"
+          if [ -n "$SEEDS" ]; then
+            args="$args --firstRun=${SEEDS%-*} --runs=$(( ${SEEDS#*-} - ${SEEDS%-*} + 1 ))"
           fi
-          echo "checked out ${GITHUB_REPOSITORY}@${head} (dispatched at ${GITHUB_REF_NAME} = ${GITHUB_SHA})"
-      - name: Install AntHocNet module
-        run: make install-ns3 NS3DIR=/opt/ns-3
-      - name: Resolve ns-3 build profile (#123)
-        # State the image's profile explicitly, so the reconfigure never
-        # downgrades an optimized image, and the profile is in ##PROV##.
-        shell: bash
-        env:
-          VERSION_TAG: ${{ inputs.version }}
-        run: |
-          set -euo pipefail
-          env_file=/opt/ns-3/.swarm-configure.env
-          if [ -f "$env_file" ]; then
-            # An ns3-dev image (swarm-routing/sim-containers) records the
-            # configure flags it was built with.
-            # shellcheck disable=SC1090
-            . "$env_file"
-            flag=${NS3_PROFILE_FLAGS:-}
-            profile=$(printf '%s\n' "$flag" | sed -n 's/.*-d \([a-z]*\).*/\1/p')
-            [ -n "$profile" ] || { echo "::error::no -d <profile> in NS3_PROFILE_FLAGS='$flag' ($env_file)"; exit 1; }
-            src="$env_file: NS3_PROFILE_FLAGS='$flag'"
-          elif [ -n "${NS3_PROFILE:-}" ]; then
-            # This repo's historical images (docker/Dockerfile.ns3, retired).
-            profile=$NS3_PROFILE; src="NS3_PROFILE=$NS3_PROFILE (image environment)"
-          else
-            case "$VERSION_TAG" in *-opt) profile=release ;; *) profile=default ;; esac
-            src="tag suffix of ns3:$VERSION_TAG"
-          fi
-          if [ -z "${flag+x}" ]; then
-            flag=""
-            [ "$profile" = "default" ] || flag="-d $profile"
-          fi
-          echo "ns-3 build profile: $profile (from $src)"
-          {
-            echo "NS3_PROFILE=$profile"
-            echo "NS3_PROFILE_FLAG=$flag"
-          } >> "$GITHUB_ENV"
-      - name: Configure and build
-        run: |
-          cd /opt/ns-3
-          # $NS3_PROFILE_FLAG unquoted on purpose: empty must expand to nothing.
-          ./ns3 configure $NS3_PROFILE_FLAG --enable-examples \
-            --enable-modules='anthocnet;aomdv;gpsr;oracle;adaptive;routing-bench;wifi;mobility;applications;csma;aodv;olsr;dsdv;flow-monitor;point-to-point;mesh'
-          ./ns3 build && ./ns3 show profile
-      - name: Run the cell
-        # Stop the run 20 min before the job ceiling, so the always() steps
-        # still upload the stderr tail and a stub results file that collect
-        # recognises as a missing run (#746).
-        timeout-minutes: 340
-        shell: bash
-        env:
-          HARNESS: ${{ inputs.harness }}
-          ARGS: ${{ inputs.args }}
-          REPLAY: ${{ inputs.replay }}
-        run: |
-          cd /opt/ns-3
-          set -o pipefail
-          # A plan names repo fixtures as $GITHUB_WORKSPACE/... (the disaster
-          # trace, the Termite anchor flows). The input arrives as literal
-          # text, so expand that one variable here; ##ARGS## keeps the literal.
-          ARGS="${ARGS//\$GITHUB_WORKSPACE/$GITHUB_WORKSPACE}"
-          [ -n "$REPLAY" ] && ARGS="$ARGS --vizTrace=$GITHUB_WORKSPACE/replay.jsonl"
-          timewrap=""
-          [ -x /usr/bin/time ] && timewrap="/usr/bin/time -v -o $GITHUB_WORKSPACE/time-v.log"
-          # #256: cap the address space below the
-          # runner's, so an over-large cell dies by bad_alloc and keeps its logs.
-          ulimit -v 13631488 || true
-          echo "running: $HARNESS $ARGS"
-          # $timewrap unquoted on purpose: empty must expand to nothing.
-          $timewrap ./ns3 run "$HARNESS $ARGS" 2>"$GITHUB_WORKSPACE/ns3-stderr.log" \
-            | tee "$GITHUB_WORKSPACE/results.txt" \
-            || { echo "--- ns-3 run FAILED; stderr tail ---"; tail -n 60 "$GITHUB_WORKSPACE/ns3-stderr.log"; exit 1; }
-      - name: Stamp provenance into the results file (#674)
-        if: always()
-        shell: bash
-        env:
-          HARNESS: ${{ inputs.harness }}
-          ARGS: ${{ inputs.args }}
-          LEGACY_IMAGE: ${{ inputs.legacy_image }}
-        run: |
-          # Append-only (methodology "Measuring commit"): commit= is
-          # source_sha, the commit this job checked out and built (#905).
-          prov="##PROV## commit=$SOURCE_SHA ref=$GITHUB_REF_NAME run_id=$GITHUB_RUN_ID attempt=$GITHUB_RUN_ATTEMPT image=$LEGACY_IMAGE profile=$NS3_PROFILE harness=$HARNESS"
-          echo "AHN_PROV=$prov" >> "$GITHUB_ENV"
-          if [ -f "$GITHUB_WORKSPACE/results.txt" ]; then
-            echo "##ARGS## $HARNESS $ARGS" >> "$GITHUB_WORKSPACE/results.txt"
-            echo "$prov" >> "$GITHUB_WORKSPACE/results.txt"
-          fi
-      - name: scenario_check verdict
-        if: always()
-        shell: bash
-        run: |
-          [ -f "$GITHUB_WORKSPACE/results.txt" ] || exit 0
-          python3 tools/bench/scenario_check.py results "$GITHUB_WORKSPACE/results.txt" \
-            | tee "$GITHUB_WORKSPACE/verdict.txt"
+          out="$RUNNER_TEMP/replay"; mkdir -p "$out"
+          docker run --rm --entrypoint ./ns3 -w /opt/ns-3 \
+            -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE:ro" -v "$out:$out" "$IMAGE" \
+            run --no-build "$HARNESS $args --vizTrace=$out/replay.jsonl" > "$out/replay-results.txt"
       - name: Check the replay trace against the published cell (#641)
-        if: ${{ inputs.replay != '' }}
-        shell: bash
-        env:
-          PUBLISHED: ${{ inputs.published }}
         run: |
-          cell=""
-          [ -n "$PUBLISHED" ] && cell="--cell results/cells/${PUBLISHED}.txt"
-          # $cell unquoted on purpose: empty must expand to nothing.
-          python3 tools/bench/check-viz-trace.py "$GITHUB_WORKSPACE/replay.jsonl" $cell \
-            | tee "$GITHUB_WORKSPACE/replay-check.txt"
-      - name: Upload results
+          set -euo pipefail
+          out="$RUNNER_TEMP/replay"
+          cell=()
+          [ -z "$PUBLISHED" ] || cell=(--cell "results/cells/${PUBLISHED}.txt")
+          python3 tools/bench/check-viz-trace.py "$out/replay.jsonl" "${cell[@]}" \
+            | tee "$out/replay-check.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: benchmark-cell
-          path: |
-            results.txt
-            verdict.txt
-            replay.jsonl
-            replay-check.txt
-            ns3-stderr.log
-            time-v.log
-          retention-days: 30
-      - name: Compact result block (cheap to fetch via get_job_logs tail)
-        if: always()
-        shell: bash
-        run: |
-          f="$GITHUB_WORKSPACE/results.txt"
-          [ -f "$f" ] || { echo "FAIL: no results file"; exit 1; }
-          grep -E '^(##RUN##|##BENCH##|protocol|[a-z][a-z-]+ +[0-9])' "$f" | tail -n 40 || true
-          if ! grep -qE '^(##RUN##|[a-z][a-z-]+ +[0-9])' "$f"; then
-            echo "FAIL: no result rows (#28)"; exit 1
-          fi
-          tail -n 1 "$GITHUB_WORKSPACE/verdict.txt" 2>/dev/null || true
-          echo "$AHN_PROV"
+          name: benchmark-cell-replay
+          path: ${{ runner.temp }}/replay
+          if-no-files-found: ignore
+          retention-days: 7
 
   pr:
     name: Open a PR with the cell
-    needs: [cell, verdict, legacy]
-    if: ${{ always() && inputs.open_pr && (needs.legacy.result == 'success' || (needs.cell.result == 'success' && needs.verdict.result == 'success')) }}
+    needs: [cell, verdict, replay]
+    if: ${{ always() && inputs.open_pr && needs.cell.result == 'success' && needs.verdict.result == 'success' && (inputs.replay == '' || needs.replay.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15  # no green run in the last 100 to size it from: tokens, a checkout, one artifact, a commit and a PR (#982)
     permissions:
@@ -447,7 +313,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.app.outputs.token || github.token }}
-      # The cell (both paths) and, on the image path, its separate verdict.
+      # The cell, its verdict and the replay trace.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: benchmark-cell*
@@ -465,7 +331,6 @@ jobs:
           HARNESS: ${{ inputs.harness }}
           ARGS: ${{ inputs.args }}
           IMAGE: ${{ inputs.image }}
-          LEGACY_IMAGE: ${{ inputs.legacy_image }}
           SOURCE_SHA: ${{ inputs.source_sha }}
         run: |
           dir="$RUNNER_TEMP/cell"
@@ -504,7 +369,7 @@ jobs:
           check=$(cat "$dir/replay-check.txt" 2>/dev/null || echo "no replay recorded")
           body=$(printf '%s\n' \
             "Adds ${added} from [run ${GITHUB_RUN_ID}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})." \
-            "" "**Dispatch:** \`${HARNESS} ${ARGS}\` on \`${IMAGE:-$LEGACY_IMAGE}\` at ${measured} (workflow ${GITHUB_SHA})." \
+            "" "**Dispatch:** \`${HARNESS} ${ARGS}\` on \`${IMAGE}\` at ${measured} (workflow ${GITHUB_SHA})." \
             "" "**scenario_check results:**" '```' "$verdict" '```' \
             "" "**check-viz-trace (#641):**" '```' "$check" '```' \
             "" "$(if [ "$APP_TOKEN" = true ]; then echo "Opened by benchmark-cell.yml (#612) with the app token (#705); CI runs on this PR."; else echo "Opened by benchmark-cell.yml (#612). CI does not run on a workflow-opened PR (no app token configured, #705); close and reopen it to run checks."; fi)")

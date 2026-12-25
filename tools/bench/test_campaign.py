@@ -3,10 +3,9 @@
 # Copyright (C) 2026 Daniel Henrique Joppi
 """Self-test for campaign.py (#662).
 
-The dispatcher spends runner hours and the collector writes the files a
+The collector writes the files a
 results page is built on, so each piece gets a case with no network: GitHub is
-replaced by a fake `gh` that records dispatches and reports a configurable
-number of active runs.
+replaced by a fake `gh`.
 
 Run: python3 test_campaign.py     (no pytest dependency; exits non-zero on the
                                    first failure)
@@ -72,49 +71,8 @@ PLAN = {
 SHA = "a" * 40
 LEGACY = "ghcr.io/danieljoppi/ns3@sha256:" + "d" * 64
 IMAGE = "ghcr.io/swarm-routing/anthocnet-ns3-campaign@sha256:" + "b" * 64
-# PLAN as a dispatchable legacy plan: one commit, every arm in a legacy image.
+# PLAN as a legacy plan: one commit, every arm in a legacy image.
 LPLAN = dict(PLAN, source_sha=SHA, legacy_images={"3.42": LEGACY})
-
-
-class FakeGh:
-    """Stands in for campaign.gh: answers the few endpoints the tool calls."""
-
-    def __init__(self, active=0):
-        self.active = active
-        self.dispatched = []
-        self.runs = []  # {"id", "display_title"}, newest last
-        self.next_id = 100
-
-    def __call__(self, *args, stdin=None, binary=False):
-        url = args[0] if args[0] != "-X" else args[2]
-        if "status=" in url:
-            # All active runs count once, as benchmark-cell's queued runs.
-            hit = "benchmark-cell" in url and "status=queued" in url
-            return f"{self.active if hit else 0}\n"
-        if url.endswith("/dispatches"):
-            self.dispatched.append(stdin)
-            self.active += 1
-            self.next_id += 1
-            self.runs.append({"id": self.next_id,
-                              "display_title": json.loads(stdin)["inputs"]["label"]})
-            return ""
-        if "event=workflow_dispatch" in url:
-            return json.dumps({"workflow_runs": self.runs[::-1]})
-        raise AssertionError(f"unexpected gh call {args}")
-
-
-def dispatch(log, fake, cap=None, arm=None, plan=None):
-    cp.gh = fake
-    cp.time.sleep = lambda _s: None
-    a = argparse.Namespace(log=log, cap=cap, wait=False, arm=arm)
-    plan = dict(plan or LPLAN, program=cp.PROGRAM)
-    with contextlib.redirect_stderr(io.StringIO()) as err, \
-            contextlib.redirect_stdout(io.StringIO()):
-        try:
-            cp.cmd_dispatch(plan, a)
-        except SystemExit as e:
-            print(e, file=sys.stderr)
-    return err.getvalue()
 
 
 @case("jobs: labels, seed blocks, input overrides and arm attributes")
@@ -146,77 +104,6 @@ def _jobs_unknown():
         except SystemExit:
             continue
         expect(False, "jobs-unknown", f"{bad} was accepted")
-
-
-@case("dispatch: stops at the cap, then resumes where the log ends")
-def _dispatch_cap():
-    with tempfile.TemporaryDirectory() as d:
-        log = os.path.join(d, "runs.tsv")
-        fake = FakeGh(active=0)
-        err = dispatch(log, fake)
-        expect(len(fake.dispatched) == 2 and "cap 2 reached" in err,
-               "dispatch-cap", f"{len(fake.dispatched)} dispatched\n{err}")
-        # Two runs finish: the next call sends two more, none twice.
-        fake.active = 0
-        dispatch(log, fake)
-        with open(log) as f:
-            text = f.read()
-        labels = [ln.split("\t")[0] for ln in text.splitlines()]
-        expect(labels == ["#source_sha", "control/grid", "control/sat", "control/vanet-s1",
-                          "control/vanet-s5"], "dispatch-resume", labels)
-        expect(cp.read_log(log)["control/vanet-s5"] == "104", "dispatch-run-ids", text)
-
-
-@case("dispatch: every cell is pinned to source_sha; none without, none on another")
-def _dispatch_source_sha():
-    with tempfile.TemporaryDirectory() as d:
-        fake = FakeGh()
-        plan = {k: v for k, v in LPLAN.items() if k != "source_sha"}
-        err = dispatch(os.path.join(d, "a.tsv"), fake, plan=plan)
-        expect("source_sha" in err and not fake.dispatched, "sha-required", err)
-        log = os.path.join(d, "b.tsv")
-        dispatch(log, fake, cap=1)
-        body = json.loads(fake.dispatched[0])["inputs"]
-        expect(body["source_sha"] == SHA and cp.read_log(log)["#source_sha"] == SHA,
-               "sha-input", body)
-        # A resumed dispatch on another commit is refused.
-        fake.active = 0
-        err = dispatch(log, fake, cap=1, plan=dict(LPLAN, source_sha="c" * 40))
-        expect("refusing" in err and len(fake.dispatched) == 1, "sha-mismatch", err)
-        # Two arms on two commits share no log.
-        fake = FakeGh()
-        err = dispatch(os.path.join(d, "c.tsv"), fake,
-                       plan=dict(LPLAN, pins={"quiet": {"source_sha": "c" * 40}}))
-        expect("one arm per log" in err and not fake.dispatched, "sha-two-arms", err)
-
-
-@case("dispatch: an arm with no legacy image belongs to ns3-campaign")
-def _dispatch_not_legacy():
-    with tempfile.TemporaryDirectory() as d:
-        fake = FakeGh()
-        plan = dict(PLAN, source_sha=SHA, legacy_arms={"quiet": {"3.42": LEGACY}})
-        err = dispatch(os.path.join(d, "a.tsv"), fake, plan=plan)
-        expect("ns3-campaign" in err and not fake.dispatched, "not-legacy", err)
-        err = dispatch(os.path.join(d, "b.tsv"), fake, cap=10, arm="quiet", plan=plan)
-        expect("all 3 job(s) dispatched" in err and len(fake.dispatched) == 3,
-               "legacy-arm", err)
-
-
-@case("dispatch: the plan's ref and the job's inputs reach the API")
-def _dispatch_body():
-    with tempfile.TemporaryDirectory() as d:
-        fake = FakeGh()
-        dispatch(os.path.join(d, "runs.tsv"), fake, cap=1)
-        body = json.loads(fake.dispatched[0])
-        expect(body == {"ref": "main", "inputs": {
-            "source_sha": SHA, "harness": "anthocnet-compare",
-            "args": "--scenario=paper --runs=20 --nNodes=50 --time=300 "
-                    "--areaX=1500 --pause=30 --speed=20 --propagation=range "
-                    "--range=300 --diag --mobility=rwp --transport=udp "
-                    "--protocols=anthocnet,aodv",
-            "version": "3.42", "legacy_image": LEGACY, "cell": "grid",
-            "label": "vtest/control/grid"}},
-            "dispatch-body", body)
 
 
 @case("legacy cells: the retired workflows' command lines, flag for flag")
@@ -393,32 +280,8 @@ def _v220_plan():
            "v220-arms", arms)
 
 
-@case("dispatch --arm: only that arm's jobs, each arm in its own log")
-def _dispatch_arm():
-    with tempfile.TemporaryDirectory() as d:
-        fake = FakeGh()
-        err = dispatch(os.path.join(d, "quiet.tsv"), fake, cap=10, arm="quiet")
-        labels = list(cp.read_log(os.path.join(d, "quiet.tsv")))
-        expect(labels == ["#source_sha", "quiet/sat", "quiet/vanet-s1", "quiet/vanet-s5"],
-               "arm-labels", labels)
-        expect("all 3 job(s) dispatched" in err, "arm-count", err)
-        err = dispatch(os.path.join(d, "x.tsv"), fake, arm="nope")
-        expect("no such arm" in err and len(fake.dispatched) == 3, "arm-unknown", err)
-
-
-@case("legacy images: each legacy job runs its arm's image for its version, by digest")
+@case("load_plan: a legacy image is pinned by digest, a commit by its 40 characters")
 def _legacy_images():
-    with tempfile.TemporaryDirectory() as d:
-        fake = FakeGh()
-        dispatch(os.path.join(d, "old.tsv"), fake, cap=10, arm="control")
-        got = [json.loads(b)["inputs"].get("legacy_image") for b in fake.dispatched]
-        expect(got == [LEGACY] * 4, "legacy-image-input", got)
-        # A version the map lacks is refused, not run in ns3:<version>.
-        fake = FakeGh()
-        err = dispatch(os.path.join(d, "miss.tsv"), fake, cap=10, arm="control",
-                       plan=dict(LPLAN, legacy_images={"3.48": LEGACY}))
-        expect("no legacy image for version 3.42" in err and not fake.dispatched,
-               "legacy-image-missing", err)
     # load_plan refuses a tag: a control image is pinned by digest.
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, "p.yaml")
@@ -518,7 +381,7 @@ def _ctl867_plan():
         harness, args, version = cp.legacy_command(wf, inp, plan["program"])
         by_arm.setdefault(arm, {})[label.split("/", 1)[1]] = (harness, args, version)
         if arm == "old":
-            expect(cp.legacy_image(plan, arm, version).startswith(
+            expect(cp.legacy_images(plan, arm)[version].startswith(
                 "ghcr.io/danieljoppi/ns3@sha256:"), "ctl867-legacy-image", (label, version))
     expect(sorted(by_arm) == ["dev", "old"] and len(by_arm["old"]) == 23
            and by_arm["old"] == by_arm["dev"], "ctl867-legs",
