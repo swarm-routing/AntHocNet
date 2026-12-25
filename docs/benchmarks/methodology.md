@@ -94,7 +94,7 @@ thesis figure**:
   overridden per-preset, so the thesis's two-ray PHY must be asked for.
 - **Repetitions.** `--runs` defaults to **20 under `--scenario=thesis`** (1
   otherwise), but an explicit `--runs=N` always wins — and
-  `run-scenarios.py` and every campaign plan (`tools/bench/campaign.py`)
+  `run-scenarios.py` and every campaign plan (`tools/bench/campaigns/`)
   *always* pass one. Through any of those paths you must set **`runs=20`** yourself; the
   preset default only applies to a bare command line.
 
@@ -134,8 +134,7 @@ published GHCR images (Actions → workflow → *Run workflow*):
   ([#121](https://github.com/swarm-routing/AntHocNet/issues/121)) splits by
   seed blocks (`--firstRun`); a campaign plan in `tools/bench/campaigns/`
   lists the cells and `ns3-campaign` (swarm-routing/ns3-tools) dispatches,
-  throttles and collects them (#662, #905; `tools/bench/campaign.py` keeps
-  only a control's legacy in-job-build arm). Every cell checks out the plan's
+  throttles and collects them (#662, #905). Every cell checks out the plan's
   `source_sha`, whatever ref it was dispatched at, and fails unless HEAD is
   that commit. It replaced `paper-benchmark.yml`,
   `scenario-matrix.yml` and `satellite-benchmark.yml`, removed in v2.5.0
@@ -156,13 +155,12 @@ pins that digest and the commit (`image`, `source_sha`), and `ns3-campaign`
 passes both to every cell as `benchmark-cell.yml`'s inputs, which hand them to
 swarm-routing/.github's `reusable-benchmark-cell.yml` (#905). Each cell then
 runs in that image by digest, builds nothing (`./ns3 run --no-build`), and its `##PROV##` line names
-the image digest, the base digest and the modules' commits. Without `image`, a
-cell takes the older path, kept to replay published cells: `legacy_image`, the
-image a published cell names, by digest (`ghcr.io/danieljoppi/ns3@sha256:...`,
-the same recipe built before the org transfer and now frozen; `3.42-opt` was
-the campaign pin), and an in-job module build. Its fallback to this repo's
-`ghcr.io/swarm-routing/ns3:<version>` rebuilds, which no published cell names,
-was retired (#987; [`docker/README.md`](../../docker/README.md)).
+the image digest, the base digest and the modules' commits. Cells published
+before that built the module in the job, inside the image their `##PROV##`
+names (`ghcr.io/danieljoppi/ns3@sha256:...`, built before the org transfer and
+now frozen; `3.42-opt` was the campaign pin). That path was retired by #907:
+re-running such a cell in its own image needs a tag before it, v2.10.0 or
+older ([`docker/README.md`](../../docker/README.md)).
 The move changes the toolchain (gcc-11/ns-3.42 to gcc-13/ns-3.48), and the
 control campaign [#867](https://github.com/swarm-routing/AntHocNet/issues/867)
 measured what that does ([results](v2.7.x-image-control.md)).
@@ -1456,8 +1454,8 @@ order, and logs where it came from (`ns-3 build profile: release (from …)`):
 3. **Tag suffix as fallback** — `*-opt` → `release` — for images published
    before #123, which carry no such variable.
 
-On the legacy path the resolved profile becomes `-d <profile>`, or **the empty
-string for `default`**, so the default path runs the byte-identical configure
+On the in-job build path (retired by #907) the resolved profile became `-d <profile>`, or **the empty
+string for `default`**, so the default path ran the byte-identical configure
 line it ran before #123. A campaign image is not reconfigured at all: the step
 checks that `./ns3 show profile` of the built tree matches the resolved profile
 and warns if a campaign image is not `release`. `##PROV##` records `profile=`
@@ -1508,7 +1506,7 @@ dispatch shape fits:
   flags its inputs expanded to;
 - a `scenario-matrix.yml` sweep is one dispatch per point.
 
-`campaign.py` translates committed plans that name the older workflows into
+`ns3-campaign` translates committed plans that name the older workflows into
 these inputs (#747). The three were removed in v2.5.0 (#746), after one cheap
 cell per harness re-ran byte-identical on the new path.
 
@@ -1534,7 +1532,7 @@ sequenceDiagram
     else OK or WARN
         PF-->>R: proceed (record what the WARN wants checked later)
     end
-    R->>GH: actions_run_trigger (benchmark-cell, via campaign.py)
+    R->>GH: actions_run_trigger (benchmark-cell, via ns3-campaign)
     Note over GH: a real point can exceed an hour —<br/>schedule a check-in, do not spin
     GH-->>LOG: ##BENCH## · ##RUN## · # stddev · # diag
     R->>LOG: get_job_logs (tail ~55 lines — cheap by design)
@@ -1591,7 +1589,7 @@ flowchart TB
     end
 
     subgraph MANUAL["manual campaigns"]
-        M1["benchmark-cell.yml<br/>(campaign.py plans)"]
+        M1["benchmark-cell.yml<br/>(ns3-campaign plans)"]
         M2["gated by scenario_check.py<br/>preflight (before) + results (after)"]
         M1 --- M2
     end

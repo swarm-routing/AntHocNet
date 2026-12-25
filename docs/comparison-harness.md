@@ -121,7 +121,7 @@ runs one at the pinned version (it fetches and checks the wheel first), and
 | `tools/ns3_tools.py run bench_parse --ab A B --proto X` | paired per-seed deltas of one arm between two files, with t and bootstrap CIs and a noise verdict |
 | `tools/ns3_tools.py run bench_parse --get FIELD --from run\|table\|csv\|paths --proto X -` | one field of one arm's result, read by name: a `##RUN##` metric, a summary-table metric, a `--csv` column by its header name, or a `# paths` key |
 | `tools/ns3_tools.py run comparator_view` | arm-versus-arm readings: anchors, and arms paired against committed control cells |
-| `ns3-campaign plan/dispatch/collect` (swarm-routing/ns3-tools; `tools/bench/campaign.py` for legacy arms) | a set of cells × arms run on the `benchmark-cell` workflow on one pinned `source_sha`, throttled, then collected |
+| `ns3-campaign plan/dispatch/collect` (swarm-routing/ns3-tools) | a set of cells × arms run on the `benchmark-cell` workflow on one pinned `source_sha`, throttled, then collected |
 
 The CI gates in `tools/checks/` read marker lines through the same reader,
 with `bench_parse --get`, never by awk column position (#791). A marker

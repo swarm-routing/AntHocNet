@@ -72,10 +72,9 @@ jobs:
         # simulator, no network, ~1 s) and it runs on every PR.
         run: python3 tools/bench/test_scenario_check.py
       - name: Campaign-tool self-test (#662)
-        # campaign.py dispatches runner hours and writes the cell files a
+        # campaign.py reads the committed plans and writes the cell files a
         # results page is built on. A fake gh stands in for GitHub, so the
-        # throttle, the resume and the collected file names are tested with
-        # no network, in ~1 s.
+        # collected files and their names are tested with no network, in ~1 s.
         run: python3 tools/bench/test_campaign.py
       - name: Harness-control self-test (#769)
         # harness_control.py is the byte-identical gate for a harness change

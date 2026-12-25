@@ -941,10 +941,10 @@ deterministic point-to-point links — those stay low-run and are read as
 **diagnostic identities, not estimates** (#318 wording pass):
 
 1. **Dispatch** `benchmark-cell.yml` (above), usually through a campaign plan
-   and `tools/bench/campaign.py`. The results file (`##RUN##` per-seed rows
+   and `ns3-campaign`. The results file (`##RUN##` per-seed rows
    plus the summary table) is uploaded as the run's artifact (30-day
    retention).
-2. **Collect** it with `campaign.py collect` (or `open_pr=true` on a single
+2. **Collect** it with `ns3-campaign collect` (or `open_pr=true` on a single
    dispatch), which commits it as `results/cells/<cell>.txt`.
 3. **Validate** before reading:
    `python3 tools/bench/scenario_check.py results FILE`
