@@ -95,24 +95,16 @@ takes no direct push (#789, #882). Don't bump the version by hand.
    dispatch `mode: bump` again first, so the changelog covers it. (The `major_version_zero` gate in `.cz.toml` was flipped to
 `false` at v1.0.0, so from 1.0 on a breaking `feat!`/`fix!` bumps the **major**.)
 
-### Post-release: Zenodo DOI (manual — the release's second step)
+### Post-release: Zenodo DOI
 
 The Release workflow does **not** set the DOI. With the repo linked to
 [Zenodo](https://zenodo.org), Zenodo archives each published GitHub release
 **asynchronously** and mints a new DOI a few minutes *after* publish. That value
-must then be pasted, by hand, into two places:
+goes into the [DOI record](#doi-record) below and nowhere else.
 
-1. the **README DOI badge** (top of `README.md`), and
-2. the **`doi:`** field in `CITATION.cff`.
-
-So a release is two steps: **(1)** run the Release workflow (automated), then
-**(2)** once Zenodo has archived the tag, update the DOI in those two files via a
-small `docs:` PR. Keep the two in sync — they have drifted apart before.
-
-**Prefer the concept DOI.** Zenodo issues a per-version DOI *and* a stable
-**concept DOI** ("all versions", which auto-resolves to the latest release).
-Point the badge and `CITATION.cff` at the **concept DOI** so step 2 becomes a
-one-time setup instead of a per-release chore.
+**The README badge and `CITATION.cff`'s `doi:` carry the concept DOI.** Zenodo
+issues a per-version DOI *and* a stable **concept DOI** ("all versions", which
+auto-resolves to the latest release); no release changes those two places.
 
 **Note for AI agents:** the new DOI does not exist until Zenodo has archived the
 tag, a few minutes after publish. Read it from Zenodo's public API — no token

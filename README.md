@@ -331,12 +331,12 @@ To cite this implementation, use the “Cite this repository” button (from
 | DOI | resolves to |
 |---|---|
 | [`10.5281/zenodo.20981979`](https://doi.org/10.5281/zenodo.20981979) | **concept DOI** — always the latest release. This is the badge above, and the right citation when you mean "this project". |
-| [`10.5281/zenodo.21795253`](https://doi.org/10.5281/zenodo.21795253) | **version DOI — `v1.3.0`.** The provenance pin of the area, pause and scale [sweep pages](docs/benchmarks/sweeps/): cite it when reproducing a number from them. Results measured later belong to later releases (see [Provenance](docs/benchmarks/methodology.md#provenance-which-version-a-number-was-measured-at)). |
+| [`10.5281/zenodo.21795253`](https://doi.org/10.5281/zenodo.21795253) | **version DOI — `v1.3.0`.** The provenance pin of the `v1.3.0` tables of the area, pause and scale [sweep pages](docs/benchmarks/sweeps/): cite it when reproducing a number from those tables. Results measured later, on those pages too, name their own commit or release (see [Provenance](docs/benchmarks/methodology.md#provenance-which-version-a-number-was-measured-at)). |
 
 Both are recorded in `CITATION.cff`. Every other release's version DOI is in the
 [DOI record](CONTRIBUTING.md#doi-record) of `CONTRIBUTING.md`, which gains a row
 once Zenodo has archived a release; to reproduce a number, cite the release its
-page names. Please also cite the sources this
+table names. Please also cite the sources this
 implements (every work the repository relies on, with its role, is in
 [docs/references.bib](docs/references.bib)):
 

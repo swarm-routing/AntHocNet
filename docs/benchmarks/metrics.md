@@ -400,9 +400,11 @@ Application bytes delivered per second, summed over the `PacketSink`s —
 **measured at the application, not derived from FlowMonitor.**
 
 Emitted on **every** run, not only TCP ones, and that is deliberate: on the UDP
-arm it should track the `thrput` column closely, and the agreement is a free
-cross-check that the metric is wired correctly. On TCP the two diverge, and the
-gap between them *is* the retransmission overhead.
+arm it should track the `thrput` column at a fixed ratio, because `thrput`
+counts the UDP and IPv4 headers too: 64 / 92 for the 64-byte datagrams (12.65
+kbps against 8.797 on the static mesh, seed 1). That agreement is a free
+cross-check that the metric is wired correctly. On TCP the ratio is not fixed:
+the gap holds the TCP and IPv4 headers and the retransmitted segments.
 
 **On a TCP cell this is the headline, and `pdr` is not.** TCP retransmits until
 it succeeds, so FlowMonitor's `txPackets` inflates while `rxPackets` counts each

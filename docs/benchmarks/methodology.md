@@ -1128,7 +1128,7 @@ and either re-measure them or mark them superseded in the same release cycle.
 ### The current pin: `v1.3.0`
 
 **What it covers today: the [area](sweeps/area.md), [pause](sweeps/pause.md) and
-[scale](sweeps/scale.md) sweep pages, and the study paper.** When the pin was set
+[scale](sweeps/scale.md) sweep pages' `v1.3.0` tables, and the study paper.** When the pin was set
 ([#365](https://github.com/swarm-routing/AntHocNet/issues/365)) it covered every
 number then published; the sections below name what has been re-measured since,
 and every later result set states its own commit or release.
