@@ -1844,11 +1844,14 @@ is pinned to one ns-3 version.
 **Still to come** (#237): these are the three anchors runnable *without* a
 satellite substrate. `S3` delay-linearity (sweep `d`, delay must scale linearly)
 and `S4` diameter-scaling follow from the same script with different flags;
-`S6` image-equivalence and `S7` substrate-presence-null need the image from
-[#234](https://github.com/swarm-routing/AntHocNet/issues/234) and are what will
-validate *it* — S7 in particular tests ADR-0015's "one binary" premise directly,
-by requiring `isl-grid` to give **identical** numbers with and without a
-substrate installed.
+`S6` image-equivalence needs the image from
+[#234](https://github.com/swarm-routing/AntHocNet/issues/234).
+
+**Not applicable:** `S7` substrate-presence-null, which required `isl-grid` to
+give identical numbers with and without a substrate installed. Under
+[ADR-0022](../adr/0022-satellite-substrate-is-stock-ns3-leo.md) the substrate is
+stock ns-3.48's LEO model, part of ns-3 itself, so there is no image without it
+to compare with.
 
 **Determinism anchor ([#129](https://github.com/swarm-routing/AntHocNet/issues/129)).**
 One further anchor's expected result is not a number but *identity*: golden
