@@ -233,16 +233,26 @@ verified frames create entries, so an outsider cannot fill it.
 **Receive order.** Any failure drops the ant with no state changed:
 
 1. Decode, with the version check first.
-2. Structure: the transmitter exists in the ant. It equals the adapter's
-   `prevHop`, or `prevHop` is a link address that an accepted hello bound to it
-   (multi-interface nodes); a hello makes that binding. A backward ant's last
-   `visited` entry is this node.
+2. Structure: the ant names its transmitter. On every ant but a hello, that name
+   equals the adapter's `prevHop`, or `prevHop` is a link address bound to it
+   (multi-interface nodes, below). A hello passes with any `prevHop`: it is what
+   makes the binding. A backward ant's last `visited` entry is this node.
 3. Age.
 4. For ants under strict deduplication: already in the `(src, seqNum)` history?
    A read-only look, which saves the verification of a known duplicate.
 5. Replay window, read-only.
 6. Verify `hopTag`, then `originTag` when present.
-7. Record `hopSeq`, then run today's `onReceiveAnt` unchanged.
+7. Record `hopSeq`; on a hello whose `prevHop` is not its `src`, bind `prevHop`
+   to `src`. Then run today's `onReceiveAnt` unchanged.
+
+**The link-address binding.** A peer heard over an interface other than its first
+has a link address that differs from its canonical `src`. Its first hello there
+is verified under `src`'s key like any other, and only step 7 makes the binding,
+so an unverified hello binds nothing. Until then other ants from that address are
+dropped at step 2. The core holds the bindings, at most `antAuthMaxPeers`. The
+latest verified hello from an address wins, and a binding lapses when no verified
+hello renews it within the neighbour-liveness window. The core reports the
+accepted hello to the adapter, which then records the peer route.
 
 So neighbour learning, deduplication, the multipath filter and the pheromone
 tables never see an unverified ant. The adapter must hold to the same rule: the
@@ -298,11 +308,23 @@ same constraint.
 
 **Cost.** swarm-routing/sim-tools#16's model charges what `ICryptoCost` reports:
 each node is a serial CPU, a FIFO with a service time per operation measured on
-stated hardware. The adapter calls the core for a received ant when the CPU
-reaches it, and holds the resulting frames until its operations are served. The
-bytes are charged by being on the air. With `EnableAntAuth` off nothing is
-reported and nothing is delayed. `##CONFIG##` records the scheme, `T`, the delay
-table, and whether CPU energy is counted.
+stated hardware. So that a route is never usable before the work that proves it
+is done, receiving has two parts:
+
+1. **Check** (steps 1 to 6 of section 5), when the CPU reaches the ant. It
+   changes no state and reports its operations.
+2. **Apply** (step 7), once those operations are served. Neighbour, window,
+   pheromone and peer-route changes and the queue flush all happen then, at that
+   time on `IClock`, so a transit-time hop cost includes the verification it
+   waited for. A failed ant is dropped, but its operations are still served.
+
+The CPU is serial, so no other ant is checked between the two parts, and two
+copies of one frame cannot both pass the window. Frames that Apply produces, and
+the node's own ants, are held until their signatures are served. With no cost
+model both parts run in the same event. The bytes are charged by being on the
+air. With `EnableAntAuth` off nothing is reported and nothing is delayed.
+`##CONFIG##` records the scheme, `T`, the delay table, and whether CPU energy is
+counted.
 
 ### 7. Switches, and how each phase is judged
 

@@ -2,9 +2,9 @@
 
 The "why" behind the repository's structure and the protocol's deliberate
 deviations, one decision per file ([ADR-0001](0001-record-architecture-decisions.md)
-explains the practice). All ADRs below are **Accepted**; where one has been
-partly superseded or updated, the note says so — the ADR itself carries the
-detail.
+explains the practice). All ADRs below are **Accepted** unless their row says
+*Proposed*, which is not yet a decision; where one has been partly superseded or
+updated, the note says so — the ADR itself carries the detail.
 
 | ADR | Decision |
 |---|---|
