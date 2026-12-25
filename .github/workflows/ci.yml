@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       ns3-versions:
-        description: 'On demand: JSON list of older ns-3 releases to build and test, e.g. ["3.46","3.48"]; 3.46 is the floor, the core is C++23 (empty = the release ns-3 supports)'
+        description: 'On demand: JSON list of older ns-3 releases to build and test, e.g. ["3.46","3.48"]; 3.46 is the floor, the core is C++23 (empty or [] = the release ns-3 supports)'
         required: false
         default: ''
       ns3-gate-version:
@@ -51,6 +51,7 @@ jobs:
     timeout-minutes: 5  # longest green run: 0.4 min (#982)
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      ns3: ${{ steps.diff.outputs.ns3 }}
       site: ${{ steps.diff.outputs.site }}
     steps:
       - name: Harden the runner (audit egress)
@@ -65,14 +66,28 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          # What the ns-3 jobs (ci-ns3.yml) never read (#887): a PR that
+          # changes only these and docs skips them. A path not matched here
+          # runs them. check-allowlists.sh fails when ci-ns3.yml or a script
+          # it runs names a file matched here.
+          NS3_FREE: '^tools/bench/(campaigns/|test_[^/]+\.py$|(campaign|check-viz-trace|check_cells|common_tables|compose_cell|core_bench|gap_decomposition|harness_control|reanchor)\.py$)|^tools/checks/(check-allowlists\.sh|(check-(icmp-guard|log-components|site|site-links|swarm-core-dupes|wire-doc)|filter-codeql-sarif)\.py)$|^tools/reproduce\.py$|^requirements/|^\.github/(workflows/|actions/(bot-pr|python-tools|setup-emsdk)/|org-sync\.(toml|lock)$)'
         run: |
-          if [ "$EVENT" != pull_request ] && [ "$EVENT" != merge_group ]; then printf 'code=true\nsite=true\n' >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$EVENT" != pull_request ] && [ "$EVENT" != merge_group ]; then printf 'code=true\nns3=true\nsite=true\n' >> "$GITHUB_OUTPUT"; exit 0; fi
           files=$(git diff --name-only "$BASE" HEAD)
           printf 'changed:\n%s\n' "$files"
           code=false
-          if [ -z "$files" ] || printf '%s\n' "$files" \
-              | grep -qvE '^(docs/|paper/|results/|\.claude/|\.github/ISSUE_TEMPLATE/)|\.md$|^mkdocs\.yml$|^LICENSE(-MIT)?$|^CITATION\.cff$|^scenarios\.csv$|^\.(lycheeignore|coderabbit\.yaml)$|^\.github/(CODEOWNERS|FUNDING\.yml|dependabot\.yml)$'; then
+          docs='^(docs/|paper/|results/|\.claude/|\.github/ISSUE_TEMPLATE/)|\.md$|^mkdocs\.yml$|^LICENSE(-MIT)?$|^CITATION\.cff$|^scenarios\.csv$|^\.(lycheeignore|coderabbit\.yaml)$|^\.github/(CODEOWNERS|FUNDING\.yml|dependabot\.yml)$'
+          if [ -z "$files" ] || printf '%s\n' "$files" | grep -qvE "$docs"; then
             code=true
+          fi
+          # The ns-3 jobs: skipped when every changed file is a docs-only one
+          # (above) or matches NS3_FREE. A merge group that changes code runs
+          # them all (#887).
+          ns3=$code
+          if [ "$EVENT" = pull_request ] && [ "$code" = true ] && [ -n "$files" ] \
+              && ! printf '%s\n' "$files" | grep -qE '^\.github/workflows/(ci|ci-ns3)\.yml$' \
+              && ! printf '%s\n' "$files" | grep -vE "$docs" | grep -qvE "$NS3_FREE"; then
+            ns3=false
           fi
           # The published site is built in swarm-routing/swarm-routing.github.io
           # from this repo at a pinned commit (#850). The pages job (ci-web.yml)
@@ -87,8 +102,8 @@ jobs:
           if printf '%s\n' "$files" | grep -qE '^(docs/|api/|core/|ns3/anthocnet/helper/|ns3/anthocnet/model/[^/]+\.h$|results/replay/|requirements/mkdocs-material\.(in|txt)$|tools/checks/(fetch-site-web\.sh|check-site\.py)$|mkdocs\.yml$|CHANGELOG\.md$|VERSION$|\.github/workflows/(ci|ci-web)\.yml$|\.github/actions/(setup-emsdk|python-tools)/)'; then
             site=true
           fi
-          echo "code=$code site=$site"
-          printf 'code=%s\nsite=%s\n' "$code" "$site" >> "$GITHUB_OUTPUT"
+          echo "code=$code ns3=$ns3 site=$site"
+          printf 'code=%s\nns3=%s\nsite=%s\n' "$code" "$ns3" "$site" >> "$GITHUB_OUTPUT"
 
   allowlists:
     name: module/arm/marker allowlist consistency
@@ -148,7 +163,7 @@ jobs:
   ns3:
     name: ns3
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.ns3 == 'true'
     uses: ./.github/workflows/ci-ns3.yml
     # Automatic runs: the ns-3 release ns-3 supports (ns3-dev:latest). Older
     # releases only through the manual inputs above (org CONTRIBUTING
@@ -158,7 +173,8 @@ jobs:
     # examples' aodv and gpsr3d) runs
     # behind routing-bench's ICMP no-route guard (swarm-routing/sim-tools#322).
     with:
-      versions: ${{ inputs.ns3-versions || '["latest"]' }}
+      # Typed by hand, `[]` means "none" as much as an empty field does (#844).
+      versions: ${{ (inputs.ns3-versions == '' || inputs.ns3-versions == '[]') && '["latest"]' || inputs.ns3-versions }}
       gate-version: ${{ inputs.ns3-gate-version || 'latest' }}
 
 
