@@ -127,6 +127,13 @@ jobs:
         run: |
           python3 -I tools/checks/check-log-components.py --self-test
           python3 -I tools/checks/check-log-components.py
+      - name: The build-mode cell's dependencies are the locks' commits
+        # A release benchmark run copies benchmark-cell.yml's `dependencies`
+        # block into its plan (swarm-routing/benchmarks#213); a lock bump that
+        # leaves it behind would measure another swarm-core. Stdlib-only, <1 s.
+        run: |
+          python3 -I tools/checks/check-cell-deps.py --self-test
+          python3 -I tools/checks/check-cell-deps.py
 
   # The three areas (#610), each a reusable workflow. A call job's result is
   # its jobs' combined result, so the gate below still sees every check.

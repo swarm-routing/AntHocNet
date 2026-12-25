@@ -22,6 +22,9 @@ run-name: ${{ inputs.label || inputs.cell || 'benchmark cell' }}
 #   source_sha, harness, args, cell, label and `key`, the cell key over every
 #   pinned input, so a re-dispatched campaign reuses a cell already run
 #   (swarm-routing/ns3-tools#155).
+#   With an ns3-dev image instead (no module in it), the job `cell-build` runs
+#   the same reusable cell in build mode: a change test, never a published
+#   number, so `open_pr` does not apply.
 # - no `image` (the legacy in-job build): the job `legacy` runs in
 #   `legacy_image`, given by digest: the image a published cell's ##PROV##
 #   names, ghcr.io/danieljoppi/ns3@sha256:... (docker/README.md "Images of
@@ -163,7 +166,7 @@ jobs:
   # The image path: the org's reusable cell (swarm-routing/.github#157).
   cell:
     needs: inputs
-    if: ${{ inputs.image != '' }}
+    if: ${{ inputs.image != '' && !(startsWith(inputs.image, 'ghcr.io/swarm-routing/ns3-dev@') || startsWith(inputs.image, 'ghcr.io/swarm-routing/ns3@')) }}
     permissions:
       contents: read
       packages: read
@@ -177,11 +180,38 @@ jobs:
       cell: ${{ inputs.cell }}
       key: ${{ inputs.key }}
 
+  # The same reusable cell in build mode, on an ns-3 image that holds no
+  # module (ns3-dev): AntHocNet at source_sha and its two dependencies are
+  # built in the job. For change tests, not published numbers. A release
+  # benchmark run reads the `dependencies` lines to write its plan
+  # (swarm-routing/benchmarks#213). They name the commits of
+  # swarm-adapter-ns3.lock and ns3-tools.lock; tools/checks/check-cell-deps.py
+  # fails when they do not.
+  cell-build:
+    needs: inputs
+    if: ${{ startsWith(inputs.image, 'ghcr.io/swarm-routing/ns3-dev@') || startsWith(inputs.image, 'ghcr.io/swarm-routing/ns3@') }}
+    permissions:
+      contents: read
+      packages: read
+    uses: swarm-routing/.github/.github/workflows/reusable-benchmark-cell.yml@367942d357cb6c5f51ef96b1ca30b2f0dc2b2859 # main@2026-12-25
+    with:
+      image: ${{ inputs.image }}
+      source_sha: ${{ inputs.source_sha }}
+      harness: ${{ inputs.harness }}
+      args: ${{ inputs.args }}
+      seeds: ${{ inputs.seeds }}
+      cell: ${{ inputs.cell }}
+      key: ${{ inputs.key }}
+      modules: anthocnet=ns3/anthocnet
+      dependencies: |
+        swarm-core=swarm-routing/swarm-adapter-ns3@8181a491cff4dbde8b0fdd7b11278fc022b0a172
+        routing-bench=swarm-routing/sim-tools@c0b32385ade735dc4a8cb1bf802e104c4e385713:ns3/routing-bench
+
   # scenario_check on the image path's results, with the tools of source_sha.
   verdict:
     name: scenario_check verdict
-    needs: cell
-    if: ${{ always() && inputs.image != '' && needs.cell.result != 'skipped' }}
+    needs: [cell, cell-build]
+    if: ${{ always() && inputs.image != '' && (needs.cell.result != 'skipped' || needs.cell-build.result != 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

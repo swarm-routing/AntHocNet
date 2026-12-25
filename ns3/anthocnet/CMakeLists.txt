@@ -10,7 +10,17 @@
 # is rejected outright by ns-3.36's CMake ("prefixed in the source directory").
 # The genex is inherited by the examples/ subdirectory, so examples and tests
 # that pull in the module's public headers still resolve anthocnet/core/*.
-include_directories($<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/core/include>)
+#
+# Built in place there is no copy: contrib/anthocnet is then a link to a
+# checkout's ns3/anthocnet (ns3-build-contrib, the `name=owner/repo@commit:subdir`
+# dependency of a release benchmark run, swarm-routing/benchmarks#213), and
+# core/ is the checkout's, two directories above the link's target.
+set(anthocnet_core_dir "${CMAKE_CURRENT_SOURCE_DIR}/core")
+if(NOT EXISTS "${anthocnet_core_dir}/src")
+  get_filename_component(anthocnet_ns3_dir "${CMAKE_CURRENT_SOURCE_DIR}" REALPATH)
+  get_filename_component(anthocnet_core_dir "${anthocnet_ns3_dir}/../../core" ABSOLUTE)
+endif()
+include_directories($<BUILD_INTERFACE:${anthocnet_core_dir}/include>)
 # swarm-core (swarm-routing/ns3-swarm-core#14): the ns-3 module the adapter
 # derives from (SwarmRoutingBase, S10 of #1019) and links below; `make
 # install-ns3` installs it as contrib/swarm-core at the release swarm-core.lock
@@ -77,12 +87,12 @@ build_lib(
     model/anthocnet-packet.cc
     helper/anthocnet-helper.cc
     ${anthocnet_bench_sources}
-    core/src/pheromone_table.cpp
-    core/src/pheromone_engine.cpp
-    core/src/ant_history.cpp
-    core/src/ant_message_codec.cpp
-    core/src/ant_router_logic.cpp
-    core/src/link_metric_registry.cpp
+    ${anthocnet_core_dir}/src/pheromone_table.cpp
+    ${anthocnet_core_dir}/src/pheromone_engine.cpp
+    ${anthocnet_core_dir}/src/ant_history.cpp
+    ${anthocnet_core_dir}/src/ant_message_codec.cpp
+    ${anthocnet_core_dir}/src/ant_router_logic.cpp
+    ${anthocnet_core_dir}/src/link_metric_registry.cpp
   HEADER_FILES
     model/anthocnet-routing-protocol.h
     model/anthocnet-packet.h
