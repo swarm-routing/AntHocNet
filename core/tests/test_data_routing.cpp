@@ -39,6 +39,9 @@ int main() {
 
     // A1.2 — "only option" fallback: if the excluded hop is the sole route, the
     // packet still forwards (no black hole).
+    // The browser adapter relies on it (#1038): it asks onDataPacket without the
+    // previous hop only after this lookup found nothing, so it never gets a data
+    // Unicast there.
     {
         FakeClock clock;
         ScriptedRng rng({0.5});
