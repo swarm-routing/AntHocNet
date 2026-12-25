@@ -2,8 +2,9 @@
 
 - **Status:** Accepted — governs
   [#302](https://github.com/swarm-routing/AntHocNet/issues/302), targeted at
-  **v3.0.0**; no code yet (phase 0 of that epic is the threat-model ADR that
-  will follow this one)
+  **v3.0.0**; no code yet. Phase 0 of that epic, the threat-model and design
+  ADR, is [ADR-0030](0030-the-security-profile-trust-seam-authenticated-ants-replay-window.md)
+  (proposed)
 - **Date:** 2026-08-03
 
 ## Context
