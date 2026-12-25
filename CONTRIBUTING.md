@@ -136,8 +136,9 @@ value read from Zenodo or supplied by the maintainer. **Never invent a DOI.**
 
 #### DOI record
 
-Because the badge and `CITATION.cff` intentionally carry the **concept** DOI,
-the per-version DOIs are not recorded anywhere else — and those are what you
+Because the badge and `CITATION.cff`'s `doi:` intentionally carry the
+**concept** DOI, a release's version DOI is recorded here (and in the roadmap's
+generated list of shipped releases) — and those are what you
 cite when referencing a *specific* version rather than "the software". This
 table is that record.
 
@@ -152,7 +153,7 @@ table is that record.
 | v1.0.0 | `10.5281/zenodo.21502372` | [record 21502372](https://zenodo.org/records/21502372) |
 | v1.1.0 | `10.5281/zenodo.21583731` | [record 21583731](https://zenodo.org/records/21583731) |
 | v1.2.0 | `10.5281/zenodo.21762983` | [record 21762983](https://zenodo.org/records/21762983) — the last release in which NS-2 was actively supported (also cited in [`docs/ns2-support.md`](docs/ns2-support.md)) |
-| v1.3.0 | `10.5281/zenodo.21795253` | [record 21795253](https://zenodo.org/records/21795253) — the provenance pin for the published benchmark corpus (also in the README and `CITATION.cff`) |
+| v1.3.0 | `10.5281/zenodo.21795253` | [record 21795253](https://zenodo.org/records/21795253) — the provenance pin of the v1.3.0 benchmark sweep pages (also in the README and `CITATION.cff`) |
 | v1.4.0 | `10.5281/zenodo.21863774` | [record 21863774](https://zenodo.org/records/21863774) |
 | v1.5.0 | `10.5281/zenodo.21956001` | [record 21956001](https://zenodo.org/records/21956001) |
 | v1.6.0 | `10.5281/zenodo.22970218` | [record 22970218](https://zenodo.org/records/22970218) |
@@ -173,8 +174,11 @@ table is that record.
 | v2.10.0 | `10.5281/zenodo.24731885` | [record 24731885](https://zenodo.org/records/24731885) |
 
 **Adding a row is the whole per-release chore.** Append the new version DOI
-here; do **not** touch the README badge or `CITATION.cff`, which already point
-at the concept DOI and therefore need no update. Pinning either of them to a
+here (org-bot's `release-aftercare` task opens that PR, the DOI read from
+Zenodo); do **not** touch the README badge or `CITATION.cff`, which already point
+at the concept DOI and therefore need no update. `CITATION.cff` also lists
+v1.3.0's version DOI, described as the pin of the sweep pages: it names its own
+release, so no bump makes it stale. Pinning either of them to a
 version DOI is the regression [#116](https://github.com/swarm-routing/AntHocNet/pull/116)
 fixed — the badge had been left on an earlier release's version DOI and had
 silently gone stale.

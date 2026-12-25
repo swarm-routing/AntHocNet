@@ -28,8 +28,8 @@ Beyond [1], two later sources are cited by locator below: **ETT** is the
 IDSIA-27-04-2004 preprint of `DDG05` (<https://doi.org/10.1002/ett.1062>;
 locators are the preprint's), and **IJCIA** is Ducatelle, Di Caro &
 Gambardella, *Using ant agents to combine reactive and proactive strategies for
-routing in mobile ad-hoc networks*, IJCIA 5(2), 2005, pp. 169–184,
-<https://doi.org/10.1142/s1469026805001556> (not yet in `references.bib`; #1284).
+routing in mobile ad-hoc networks*, IJCIA 5(2), 2005, pp. 169–184
+(`DDG05b`, <https://doi.org/10.1142/s1469026805001556>).
 
 ## Sources
 
@@ -46,6 +46,7 @@ table. **[1]** above is `DDG04`; the thesis is `ducatelle2007`.
 | aomdv | Marina & Das, *On-demand multipath distance vector routing in ad hoc networks*, Proceedings Ninth International Conference on Network Protocols. ICNP 2001, 2001, pp. 14–23 | <https://doi.org/10.1109/icnp.2001.992756> |
 | DDG04 | Di Caro, Ducatelle & Gambardella, *AntHocNet: An Ant-Based Hybrid Routing Algorithm for Mobile Ad Hoc Networks*, Parallel Problem Solving from Nature - PPSN VIII, 2004, pp. 461–470 | <https://doi.org/10.1007/978-3-540-30217-9_47> |
 | DDG05 | Di Caro, Ducatelle & Gambardella, *AntHocNet: an adaptive nature‐inspired algorithm for routing in mobile ad hoc networks*, European Transactions on Telecommunications 16(5), 2005, pp. 443–455 | <https://doi.org/10.1002/ett.1062> |
+| DDG05b | DUCATELLE, DI CARO & GAMBARDELLA, *USING ANT AGENTS TO COMBINE REACTIVE AND PROACTIVE STRATEGIES FOR ROUTING IN MOBILE AD-HOC NETWORKS*, International Journal of Computational Intelligence and Applications 05(02), 2005, pp. 169–184 | <https://doi.org/10.1142/s1469026805001556> |
 | dsdv | Perkins & Bhagwat, *Highly dynamic Destination-Sequenced Distance-Vector routing (DSDV) for mobile computers*, Proceedings of the conference on Communications architectures, protocols and applications - SIGCOMM '94, 1994, pp. 234–244 | <https://doi.org/10.1145/190314.190336> |
 | ducatelle2007 | Ducatelle, *Adaptive routing in ad hoc wireless multi-hop networks*, PhD thesis, Università della Svizzera italiana, 2007 | <https://sonar.ch/global/documents/318075> |
 | G02 | Gunes, Sorges & Bouazizi, *ARA-the ant-colony based routing algorithm for MANETs*, Proceedings. International Conference on Parallel Processing Workshop, 2002, pp. 79–85 | <https://doi.org/10.1109/icppw.2002.1039715> |

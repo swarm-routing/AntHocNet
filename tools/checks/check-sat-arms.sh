@@ -21,7 +21,7 @@
 # Cheap on purpose: a 3x3 torus for 20 simulated seconds per arm, which is the
 # smallest grid that still gives every satellite more than one ISL — the
 # multi-interface shape the whole satellite track is for, and the precondition
-# of the #420 defect. Seconds per arm; fine per-PR.
+# of the #420 defect (NS3-003). Seconds per arm; fine per-PR.
 #
 # The ns-3 tree must already be configured + built with the anthocnet module's
 # examples enabled (isl-grid builds as part of the module's examples).

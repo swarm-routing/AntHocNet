@@ -149,7 +149,7 @@ image once: `campaign-image.yml` builds the AntHocNet modules of one commit
 `FROM` a digest of `ghcr.io/swarm-routing/ns3-dev:<ver>-optimized`
 (the org's shared ns-3.49 image by default, "One org-wide image" below;
 the AODV-family arms run behind routing-bench's ICMP
-no-route guard, so ns-3.49's AODV livelock #843 does not hang them), tests them and pushes
+no-route guard, so ns-3.49's AODV livelock (#843, NS3-001) does not hang them), tests them and pushes
 `anthocnet-dev:<commit7>-<base7>-optimized` (`anthocnet-ns3-campaign` before
 #987); the campaign plan
 pins that digest and the commit (`image`, `source_sha`), and `ns3-campaign`
@@ -1035,7 +1035,7 @@ difference is worth stating rather than implying:
 |---|---|---|---|
 | `anthocnet-compare` | ✅ (`--firstRun`) | ✅ | `##RUN##` rows |
 | `manet-baselines` | ✗ — no `--firstRun` | ✅ | per-seed `[diag]` lines |
-| `isl-grid` | ✗ — no `--firstRun` | ✅ `anthocnet` arm only; `aodv` excluded ([#362](https://github.com/swarm-routing/AntHocNet/issues/362)) | `##RUN##` rows |
+| `isl-grid` | ✗ — no `--firstRun` | ✅ `anthocnet` arm only; `aodv` excluded ([#362](https://github.com/swarm-routing/AntHocNet/issues/362), NS3-002) | `##RUN##` rows |
 
 Neither of the last two exposes a first-run offset, so the structure half cannot
 be expressed against them.
@@ -1057,7 +1057,8 @@ be expressed against them.
 > [#362](https://github.com/swarm-routing/AntHocNet/issues/362) re-keyed
 > AntHocNet's maps on the bound device's index, and the seed-independence gate
 > now runs the `isl-grid` order case and compares the `anthocnet` rows. **AODV's
-> half is upstream and remains:** its rows are still excluded from the gate, so
+> half is upstream (NS3-002 in the org's
+> [register](https://github.com/swarm-routing/ns3-tools/blob/main/docs/ns3-bugs.md)) and remains:** its rows are still excluded from the gate, so
 > keep every satellite *baseline* comparison inside one invocation with a fixed
 > protocol order — which is what `run-scenarios.py` and `check-sat-anchors.sh`
 > already do, so no published satellite number is affected. The same exposure
@@ -1126,17 +1127,22 @@ and either re-measure them or mark them superseded in the same release cycle.
 
 ### The current pin: `v1.3.0`
 
-Every number published in `docs/benchmarks/` and in the paper today was measured
-**at or before the `v1.3.0` tag** (`19009be`, 2026-08-04), and both invalidating
-merges above landed **after** it. Two facts make `v1.3.0` a faithful pin for the
-entire corpus rather than a convenient label:
+**What it covers today: the [area](sweeps/area.md), [pause](sweeps/pause.md) and
+[scale](sweeps/scale.md) sweep pages, and the study paper.** When the pin was set
+([#365](https://github.com/swarm-routing/AntHocNet/issues/365)) it covered every
+number then published; the sections below name what has been re-measured since,
+and every later result set states its own commit or release.
+
+The pinned numbers were measured **at or before the `v1.3.0` tag** (`19009be`,
+2026-08-04), and both invalidating merges above landed **after** it. Two facts
+make `v1.3.0` a faithful pin for them rather than a convenient label:
 
 - `git log v1.2.0..v1.3.0 -- core/ ns3/` contains **no routing-behaviour
   change** — the range is benchmark instrumentation, statistics tooling and
   documentation. So although the campaigns were dispatched at several different
   commits (the headline at `8ed44c1`, the sweeps later), they all describe one
   protocol configuration and are mutually comparable.
-- `v1.3.0` therefore reproduces every published number. A reader who checks out
+- `v1.3.0` therefore reproduces every number pinned to it. A reader who checks out
   the **default branch** instead will not, and that is expected, not a defect.
 
 The study paper's Artifact Availability statement pins to `v1.3.0` for exactly

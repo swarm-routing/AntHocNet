@@ -107,7 +107,15 @@ metric one, and live in
   50th/90th percentile of *offered* (sent) packets, counting an undelivered
   packet as infinite delay (`inf` / `-1` in the CSV when less than that fraction
   arrived). Monotone-honest: dropping hard packets cannot improve it.
-- **throughput** — application bytes delivered per second, kbps.
+- **throughput** — delivered data bytes per second of simulated time, kbps,
+  counted at the **IP layer**: FlowMonitor's `rxBytes` over the data flows
+  (payload plus the UDP and IPv4 headers, so 92 bytes per 64-byte datagram),
+  divided by the whole simulation time. The time before a flow starts counts
+  too. It is therefore neither the application rate nor the rate while the
+  flows are active, and it can read above the application-layer offered load
+  ([#998](https://github.com/swarm-routing/AntHocNet/issues/998)). The
+  application-layer count over the same time is the `goodput` of the
+  `##GOODPUT##` rows.
 - **NRL** — normalized routing load: routing-control packets transmitted (each
   hop) per data packet delivered, counted uniformly at the IP layer.
 
