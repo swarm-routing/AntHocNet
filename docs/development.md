@@ -17,7 +17,7 @@ org's [CONTRIBUTING.md](https://github.com/swarm-routing/.github/blob/main/CONTR
 | --- | --- | --- |
 | Linux or macOS, `git`, `make` | any recent | everything |
 | C++ compiler with C++23, CMake | a C++23 compiler (CI: GCC 13.3 on Ubuntu 24.04); CMake 3.20 or newer | `core/` and its tests (`make test`) |
-| clang-format, clang-tidy | 18 (`clang-format-18`) | `make lint`, `make format`, the static checks |
+| clang-format, clang-tidy | 18; CI uses the pins in `requirements/` (`clang-format.txt`, `clang-tidy.txt`), and Ubuntu's `clang-format-18` formats the same | `make lint`, `make format`, the static checks |
 | ns-3 | 3.46 or newer (the C++23 floor); CI builds on the release ns-3 supports, 3.49 today | the ns-3 module: your own tree, or the `ns3-dev` image (below) |
 | Docker | any recent; about 4 GB free for an `ns3-dev` image | the dev container, `make shell` |
 | Python | 3.11 or newer, with the pins in `requirements/` (`gcovr.txt`, `mkdocs-material.txt`, `ruff.txt`, `pyyaml.txt`, `matplotlib.txt`) | coverage, the docs site, the Python tools and charts |
@@ -301,7 +301,8 @@ python3 tools/checks/check-icmp-guard.py # every AODV/AOMDV/GPSR install behind 
 python3 tools/checks/check-log-components.py # every ns-3 log component unique and module-prefixed (#1376; CI gate; --ns3 DIR also checks a tree)
 mkdocs build --strict                   # nav + anchors (needs web/shell: run tools/checks/fetch-site-web.sh first)
 tools/release/check-bundle.sh           # release package: no agent files, tools present
-# C++ formatting (.clang-format, clang-format-18; lint.yml fails on a diff, #35):
+# C++ formatting (.clang-format; lint.yml fails on a diff, #35). The default is
+# clang-format-18; CLANG_FORMAT=clang-format takes the pin from requirements/:
 make format
 # C++ static checks (.clang-tidy; lint.yml runs them warn-only, #619):
 cmake -S core -B build-tidy/core -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
