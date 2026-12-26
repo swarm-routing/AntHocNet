@@ -1267,6 +1267,13 @@ def _delay99_beyond_mean_fails():
            f"expected no reports, got {levels}\n{out}")
 
 
+@case("#1016 a negative delay99 FAILs, it is no heavy tail")
+def _negative_delay99_fails():
+    levels, out = run_results(delay_ms="2.6", delay99_ms="-1")
+    expect(levels == ["FAIL"], "negative-delay99",
+           f"expected one FAIL, got {levels}\n{out}")
+
+
 @case("#259 mean delay below the one-ISL propagation floor FAILs")
 def _isl_floor_fires():
     levels, out = run_isl(delay_ms="3.2", delay99_ms="3.4")
