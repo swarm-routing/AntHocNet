@@ -311,13 +311,17 @@ std::vector<RouteDecision> AntRouterLogic::reportTxFailure(NodeAddress next, Nod
     txFailures_.erase(next);
 
     // Estimated end-to-end delay of the path we are about to lose, for the
-    // repair wait window ([1] §3.5: wait ~5× that delay). Pheromone is inverse
-    // goodness in time units (item 03), so delay ≈ 1/pheromone; captured before
-    // the prune below removes the entry.
+    // repair wait window ([1] §3.5: wait ~5× that delay). Under the classic
+    // metric pheromone is an inverse time (item 03), so delay ≈ 1/pheromone. A
+    // link-quality metric's 1/pheromone is a cost in hop equivalents, not
+    // seconds, so it is priced at T_hop per hop (#1408). Captured before the
+    // prune below removes the entry.
     double lostPathDelay = 0.0;
     if (dataDest != kInvalidAddress) {
         const double best = table_.bestRegular(dataDest);
-        if (best > config_.minPheromone) lostPathDelay = 1.0 / best;
+        if (best > config_.minPheromone) {
+            lostPathDelay = (metric_->usesLinkQuality() ? config_.hopTimeSec : 1.0) / best;
+        }
     }
 
     // Real break: prune `next` and emit any LinkFail notifications (detector A
