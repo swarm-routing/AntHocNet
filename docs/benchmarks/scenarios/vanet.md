@@ -491,8 +491,8 @@ The `LinkMetric=sinr` row, its "avoid" included, rests on numbers that are due t
 re-measured: that arm ran with a repair wait in the wrong unit
 ([#1408](https://github.com/swarm-routing/AntHocNet/issues/1408)). On VANET main the
 [re-run](../v2.10.x-repair-window.md) no longer supports the "avoid": PDR +0.6 pp,
-delay99 -358 ms, NRL -4.5 against the default. The sparse cell is not re-measured yet, and
-the default stays `classic`.
+delay99 -358 ms, NRL -4.5 against the default. On the sparse cell PDR is noise and delay99
+is 55 ms (7.2 %) worse, not 1.5 s. The default stays `classic`.
 
 The ns-3 attribute prefix is `--ns3::anthocnet::RoutingProtocol::`.
 

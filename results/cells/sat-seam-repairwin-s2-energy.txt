@@ -1,0 +1,28 @@
+# repairwin-s2 campaign sat-seam-repairwin-s2-energy: 1 run(s): 52011683875 (energy/sat-seam); ref main; source_sha e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c
+##RUN## 1 anthocnet 100.00 21.58 31.00 46.69 2.32 3.81 0.00
+##RUN## 2 anthocnet 100.00 21.58 31.00 46.64 2.34 3.85 0.00
+##RUN## 3 anthocnet 100.00 21.57 31.00 46.82 2.32 3.83 0.00
+##RUN## 4 anthocnet 100.00 21.59 31.00 46.64 2.33 3.84 0.00
+##RUN## 5 anthocnet 100.00 21.57 31.00 46.76 2.31 3.80 0.00
+##RUN## 6 anthocnet 100.00 21.58 31.00 46.77 2.34 3.85 0.01
+##RUN## 7 anthocnet 100.00 21.58 31.00 46.74 2.34 3.84 0.01
+##RUN## 8 anthocnet 100.00 21.59 31.00 46.72 2.33 3.84 0.01
+##RUN## 9 anthocnet 100.00 21.59 31.00 46.79 2.32 3.83 0.00
+##RUN## 10 anthocnet 100.00 21.58 31.00 46.63 2.32 3.83 0.00
+##RUN## 11 anthocnet 100.00 21.59 31.00 46.66 2.33 3.84 0.00
+##RUN## 12 anthocnet 100.00 21.58 31.00 46.80 2.31 3.82 0.01
+##RUN## 13 anthocnet 100.00 21.59 31.00 46.73 2.33 3.84 0.00
+##RUN## 14 anthocnet 100.00 21.57 31.00 46.75 2.33 3.86 0.00
+##RUN## 15 anthocnet 100.00 21.56 31.00 46.71 2.32 3.84 0.00
+##RUN## 16 anthocnet 100.00 21.58 31.00 46.70 2.33 3.84 0.01
+##RUN## 17 anthocnet 100.00 21.57 31.00 46.84 2.33 3.83 0.01
+##RUN## 18 anthocnet 100.00 21.59 31.00 46.74 2.32 3.83 0.00
+##RUN## 19 anthocnet 100.00 21.59 31.00 46.70 2.32 3.83 0.00
+##RUN## 20 anthocnet 100.00 21.56 31.00 46.70 2.32 3.83 0.01
++Grid torus 6x6 = 36 satellites, 67 ISLs (mean degree 3.72) @ 5.00 ms 10Mbps, 8 flows, 900.00 s, mean of 20 run(s)
+
+protocol          PDR%  delay(ms)  delay99(ms)  thrput(kbps)     NRL   NRLbytes  jitter(ms)
+-------------------------------------------------------------------------------------------
+anthocnet        100.0       21.6         31.0         46.73    2.32       3.83        0.01
+##ARGS## isl-grid --torus=true --islDelayMs=5 --islRate=10Mbps --time=900 --runs=20 --cbrBps=4096 --protocols=anthocnet --rows=6 --cols=6 --flows=8 --removeLinks=5,1,0,1;5,2,0,2;5,3,0,3;5,4,0,4;5,5,0,5 --ns3::anthocnet::RoutingProtocol::LinkMetric=energy
+##PROV## commit=e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c ref=campaign/repairwin-s2 run_id=52011683875 attempt=1 image=ghcr.io/swarm-routing/anthocnet-dev@sha256:decc4720569f0928a6e35a24267c735f9f23c45804dd91f08d453e7bd9d58bf2 profile=release harness=isl-grid base=ghcr.io/swarm-routing/ns3-dev:3.49-optimized-eec083e@sha256:87bdb0acc156af7e0622415801ec091d0cdcb8bc7fc3070bfe6897e3b63d96b9 base_tag=ghcr.io/swarm-routing/ns3-dev:3.49-optimized build_profile=optimized modules=swarm-core@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,routing-bench@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,oracle@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,aomdv@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,gpsr@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,adaptive@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,anthocnet@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c key=977a5e7858141d42d3f76c19f6177019ce44d2f9fab614b6fd255e2fcae42cf8

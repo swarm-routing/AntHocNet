@@ -261,9 +261,12 @@ marks byte-identical runs, where the knob never binds.
 | `HelloInterval=500ms` ([#537](https://github.com/swarm-routing/AntHocNet/issues/537)) | **PDR −0.5 to −8.0 pp, NRL +3.8 to +20 (avoid)** | PDR −0.4 pp, NRL +3.3 | PDR +0.5 to +0.6 pp, NRL +0.9 to +1.5 | **main: PDR +1.9 pp, d99 −15 % (recommended)**; sparse: PDR +0.5 pp, NRL +1.7 | PDR ≡, NRL +1 to +18 (pure beacon cost) | PDR +2.6 to +6.5 pp, NRL +76 to +550 (load roughly doubles) |
 | `ReconvHoldCap=1s` ([#537](https://github.com/swarm-routing/AntHocNet/issues/537)) | two-ray: PDR +0.3 to +1.2 pp, d99 +6 to +36 %; **Nakagami: PDR −1.4 to −6.0 pp, d99 +310 to +470 ms (avoid)** | noise | main: PDR +1.3 pp; sparse: PDR +4.4 pp; d99 +180 to +590 ms | **main: PDR +5.3 pp; sparse: PDR +6.2 pp; d99 +210 to +360 ms (recommended where delay is tolerable)** | ≡ | walker16: noise; Starlink: PDR +0.5 to +0.8 pp, d99 +100 to +120 ms |
 
-The `LinkMetric=sinr` row, its "avoid" included, rests on numbers that are
-due to be re-measured: that arm ran with a repair wait in the wrong unit
-([#1408](https://github.com/swarm-routing/AntHocNet/issues/1408)).
+The `LinkMetric=sinr` row, its "avoid" included, was measured with a repair wait
+in the wrong unit ([#1408](https://github.com/swarm-routing/AntHocNet/issues/1408)).
+The [re-run](benchmarks/v2.10.x-repair-window.md) replaces it, except for the two
+Starlink cells, which are not measured yet. On VANET main it reads PDR +0.6 pp,
+d99 −358 ms and NRL −4.5, so the "avoid" does not stand. On the grid NRL is 1.8 to
+7.0 % higher.
 
 Read the table by the regime's link-break signature:
 
@@ -296,8 +299,11 @@ excludes zero; "noise" means none does, and "≡" marks byte-identical runs.
 | p2p hello throttle `P2pHelloEvery=5` ([#204](https://github.com/swarm-routing/AntHocNet/issues/204)) | — | — | — | — | base, failcell, corridor: **NRL −0.5 to −10.5, PDR ≡**; seam: PDR −0.12 pp, d99 +9 ms | — |
 
 The `LinkMetric=energy` row, its "avoid" included, and the reading of it below
-rest on numbers that are due to be re-measured, for the same reason as `sinr`'s in
-section 7 ([#1408](https://github.com/swarm-routing/AntHocNet/issues/1408)).
+have the same fault as `sinr`'s in section 7
+([#1408](https://github.com/swarm-routing/AntHocNet/issues/1408)). The
+[re-run](benchmarks/v2.10.x-repair-window.md) reads VANET main at PDR +0.6 pp,
+d99 −526 ms and NRL −5.3. `energy` still cannot become the default: on
+steady-state random waypoint with Nakagami fading d99 is 14.2 % worse and PDR is noise.
 
 Five of the six cannot move a default: each loses delivery somewhere, or
 (timing) shows no effect at all. Quiet mode is the one mechanism with no

@@ -1,0 +1,28 @@
+# repairwin-s2 campaign sat-base-repairwin-s2: 1 run(s): 51991388472 (control/sat-base); ref main; source_sha e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c
+##RUN## 1 anthocnet 100.00 10.15 11.00 46.69 1.12 1.86 0.00
+##RUN## 2 anthocnet 100.00 10.15 11.00 46.64 1.11 1.85 0.00
+##RUN## 3 anthocnet 100.00 10.15 11.00 46.82 1.11 1.85 0.00
+##RUN## 4 anthocnet 100.00 10.15 11.00 46.64 1.11 1.84 0.00
+##RUN## 5 anthocnet 100.00 10.15 11.00 46.76 1.11 1.85 0.00
+##RUN## 6 anthocnet 100.00 10.15 11.00 46.77 1.12 1.86 0.00
+##RUN## 7 anthocnet 100.00 10.15 11.00 46.74 1.11 1.85 0.00
+##RUN## 8 anthocnet 100.00 10.15 11.00 46.72 1.12 1.86 0.00
+##RUN## 9 anthocnet 100.00 10.15 11.00 46.79 1.11 1.85 0.00
+##RUN## 10 anthocnet 100.00 10.15 11.00 46.63 1.12 1.86 0.00
+##RUN## 11 anthocnet 100.00 10.15 11.00 46.66 1.12 1.86 0.00
+##RUN## 12 anthocnet 100.00 10.15 11.00 46.80 1.12 1.85 0.00
+##RUN## 13 anthocnet 100.00 10.15 11.00 46.73 1.11 1.85 0.00
+##RUN## 14 anthocnet 100.00 10.15 11.00 46.75 1.12 1.85 0.00
+##RUN## 15 anthocnet 100.00 10.15 11.00 46.71 1.11 1.85 0.00
+##RUN## 16 anthocnet 100.00 10.15 11.00 46.70 1.12 1.86 0.00
+##RUN## 17 anthocnet 100.00 10.15 11.00 46.84 1.11 1.85 0.00
+##RUN## 18 anthocnet 100.00 10.15 11.00 46.74 1.12 1.86 0.00
+##RUN## 19 anthocnet 100.00 10.15 11.00 46.70 1.11 1.85 0.00
+##RUN## 20 anthocnet 100.00 10.15 11.00 46.70 1.11 1.85 0.00
++Grid torus 4x4 = 16 satellites, 32 ISLs (mean degree 4.00) @ 5.00 ms 10Mbps, 8 flows, 900.00 s, mean of 20 run(s)
+
+protocol          PDR%  delay(ms)  delay99(ms)  thrput(kbps)     NRL   NRLbytes  jitter(ms)
+-------------------------------------------------------------------------------------------
+anthocnet        100.0       10.2         11.0         46.73    1.11       1.85        0.00
+##ARGS## isl-grid --torus=true --islDelayMs=5 --islRate=10Mbps --time=900 --runs=20 --cbrBps=4096 --protocols=anthocnet --rows=4 --cols=4 --flows=8
+##PROV## commit=e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c ref=campaign/repairwin-s2 run_id=51991388472 attempt=1 image=ghcr.io/swarm-routing/anthocnet-dev@sha256:decc4720569f0928a6e35a24267c735f9f23c45804dd91f08d453e7bd9d58bf2 profile=release harness=isl-grid base=ghcr.io/swarm-routing/ns3-dev:3.49-optimized-eec083e@sha256:87bdb0acc156af7e0622415801ec091d0cdcb8bc7fc3070bfe6897e3b63d96b9 base_tag=ghcr.io/swarm-routing/ns3-dev:3.49-optimized build_profile=optimized modules=swarm-core@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,routing-bench@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,oracle@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,aomdv@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,gpsr@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,adaptive@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,anthocnet@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c key=00e6863906fe3751b01c1ad5bab3b057010e333c35ab647e8fbfec0ca1898a0f
