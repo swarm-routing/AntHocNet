@@ -91,6 +91,9 @@ on:
       image:
         description: "ghcr.io/<owner>/anthocnet-dev@sha256:..."
         value: ${{ jobs.record.outputs.image }}
+      base-digest:
+        description: "The ns3-dev digest the image is built FROM (sha256:...); empty when the caller passed none and the tag was resolved"
+        value: ${{ jobs.resolve.outputs.base-digest }}
       commit:
         description: "The 40-char commit built into the image"
         value: ${{ jobs.resolve.outputs.commit }}
