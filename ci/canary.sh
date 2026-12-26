@@ -25,7 +25,7 @@
 #    ~10x slower than on the `default` image ci-ns3.yml uses, and downstream.sh
 #    gives a consumer 3600 s. GATES holds the gates whose verdict rests on a
 #    field drawn from the seed or on the stack itself, the ones a release
-#    moves: arm-delivery, every check-anchors.sh anchor (misc, fanet, vanet),
+#    moves: arm-delivery and the attack smoke on its field, every check-anchors.sh anchor (misc, fanet, vanet),
 #    the determinism gates and the satellite anchors and arm smoke (43 min
 #    one after another on ns3-dev:3.49-debug, 4 CPUs; side by side, as below,
 #    about the slowest gate's 21 min; plus ~2 min of install and suites).
@@ -87,6 +87,7 @@ fi
 GATES=(
     "fanet|bash tools/checks/check-anchors.sh $NS3DIR fanet-gpsr3d-recovery"
     "arm-delivery|bash tools/checks/check-arm-delivery.sh $NS3DIR"
+    "arm-delivery|bash tools/checks/check-attack.sh $NS3DIR"
     "misc|bash tools/checks/check-anchors.sh $NS3DIR mesh-hwmp-shortest"
     "misc|bash tools/checks/check-anchors.sh $NS3DIR single-hop"
     "fanet|bash tools/checks/check-anchors.sh $NS3DIR fanet-single-hop-3d"

@@ -86,6 +86,8 @@ Useful flags:
 - `--mobility=rwp|ssrwp|gaussmarkov|manhattan|trace`;
 - `--propagation=range|tworay|nakagami|urban`;
 - `--flows`, `--cbrBps`, `--transport=udp|tcp`, `--flowsFile` (explicit flows);
+- `--blackhole=<ids>`, `--grayhole=<ids>,<dropProb>`: nodes that take part in
+  routing and drop the data they are asked to forward ([below](#attackers));
 - `--firstRun` to split seeds across jobs;
 - any `--ns3::<TypeId>::<Attribute>=<value>` to change one protocol's parameter.
 
@@ -103,6 +105,30 @@ The output is a summary table plus machine-readable marker lines:
 
 [metrics.md](benchmarks/metrics.md) defines every one of them. Treat the
 markers as the interface: the tools below read them, never the human table.
+
+## Attackers
+
+`--blackhole=5,7,9` makes those nodes drop every data packet they are asked to
+forward; `--grayhole=5,7,9,0.5` drops each one with that probability. They act
+below IP, the same way for every arm, and forward control messages honestly:
+insiders, in the terms of the org's
+[threat model](https://github.com/swarm-routing/.github/blob/main/docs/adr/0008-routing-security-one-threat-model-and-default-off-profiles.md).
+Without either flag nothing is installed.
+
+- An attacker never drops its own flows, so keep attackers off the flows'
+  endpoints: flow `i` runs from node `i` to node `nNodes-1-i`.
+- `##CONFIG##` names the attackers.
+  `##DIAG## <seed> <arm> attack relayed= dropped= relayedPkts= offered=` says
+  what they did, and `# drops` gains an `attack=` cause.
+- The attack rules are in the pinned reader, not in this repository's
+  `scenario_check.py`:
+  `python3 tools/ns3_tools.py run scenario_check preflight …` and
+  `… results FILE`. An attack that dropped nothing over all seeds is a FAIL.
+
+`tools/checks/check-attack.sh <ns3-dir>` runs both kinds on AntHocNet, on
+every PR that builds the ns-3 module. It shows that the attack fires, not how
+much AntHocNet loses: that needs a multi-seed paired cell
+([#1332](https://github.com/swarm-routing/AntHocNet/issues/1332)).
 
 ## Reading the results
 

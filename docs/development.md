@@ -327,7 +327,7 @@ Outside this repository, swarm-routing/sim-containers' downstream canary runs
 [`ci/canary.sh`](../ci/canary.sh) on every candidate `ns3-dev` image (Ubuntu
 `debug`) before its `latest-*` tags move: the install, the module suites, the
 example, and the `ns3-gates` steps whose verdict a release can move
-(arm-delivery, every `check-anchors.sh` anchor, the determinism gates, the
+(arm-delivery and the attack smoke, every `check-anchors.sh` anchor, the determinism gates, the
 satellite anchors and arm smoke; the header says which are left out for the
 consumer's 3600 s budget on the `-O0` image), so a release that moves a
 gate's field (#1222) holds `latest` back instead of turning this

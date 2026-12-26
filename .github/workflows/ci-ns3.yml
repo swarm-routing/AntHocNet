@@ -425,6 +425,14 @@ jobs:
         # single-matrix-version placement as the gates above.
         if: matrix.group == 'arm-delivery'
         run: bash tools/checks/check-arm-delivery.sh /opt/ns-3
+      - name: Attack smoke (#1332, the droppers fire on AntHocNet)
+        # The harness's blackhole and grayhole nodes (sim-tools#127) on the
+        # field above: they must drop AntHocNet's data and cost it delivery,
+        # and a run without them must show no attack. An attacker that finds no
+        # data to drop would make a later defence (#1231) read as working.
+        # Three runs, seconds on the optimized build.
+        if: matrix.group == 'arm-delivery'
+        run: bash tools/checks/check-attack.sh /opt/ns-3
       - name: Satellite validation anchors (#237, ISL topology)
         # The ISL analogue of the anchor gate above, and stronger in kind: a
         # point-to-point link has no contention and no loss model, so the
