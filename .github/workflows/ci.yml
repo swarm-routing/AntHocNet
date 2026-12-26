@@ -70,10 +70,11 @@ jobs:
           # changes only these and docs skips them. A path not matched here
           # runs them. check-allowlists.sh fails when ci-ns3.yml or a script
           # it runs names a file matched here.
-          NS3_FREE: '^tools/bench/(campaigns/|test_[^/]+\.py$|(campaign|check-viz-trace|check_cells|common_tables|compose_cell|core_bench|gap_decomposition|harness_control|reanchor)\.py$)|^tools/checks/(check-allowlists\.sh|(check-(icmp-guard|log-components|site|site-links|swarm-core-dupes|wire-doc)|filter-codeql-sarif)\.py)$|^tools/reproduce\.py$|^requirements/|^\.github/(workflows/|actions/(bot-pr|python-tools|setup-emsdk)/|org-sync\.(toml|lock)$)'
+          NS3_FREE: '^tools/bench/(campaigns/|test_[^/]+\.py$|(campaign|check-viz-trace|check_cells|common_tables|compose_cell|core_bench|gap_decomposition|harness_control|reanchor)\.py$)|^tools/checks/(check-allowlists\.sh|(check-(cell-deps|icmp-guard|log-components|site|site-links|swarm-core-dupes|wire-doc)|filter-codeql-sarif)\.py)$|^tools/reproduce\.py$|^requirements/|^\.github/(workflows/|actions/(bot-pr|python-tools|setup-emsdk)/|org-sync\.(toml|lock)$)'
         run: |
           if [ "$EVENT" != pull_request ] && [ "$EVENT" != merge_group ]; then printf 'code=true\nns3=true\nsite=true\n' >> "$GITHUB_OUTPUT"; exit 0; fi
-          files=$(git diff --name-only "$BASE" HEAD)
+          # --no-renames: a file moved away counts under its old path too (#887).
+          files=$(git diff --no-renames --name-only "$BASE" HEAD)
           printf 'changed:\n%s\n' "$files"
           code=false
           docs='^(docs/|paper/|results/|\.claude/|\.github/ISSUE_TEMPLATE/)|\.md$|^mkdocs\.yml$|^LICENSE(-MIT)?$|^CITATION\.cff$|^scenarios\.csv$|^\.(lycheeignore|coderabbit\.yaml)$|^\.github/(CODEOWNERS|FUNDING\.yml|dependabot\.yml)$'
