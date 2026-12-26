@@ -268,7 +268,7 @@ CI's 3.48 leg.
 
 Results are 3.48-only and are claims about routing over Walker-shell geometry
 and delay — not orbital precision (circular orbits, spherical Earth) and not RF.
-AODV's results depend on arm order in one process (#362); run it in its own
+AODV's results depend on arm order in one process (#362, NS3-002); run it in its own
 invocation for campaign numbers.
 
 ## Uninstall

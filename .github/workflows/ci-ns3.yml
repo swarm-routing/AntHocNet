@@ -400,7 +400,7 @@ jobs:
         # same seeds with --protocols reversed. Covers anthocnet-compare (both
         # halves) and manet-baselines (order half only — it exposes no
         # --firstRun), and isl-grid's order half for the anthocnet arm only —
-        # ns-3's AODV still keys its socket maps on heap addresses (#362).
+        # ns-3's AODV still keys its socket maps on heap addresses (#362, NS3-002).
         # 4 seeds x 30 simulated seconds on small fields, so it costs seconds; same
         # single-matrix-version placement as the gates above.
         if: matrix.group == 'seeds'
@@ -447,7 +447,7 @@ jobs:
         # The gate that #420 was missing. Everything above this line asks what
         # *values* a run produces, and all of it on a single arm — so nothing
         # per-PR ever asked the cheaper question underneath: can each of the
-        # suite's other arms run at all? They could not. DSDV aborted on every
+        # suite's other arms run at all? They could not. DSDV aborted (NS3-003) on every
         # multi-ISL grid from the day the arm was written and no CI leg noticed,
         # because the satellite legs run anchors and determinism, not the
         # protocol list. It took a 20-seed campaign dispatch to find out, and

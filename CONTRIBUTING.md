@@ -95,24 +95,16 @@ takes no direct push (#789, #882). Don't bump the version by hand.
    dispatch `mode: bump` again first, so the changelog covers it. (The `major_version_zero` gate in `.cz.toml` was flipped to
 `false` at v1.0.0, so from 1.0 on a breaking `feat!`/`fix!` bumps the **major**.)
 
-### Post-release: Zenodo DOI (manual — the release's second step)
+### Post-release: Zenodo DOI
 
 The Release workflow does **not** set the DOI. With the repo linked to
 [Zenodo](https://zenodo.org), Zenodo archives each published GitHub release
 **asynchronously** and mints a new DOI a few minutes *after* publish. That value
-must then be pasted, by hand, into two places:
+goes into the [DOI record](#doi-record) below and nowhere else.
 
-1. the **README DOI badge** (top of `README.md`), and
-2. the **`doi:`** field in `CITATION.cff`.
-
-So a release is two steps: **(1)** run the Release workflow (automated), then
-**(2)** once Zenodo has archived the tag, update the DOI in those two files via a
-small `docs:` PR. Keep the two in sync — they have drifted apart before.
-
-**Prefer the concept DOI.** Zenodo issues a per-version DOI *and* a stable
-**concept DOI** ("all versions", which auto-resolves to the latest release).
-Point the badge and `CITATION.cff` at the **concept DOI** so step 2 becomes a
-one-time setup instead of a per-release chore.
+**The README badge and `CITATION.cff`'s `doi:` carry the concept DOI.** Zenodo
+issues a per-version DOI *and* a stable **concept DOI** ("all versions", which
+auto-resolves to the latest release); no release changes those two places.
 
 **Note for AI agents:** the new DOI does not exist until Zenodo has archived the
 tag, a few minutes after publish. Read it from Zenodo's public API — no token
@@ -136,8 +128,9 @@ value read from Zenodo or supplied by the maintainer. **Never invent a DOI.**
 
 #### DOI record
 
-Because the badge and `CITATION.cff` intentionally carry the **concept** DOI,
-the per-version DOIs are not recorded anywhere else — and those are what you
+Because the badge and `CITATION.cff`'s `doi:` intentionally carry the
+**concept** DOI, a release's version DOI is recorded here (and in the roadmap's
+generated list of shipped releases) — and those are what you
 cite when referencing a *specific* version rather than "the software". This
 table is that record.
 
@@ -152,7 +145,7 @@ table is that record.
 | v1.0.0 | `10.5281/zenodo.21502372` | [record 21502372](https://zenodo.org/records/21502372) |
 | v1.1.0 | `10.5281/zenodo.21583731` | [record 21583731](https://zenodo.org/records/21583731) |
 | v1.2.0 | `10.5281/zenodo.21762983` | [record 21762983](https://zenodo.org/records/21762983) — the last release in which NS-2 was actively supported (also cited in [`docs/ns2-support.md`](docs/ns2-support.md)) |
-| v1.3.0 | `10.5281/zenodo.21795253` | [record 21795253](https://zenodo.org/records/21795253) — the provenance pin for the published benchmark corpus (also in the README and `CITATION.cff`) |
+| v1.3.0 | `10.5281/zenodo.21795253` | [record 21795253](https://zenodo.org/records/21795253) — the provenance pin of the v1.3.0 benchmark sweep pages (also in the README and `CITATION.cff`) |
 | v1.4.0 | `10.5281/zenodo.21863774` | [record 21863774](https://zenodo.org/records/21863774) |
 | v1.5.0 | `10.5281/zenodo.21956001` | [record 21956001](https://zenodo.org/records/21956001) |
 | v1.6.0 | `10.5281/zenodo.22970218` | [record 22970218](https://zenodo.org/records/22970218) |
@@ -173,8 +166,11 @@ table is that record.
 | v2.10.0 | `10.5281/zenodo.24731885` | [record 24731885](https://zenodo.org/records/24731885) |
 
 **Adding a row is the whole per-release chore.** Append the new version DOI
-here; do **not** touch the README badge or `CITATION.cff`, which already point
-at the concept DOI and therefore need no update. Pinning either of them to a
+here (org-bot's `release-aftercare` task opens that PR, the DOI read from
+Zenodo); do **not** touch the README badge or `CITATION.cff`, which already point
+at the concept DOI and therefore need no update. `CITATION.cff` also lists
+v1.3.0's version DOI, described as the pin of the sweep pages: it names its own
+release, so no bump makes it stale. Pinning either of them to a
 version DOI is the regression [#116](https://github.com/swarm-routing/AntHocNet/pull/116)
 fixed — the badge had been left on an earlier release's version DOI and had
 silently gone stale.

@@ -1136,7 +1136,7 @@ int main(int argc, char* argv[]) {
     }
     NS_ABORT_MSG_IF(list.empty(), "--protocols selected nothing");
 
-    // #420: ns-3's dsdv::RoutingProtocol is written for a node with exactly one
+    // #420, NS3-003: ns-3's dsdv::RoutingProtocol is written for a node with exactly one
     // non-loopback interface. It advertises only m_ipv4->GetAddress(1, 0) as its
     // own address, so on a satellite holding several ISLs the addresses of the
     // other interfaces are never announced. Peers still record *those* addresses
@@ -1169,7 +1169,7 @@ int main(int argc, char* argv[]) {
                             << " gives a satellite up to " << maxDegree
                             << " ISLs, each on its own /30 — next hops learned on "
                                "the other interfaces are unresolvable and DSDV forwards on a null "
-                               "output device (#420). Drop dsdv from --protocols; see "
+                               "output device (#420, NS3-003). Drop dsdv from --protocols; see "
                                "docs/benchmarks/satellite/isl-grid.md.");
     }
 
