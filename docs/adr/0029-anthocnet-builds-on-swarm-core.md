@@ -82,7 +82,7 @@ The CI rows are short runs. The standard-cell campaign after S10d ([results](../
 - A unicast ant goes where AntHocNet's `RouteOutput` routes it. Its next hop may no longer be a neighbour, and the ant then goes through a gateway.
 - That gateway had always relayed the ant at the IP layer. With TTL 1 it dropped it.
 
-Unicast ants now leave by a socket of the adapter, at ns-3's default TTL, which restores those rows byte for byte. Broadcasts and every receive stay on the base's sockets.
+#1083 then sent unicast ants by an extra socket of the adapter, at ns-3's default TTL, which restored those rows byte for byte. That socket was bound to no address, and 13 of the 80 Starlink-size satellite seeds moved (#1418): it took the ants that arrive over another link than their address belongs to, and ns-3 chose an ant's sender address by its route. Unicast ants now leave by the base's own socket, through `UnicastControl` with a TTL argument, and the extra socket is gone.
 
 Where swarm-core and AntHocNet differed in arithmetic, AntHocNet kept its own. For example, AntHocNet's roulette subtracts `p / sum` from a uniform draw, while swarm-core's `rouletteSelect` draws `u * sum`. Replacing one with the other would move every trajectory, so selection stays AntHocNet's and reads swarm-core's table rows.
 
@@ -113,7 +113,7 @@ Where AntHocNet needed something swarm-core lacked, the gap was added to swarm-c
 ### 4. The adapter on `SwarmRoutingBase`
 
 `ns3::anthocnet::RoutingProtocol` derives from `SwarmRoutingBase`. It takes from the base:
-- the control sockets (`ControlPort`, `RecvControl`, `BroadcastControlOn`). A unicast ant takes `UnicastControl`'s interface and address but leaves by the adapter's own socket, at the default TTL rather than the base's 1 (#1080);
+- the control sockets (`ControlPort`, `RecvControl`, `BroadcastControlOn`). A unicast ant leaves by `UnicastControl` at ns-3's default TTL rather than the base's 1 (#1080, #1418);
 - the `Clock()` and `Rng()` ports;
 - the pending queue (`DeferredPacketQueue`, `Defer`, `PeriodicPurge` off), with AntHocNet's hold reasons as hold classes;
 - MAC failures from the node's `WifiLinkMonitor` (`OnTxFailure`);
