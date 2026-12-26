@@ -4,8 +4,9 @@
 // #1408: the local-repair wait window ([1] §3.5, D6) is repairWaitFactor × the
 // lost path's delay, in seconds, under every link metric. 1 / pheromone is that
 // delay only under the classic metric; under the SINR and energy metrics it is
-// a cost in hop equivalents (1 for a good hop), so a 3-hop path used to hold
-// its packets for 15 s instead of 45 ms.
+// a cost in hop equivalents (1 for a good hop), so a 3-hop path used to get
+// a deadline of 15 s instead of 45 ms. The deadline is checked on the maintenance
+// tick, which this test drives by hand.
 #include <cstdint>
 #include <string>
 
