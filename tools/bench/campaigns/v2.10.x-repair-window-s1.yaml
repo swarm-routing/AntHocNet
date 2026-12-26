@@ -6,9 +6,10 @@
 #
 # source_sha is the merge of the fix (#1411); image is campaign-image.yml's build
 # of that commit on the org's shared ns-3.49 base. `freeze: true`: dispatch needs
-# the campaign/<generation> tag on source_sha (campaign-tag.yml). Seeds, cells and
-# flags are v2.2.0's (docs/benchmarks/v2.2.0-campaign.md), on routing-compare,
-# which replaced anthocnet-compare.
+# the campaign/<generation> tag (campaign-tag.yml) on the commit `ref: main` names
+# at the first dispatch, not on source_sha: ns3-campaign accepts no other. Seeds,
+# cells and flags are v2.2.0's (docs/benchmarks/v2.2.0-campaign.md), on
+# routing-compare, which replaced anthocnet-compare.
 #
 # Reading, fixed before dispatch:
 #   - each arm minus control, paired per seed, `ns3-campaign verdicts`;
