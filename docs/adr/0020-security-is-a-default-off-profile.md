@@ -4,7 +4,7 @@
   [#302](https://github.com/swarm-routing/AntHocNet/issues/302), targeted at
   **v3.0.0**; no code yet. Phase 0 of that epic, the threat-model and design
   ADR, is [ADR-0030](0030-the-security-profile-trust-seam-authenticated-ants-replay-window.md)
-  (proposed)
+  (accepted 2026-12-26)
 - **Date:** 2026-08-03
 
 ## Context
@@ -66,6 +66,11 @@ about it, and a trust factor is exactly such a notion. This is a design
 preference, not a constraint — the epic's phase-0 ADR will decide it against the
 alternative of a trust term in the goodness composition, with the reasoning
 recorded there.
+
+**Outcome (2026-12-26):**
+[ADR-0030](0030-the-security-profile-trust-seam-authenticated-ants-replay-window.md)
+decided against the `ILinkMetric` seam. Trust is a per-neighbour weight at
+next-hop selection; its section 3 has the reasons.
 
 ## Why a new major version
 

@@ -2,9 +2,9 @@
 
 The "why" behind the repository's structure and the protocol's deliberate
 deviations, one decision per file ([ADR-0001](0001-record-architecture-decisions.md)
-explains the practice). All ADRs below are **Accepted** unless their row says
-*Proposed*, which is not yet a decision; where one has been partly superseded or
-updated, the note says so — the ADR itself carries the detail.
+explains the practice). All ADRs below are **Accepted**; where one has been
+partly superseded or updated, the note says so — the ADR itself carries the
+detail.
 
 | ADR | Decision |
 |---|---|
@@ -37,7 +37,7 @@ updated, the note says so — the ADR itself carries the detail.
 | [0027](0027-the-comparison-harness-is-protocol-agnostic.md) | The comparison harness becomes its own ns-3 module, `routing-bench`, linking only stock ns-3 and naming no arm; each arm module registers its arms through one explicit function (CMake-generated calls, not static initialisers); a fixed hook order keeps every stream offset; no published number moves (byte-identical control); `anthocnet-compare` stays as an alias. Decides #765 (epic #764). |
 | [0028](0028-core-is-dual-licensed.md) | `core/` is dual-licensed `MIT OR GPL-2.0-only` (recipient's choice); every other directory stays GPL-2.0-only, and `aomdv`/`gpsr` cannot change. GPL may depend on `core/`, never the reverse (CI-checked); combined artifacts ship as GPL-2.0; releases up to v2.6.0 stay GPL-2.0-only. Amended the same day: the standalone tooling (`tools/`, `ns3/tools/`, `docs/tools/`) is dual-licensed too; `routing-bench` and `mkdocs_hooks.py` stay GPL. Decides #782; implemented with `core/LICENSE`, `LICENSE-MIT`, `LICENSING.md` and the `check-headers.py` gate. |
 | [0029](0029-anthocnet-builds-on-swarm-core.md) | AntHocNet builds on swarm-core: `core/` on its `core/` (C++23), the ns-3 adapter on `SwarmRoutingBase`. The move is done in slices S0–S10 of #1019, each byte-identical. Missing pieces go into swarm-core first, before its 1.0.0 freeze. swarm-core is consumed from one locked release (`swarm-core.lock`) and installed as `contrib/swarm-core`. The adapter takes the base's trace-source signatures. `FuzzyMetric` and `IslLinkMonitor` are not adopted (experimental in 1.0). Supersedes #917's observer bridge. |
-| [0030](0030-the-security-profile-trust-seam-authenticated-ants-replay-window.md) | *Proposed.* The v3.0.0 security profile (phase 0 of #302): trust is a per-neighbour weight at next-hop selection, not an `ILinkMetric`; authenticated ants are a second wire version (`0x05`, today's body plus a section with an originator tag and a transmitter tag) while the off path keeps `0x04` byte for byte; replay is stopped by an age limit and a per-transmitter window; three ports with no AntHocNet type; no swarm-core envelope. |
+| [0030](0030-the-security-profile-trust-seam-authenticated-ants-replay-window.md) | The v3.0.0 security profile (phase 0 of #302): trust is a per-neighbour weight at next-hop selection, not an `ILinkMetric`; authenticated ants are a second wire version (`0x05`, today's body plus a section with an originator tag and a transmitter tag) while the off path keeps `0x04` byte for byte; replay is stopped by an age limit and a per-transmitter window; three ports with no AntHocNet type; no swarm-core envelope. |
 
 ## Adding an ADR
 

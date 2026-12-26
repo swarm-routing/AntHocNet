@@ -1,9 +1,11 @@
 # ADR-0030: The security profile: a trust weight at next-hop selection, two tags per ant, a per-transmitter replay window
 
-- **Status:** Proposed. Phase 0 of
+- **Status:** Accepted by the maintainer on 2026-12-26
+  ([the decision](https://github.com/swarm-routing/AntHocNet/issues/1078#issuecomment-8081136855)),
+  with two tags per ant and no swarm-core envelope. Phase 0 of
   [#302](https://github.com/swarm-routing/AntHocNet/issues/302)
   ([#1078](https://github.com/swarm-routing/AntHocNet/issues/1078)), targeted
-  at **v3.0.0**. No code until the maintainer accepts it.
+  at **v3.0.0**; no code yet.
 - **Date:** 2026-12-25
 - **Builds on:**
   - [ADR-0020](0020-security-is-a-default-off-profile.md): one implementation, default off, byte-identical when off;
@@ -252,7 +254,9 @@ so an unverified hello binds nothing. Until then other ants from that address ar
 dropped at step 2. The core holds the bindings, at most `antAuthMaxPeers`. The
 latest verified hello from an address wins, and a binding lapses when no verified
 hello renews it within the neighbour-liveness window. The core reports the
-accepted hello to the adapter, which then records the peer route.
+accepted hello to the adapter, which then records the peer route. A live relay
+that repeats a peer's hello at once can bind its own address to that peer: this
+is the wormhole that "What this does not stop" lists (#564).
 
 So neighbour learning, deduplication, the multipath filter and the pheromone
 tables never see an unverified ant. The adapter must hold to the same rule: the
@@ -351,9 +355,11 @@ claim cites a run with either switch on (ADR-0020 constraint 4).
 
 ### 8. The authenticated layout does not use swarm-core's envelope
 
-**Recommendation, for the maintainer to decide** (item 1c of
-[#1253](https://github.com/swarm-routing/AntHocNet/issues/1253)): the codec does
-**not** adopt the envelope, for plain or for authenticated ants. Reasons:
+**Decided by the maintainer on 2026-12-26** ([decision](https://github.com/swarm-routing/AntHocNet/issues/1078#issuecomment-8081136855),
+which also answers item 1c of
+[#1253](https://github.com/swarm-routing/AntHocNet/issues/1253)): AntHocNet keeps
+its own codec, which does **not** adopt the envelope, for plain or for
+authenticated ants. Reasons:
 
 - **It is not on the wire in ns-3** (org ADR-0006 decision 4), and published
   numbers come from ns-3 only. A defence there could not be measured. ADR-0008
@@ -413,9 +419,9 @@ Stated so no result claims more than was built:
 
 ## Consequences
 
-- #1231, #1232 and #1332 can start once this is accepted. #1231 needs no wire
+- #1231, #1232 and #1332 can start. #1231 needs no wire
   change, so it does not wait for #1232.
-- On acceptance, ADR-0020 gets the trust-seam outcome, and golden rule 4 and
+- ADR-0020 records the trust-seam outcome. Golden rule 4 and
   `docs/wire-format.md` get the two-version rule with #1232's code.
 - `tools/checks/check-wire-doc.py` compares one version today; #1232 extends it
   to both constants.
