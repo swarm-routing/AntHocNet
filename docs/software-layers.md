@@ -67,8 +67,9 @@ flowchart TB
 
 The **`ILinkMetric` seam** (highlighted) is the designed extension point:
 `ClassicMetric` is the paper's Eq.2 default; energy-aware and fuzzy-composite
-metrics (#145/#146) and the future trust factor (#302) plug in here without the
-core learning about them. The **~30 ns-3 attributes** are the entire
+metrics (#145/#146) plug in here without the core learning about them. The
+planned trust weight (#302) does not: it enters where the next hop is chosen
+([ADR-0030](adr/0030-the-security-profile-trust-seam-authenticated-ants-replay-window.md)). The **~30 ns-3 attributes** are the entire
 configuration surface — the next diagram groups them by the mechanism they gate.
 
 ## 2. Ant mechanisms and their configuration gates
@@ -171,8 +172,8 @@ flowchart TB
 
     subgraph SEC["Security profile — orthogonal to regime (v3.0.0)"]
         direction TB
-        XA["◇ trust factor via the ILinkMetric seam — #302"]:::plan
-        XB["◇ authenticated ants (kWireVersion bump) — EnableSecurity off by default"]:::plan
+        XA["◇ trust weight at next-hop selection — EnableSecurity, off by default (ADR-0030)"]:::plan
+        XB["◇ authenticated ants (kAuthWireVersion) — EnableAntAuth, off by default (ADR-0030)"]:::plan
     end
 
     MANET --> SAT --> FAM --> SEC
@@ -193,9 +194,11 @@ programme). **FANET/VANET:** no protocol change — the entire Wi-Fi mechanism s
 transfers; the work is mobility models, presets, anchors, and a knob *watchlist*
 resolved by measurement, not pre-tuning
 ([#300](https://github.com/swarm-routing/AntHocNet/issues/300)/[#301](https://github.com/swarm-routing/AntHocNet/issues/301)).
-**Security:** orthogonal to all of them — it enters through the `ILinkMetric`
-seam and an authenticated-ant wire field, default-off and byte-identical when
-off ([#302](https://github.com/swarm-routing/AntHocNet/issues/302)).
+**Security:** orthogonal to all of them — it enters as a trust weight
+at next-hop selection and as authenticated frames with their own wire version,
+two independent switches, default-off and byte-identical when off
+([ADR-0030](adr/0030-the-security-profile-trust-seam-authenticated-ants-replay-window.md),
+[#302](https://github.com/swarm-routing/AntHocNet/issues/302)).
 
 ## See also
 
