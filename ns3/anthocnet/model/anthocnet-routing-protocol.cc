@@ -71,6 +71,8 @@ RoutingProtocol::RoutingProtocol()
       m_linkLifetimeRange(250.0),
       m_linkLifetimeHorizon(3.0),
       m_linkLifetimeFloor(0.05),
+      m_enableRetryBudget(false),
+      m_retryInitialInterval(0.25),
       m_enableQuietMode(true),
       m_quietTolerance(0.2),
       m_quietBackoffFactor(2.0),
@@ -471,6 +473,19 @@ TypeId RoutingProtocol::GetTypeId() {
                           TimeValue(Seconds(0.25)),
                           MakeTimeAccessor(&RoutingProtocol::m_reactiveRetryInterval),
                           MakeTimeChecker())
+            .AddAttribute("EnableRetryBudget",
+                          "Limit the ReactiveRetryInterval retries in the core (#760, "
+                          "#919): one budget per destination shared with the data path, "
+                          "starting at RetryInitialInterval, doubling up to the core's "
+                          "1 s, and held back by another node's reactive ant for the "
+                          "same destination. Default off: every timer tick retries.",
+                          BooleanValue(false),
+                          MakeBooleanAccessor(&RoutingProtocol::m_enableRetryBudget),
+                          MakeBooleanChecker())
+            .AddAttribute(
+                "RetryInitialInterval", "First wait (s) of the retry budget (EnableRetryBudget).",
+                DoubleValue(0.25), MakeDoubleAccessor(&RoutingProtocol::m_retryInitialInterval),
+                MakeDoubleChecker<double>(0.0))
             .AddAttribute("MacServiceAlpha",
                           "EWMA weight of the previous estimate when smoothing "
                           "the measured per-packet MAC service time (issue #68; "
@@ -729,6 +744,8 @@ void RoutingProtocol::DoInitialize() {
     m_config.linkLifetimeRange = m_linkLifetimeRange;
     m_config.linkLifetimeHorizon = m_linkLifetimeHorizon;
     m_config.linkLifetimeFloor = m_linkLifetimeFloor;
+    m_config.enableRetryBudget = m_enableRetryBudget;
+    m_config.retryInitialInterval = m_retryInitialInterval;
     m_config.enableQuietMode = m_enableQuietMode;
     m_config.quietTolerance = m_quietTolerance;
     m_config.quietBackoffFactor = m_quietBackoffFactor;
@@ -897,6 +914,8 @@ void RoutingProtocol::NotifyInterfaceUp(uint32_t interface) {
         m_config.linkLifetimeRange = m_linkLifetimeRange;
         m_config.linkLifetimeHorizon = m_linkLifetimeHorizon;
         m_config.linkLifetimeFloor = m_linkLifetimeFloor;
+        m_config.enableRetryBudget = m_enableRetryBudget;
+        m_config.retryInitialInterval = m_retryInitialInterval;
         m_config.enableQuietMode = m_enableQuietMode;
         m_config.quietTolerance = m_quietTolerance;
         m_config.quietBackoffFactor = m_quietBackoffFactor;
@@ -1508,34 +1527,19 @@ void RoutingProtocol::ReactiveRetryTimerExpire() {
     // data path, for every destination still holding data with no route. Bounded
     // by the pending queue: once a route forms the packets flush and the
     // destination stops being retried; unreachable destinations age out at
-    // QueueTimeout. Mirrors the core's own reactive emission (createForwardAnt +
-    // Broadcast), so the ant is the same bounded expanding-ring flood.
+    // QueueTimeout. This timer only asks; the retry policy is the core's.
     if (m_logic) {
         // Expired packets go first, then the destinations still held.
         GetDeferredQueue()->Purge();
         for (Ipv4Address dst : GetDeferredQueue()->Destinations()) {
             const NodeAddress coreDst = ToCore(dst);
-            if (m_logic->nextHopForData(coreDst) == kInvalidAddress) {
-                AntMessage refa = m_logic->createForwardAnt(AntType::Reactive, coreDst);
-                SendAnt(refa, Ipv4Address("255.255.255.255"));
-                // This emission bypasses the core's sendAnt (which fires the
-                // observer), so surface it on the Tx trace ourselves to keep the
-                // --diag antTx[reactive] tally honest. NRL is counted at the IP
-                // layer, so the flood already shows there.
-                onAntSent(AntType::Reactive, ::anthocnet::core::AntDirection::Up,
-                          /*broadcast=*/true);
-                onControlSent(
-                    ::anthocnet::core::controlKind(AntType::Reactive,
-                                                   ::anthocnet::core::AntDirection::Up),
-                    /*broadcast=*/true,
-                    static_cast<uint32_t>(::anthocnet::core::codec::serializedSize(refa)));
-            } else {
-                // #21 dead spot: a route re-formed without a Deliver or a
-                // traversing backward ant (hello-learned neighbour, LinkFail
-                // side effect) routes NEW packets fine while the held ones
-                // rotted to the 3 s purge. Flush them on the retry cadence.
-                FlushQueue(coreDst);
-            }
+            // The core decides (#760, #919): retry discovery, wait, or, when a
+            // route formed without a Deliver or a traversing backward ant (a
+            // hello-learned neighbour, a LinkFail side effect), send the held
+            // packets now rather than leave them to the 3 s purge (#21).
+            std::vector<RouteDecision> decisions;
+            m_logic->onPendingData(coreDst, decisions);
+            ExecuteDecisions(decisions, coreDst);
         }
     }
     m_reactiveRetryTimer.Schedule(m_reactiveRetryInterval);

@@ -1178,6 +1178,8 @@ public:
             {"LinkLifetimeRange", static_cast<double>(c.linkLifetimeRange)},
             {"LinkLifetimeHorizon", static_cast<double>(c.linkLifetimeHorizon)},
             {"LinkLifetimeFloor", static_cast<double>(c.linkLifetimeFloor)},
+            {"EnableRetryBudget", static_cast<double>(c.enableRetryBudget)},
+            {"RetryInitialInterval", static_cast<double>(c.retryInitialInterval)},
             {"EnableQuietMode", static_cast<double>(c.enableQuietMode)},
             {"QuietTolerance", static_cast<double>(c.quietTolerance)},
             {"QuietBackoffFactor", static_cast<double>(c.quietBackoffFactor)},

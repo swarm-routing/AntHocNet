@@ -267,7 +267,7 @@ flowchart TB
 
     DATA(["local data<br/><b>onDataPacket(dst)</b>"]) --> ROUTE{"route known?"}
     ROUTE -->|yes| UNI4["Unicast"]
-    ROUTE -->|no| QUEUE["Queue<br/>+ reactive forward ant (Broadcast)<br/>≤1 per dest per ReactiveRetryInterval"]
+    ROUTE -->|no| QUEUE["Queue<br/>+ reactive forward ant (Broadcast)<br/>≤1 per dest per reactiveRetryInterval (1 s)"]
 
     style REIN fill:#fff3d4,stroke:#c48f00,stroke-width:2px
     style HELLO fill:#eef,stroke:#5b4fc4

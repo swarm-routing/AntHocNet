@@ -415,6 +415,8 @@ private:
     double m_linkLifetimeRange;        ///< range (m) the LET prediction assumes
     double m_linkLifetimeHorizon;      ///< LET (s) at or above which no discount applies
     double m_linkLifetimeFloor;        ///< smallest weight a predicted-short link keeps
+    bool m_enableRetryBudget;          ///< limit held-data retries in the core (#760)
+    double m_retryInitialInterval;     ///< the retry budget's first wait (s)
     bool m_enableQuietMode;            ///< back proactive ants off on stable routes (#571)
     double m_quietTolerance;           ///< relative pheromone change still "stable"
     double m_quietBackoffFactor;       ///< geometric back-off growth, in rounds

@@ -132,6 +132,22 @@ struct Config {
     /// ([1] §4.2).
     double reactiveRetryInterval = 1.0;
 
+    /// #760/#919 retry budget for data already held without a route. An
+    /// adapter asks onPendingData on its own retry timer (issue #21), and
+    /// without this gate every ask floods a reactive ant, beside the limit
+    /// above; at 500 nodes that flood is the collapse #740 measured. With it a
+    /// retry and a data packet spend one budget per destination: a retry waits
+    /// retryInitialInterval after this node's last reactive ant for the
+    /// destination, doubling up to reactiveRetryInterval while no route forms,
+    /// and also waits while another node's reactive ant for the same
+    /// destination was heard within that wait. A node still retries once per
+    /// reactiveRetryInterval whatever it hears. Default off: byte-identical
+    /// when off.
+    bool enableRetryBudget = false;
+    /// First wait of the retry budget (s). `repo choice`: the ns-3 adapter's
+    /// retry period, so an isolated node's first retry is as fast as without.
+    double retryInitialInterval = 0.25;
+
     /// Proactive / diffusion subsystem (ADR-0007), config-gated so the
     /// benchmark ablation (item 08) can justify the shipped default.
     bool enableProactive = true;  ///< master: proactive ants + diffusion.

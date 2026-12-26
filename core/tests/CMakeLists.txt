@@ -33,6 +33,7 @@ set(ANTHOCNET_TESTS
   test_kinematics
   test_link_lifetime
   test_quiet_mode
+  test_retry_budget
   test_adaptive_evaporation
   test_deterministic_math
   test_swarm_contract

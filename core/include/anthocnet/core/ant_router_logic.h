@@ -225,8 +225,20 @@ public:
     /// browser adapter.
     void onDataPacket(NodeAddress dest, NodeAddress prevHop, std::vector<RouteDecision>& out);
 
+    /// Decide what to do with data the adapter already holds for `dest`, asked
+    /// from its retry timer (issue #21), into `out` (cleared first): a Unicast
+    /// without an ant when a route has formed (send the held data), else the
+    /// reactive ant that retries discovery, or nothing when the retry budget
+    /// (Config::enableRetryBudget) says to wait. Without the budget every call
+    /// that finds no route retries.
+    void onPendingData(NodeAddress dest, std::vector<RouteDecision>& out);
+
 private:
     std::uint32_t nextSeq() { return seqNum_++; }
+
+    /// Launch a reactive ant from this node toward `dest` now: the origin's
+    /// decision, steered when directed discovery is on.
+    RouteDecision launchReactive(NodeAddress dest);
 
     /// Turn a forward/notification ant into a Broadcast decision, honouring its
     /// broadcastBudget: an untracked ant (-1) always broadcasts; a budgeted ant
@@ -304,8 +316,15 @@ private:
     /// a neighbour are erased with it (loseNeighbor), so it is bounded by the
     /// same (dest, neighbour) set as the regular pheromone table.
     std::map<std::pair<NodeAddress, NodeAddress>, double> hopEstimate_;
-    std::map<NodeAddress, double> lastReactive_;    ///< dest -> last reactive-ant time
-    std::map<NodeAddress, double> lastRepair_;      ///< dest -> last repair-ant time
+    std::map<NodeAddress, double> lastReactive_;  ///< dest -> last reactive-ant time
+    std::map<NodeAddress, double> lastRepair_;    ///< dest -> last repair-ant time
+    /// #760: the retry budget per destination without a route. Filled only
+    /// when Config::enableRetryBudget; erased when a route forms.
+    struct RetryState {
+        double wait = 0.0;    ///< current wait (s); 0 = retryInitialInterval
+        double heard = -1.0;  ///< last reactive ant heard from another node (-1 = none)
+    };
+    std::map<NodeAddress, RetryState> retry_;
     std::map<NodeAddress, double> repairDeadline_;  ///< dest -> repair wait expiry (D6)
     std::map<NodeAddress, int>
         txFailures_;  ///< next hop -> consecutive MAC tx-failures (detector D debounce)

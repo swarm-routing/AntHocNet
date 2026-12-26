@@ -889,6 +889,12 @@ std::vector<RouteDecision> AntRouterLogic::onReceiveAnt(AntMessage&& incoming,
     AntMessage& ant = incoming;  // the working copy, ours to change (#918)
     const bool proactive = (ant.type == AntType::Proactive);
 
+    // #760: another node is already discovering this destination.
+    if (config_.enableRetryBudget && ant.isForward() && ant.type == AntType::Reactive &&
+        ant.src != address_ && ant.dst != address_) {
+        retry_[ant.dst].heard = clock_.now();
+    }
+
     if (ant.isForward()) {
         // 6.2 hop cap ([1] §4.2): an ant that has already traversed
         // maxPathLength hops is dropped rather than forwarded further. This is
@@ -1011,25 +1017,62 @@ void AntRouterLogic::onDataPacket(NodeAddress dest, NodeAddress prevHop,
         const double now = clock_.now();
         auto it = lastReactive_.find(dest);
         if (it == lastReactive_.end() || now - it->second >= config_.reactiveRetryInterval) {
-            lastReactive_[dest] = now;
-            AntMessage refa = createForwardAnt(AntType::Reactive, dest);
-            // Directed discovery applies at the origin too, and this is the
-            // most valuable place for it: this broadcast is generation 0, the
-            // one every downstream copy descends from.
-            NodeAddress steer = config_.enableDirectedReactive
-                                    ? selectNextHop(dest, /*proactive=*/true)
-                                    : kInvalidAddress;
-            if (steer != kInvalidAddress) {
-                ++directedSteers_;
-                out.push_back(sendAnt(RouteAction::Unicast, steer, std::move(refa)));
-            } else {
-                out.push_back(sendAnt(RouteAction::Broadcast, kInvalidAddress, std::move(refa)));
-            }
+            out.push_back(launchReactive(dest));
         }
         return;
     }
+    if (config_.enableRetryBudget) retry_.erase(dest);
     if (observer_) observer_->onDataDecision(dest, RouteAction::Unicast);
     out.push_back({RouteAction::Unicast, next, std::nullopt});
+}
+
+RouteDecision AntRouterLogic::launchReactive(NodeAddress dest) {
+    lastReactive_[dest] = clock_.now();
+    AntMessage refa = createForwardAnt(AntType::Reactive, dest);
+    // Directed discovery applies at the origin too, and this is the
+    // most valuable place for it: this broadcast is generation 0, the
+    // one every downstream copy descends from.
+    NodeAddress steer =
+        config_.enableDirectedReactive ? selectNextHop(dest, /*proactive=*/true) : kInvalidAddress;
+    if (steer != kInvalidAddress) {
+        ++directedSteers_;
+        return sendAnt(RouteAction::Unicast, steer, std::move(refa));
+    }
+    return sendAnt(RouteAction::Broadcast, kInvalidAddress, std::move(refa));
+}
+
+void AntRouterLogic::onPendingData(NodeAddress dest, std::vector<RouteDecision>& out) {
+    out.clear();
+    const NodeAddress next = nextHopForData(dest);
+    if (next != kInvalidAddress) {
+        if (config_.enableRetryBudget) retry_.erase(dest);
+        out.push_back({RouteAction::Unicast, next, std::nullopt});
+        return;
+    }
+    if (!config_.enableRetryBudget) {
+        // Issue #21 as shipped: every call floods, always as a broadcast, and
+        // neither reads nor spends the data path's limit.
+        out.push_back(sendAnt(RouteAction::Broadcast, kInvalidAddress,
+                              createForwardAnt(AntType::Reactive, dest)));
+        return;
+    }
+    if (!config_.enableReactive) return;  // ablation gate: hold, never discover
+
+    RetryState& r = retry_[dest];
+    if (r.wait <= 0.0) r.wait = config_.retryInitialInterval;
+    // A timer period equal to the wait must not miss it by a rounding error.
+    constexpr double kSlack = 1e-9;
+    const double now = clock_.now();
+    auto own = lastReactive_.find(dest);
+    if (own != lastReactive_.end()) {
+        const double sinceOwn = now - own->second + kSlack;
+        const bool heardRecently = r.heard >= 0.0 && now - r.heard + kSlack < r.wait;
+        if (sinceOwn < config_.reactiveRetryInterval && (sinceOwn < r.wait || heardRecently)) {
+            return;
+        }
+        r.wait = std::min(2.0 * r.wait, config_.reactiveRetryInterval);
+    }
+    out.push_back(launchReactive(dest));
 }
 
 }  // namespace core
