@@ -24,7 +24,7 @@ run-name: ${{ inputs.label || inputs.cell || 'benchmark cell' }}
 #   (swarm-routing/ns3-tools#155).
 #   With an ns3-dev image instead (no module in it), the job `cell-build` runs
 #   the same reusable cell in build mode: a change test, never a published
-#   number, so `open_pr` does not apply.
+#   number, so `open_pr` is refused.
 # - no `image` (the legacy in-job build): the job `legacy` runs in
 #   `legacy_image`, given by digest: the image a published cell's ##PROV##
 #   names, ghcr.io/danieljoppi/ns3@sha256:... (docker/README.md "Images of
@@ -150,6 +150,9 @@ jobs:
               [ -z "${pair#*=}" ] \
                 || { echo "::error::${pair%%=*} is the legacy path (no image); it cannot be combined with image"; exit 1; }
             done
+            if [ "$OPEN_PR" = true ] && [[ "$IMAGE" =~ ^ghcr\.io/swarm-routing/ns3(-dev)?@ ]]; then
+              echo "::error::open_pr needs a campaign image; a cell built in the job is a change test, not a published number"; exit 1
+            fi
             echo "image path: $IMAGE at $SOURCE_SHA"
           else
             [ -z "$SEEDS" ] \
