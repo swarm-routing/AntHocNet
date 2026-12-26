@@ -1,0 +1,41 @@
+# swarm-routing/AntHocNet#1408, stage 1 of 2: VANET main, the cell whose PDR loss decided both verdicts.
+#
+# `LinkMetric=sinr` (v2.2.0) and `energy` (v2.3.0) were measured with a local
+# repair wait that read a hop cost as seconds. This re-reads both arms on the
+# fix, against a control of their own on the same commit and image.
+#
+# source_sha and image are not set, so nothing can be dispatched yet: they are
+# filled in, in a reviewed PR, once the fix is on main and campaign-image.yml
+# has built its image. Seeds, cells and flags are v2.2.0's (docs/benchmarks/
+# v2.2.0-campaign.md), on routing-compare, which replaced anthocnet-compare.
+#
+# Reading, fixed before dispatch:
+#   - each arm minus control, paired per seed, `ns3-campaign verdicts`;
+#   - the rule is v2.2.0's "Pre-registered decision rule", unchanged. A default
+#     moves only if it is met across all 18 cells of both stages. An arm that
+#     is no longer worse corrects the pages and moves nothing;
+#   - the published numbers came from ns-3.42 and 3.48 and this image is
+#     another release, so no old-minus-new delta is quoted as an effect.
+#   - STOP: if both arms are still PAIRED-WORSE on PDR here (95 % CI entirely
+#     below zero over the 20 seeds), both verdicts stand. Report that on #1408
+#     before stage 2; its 17 cells would then only correct numbers.
+generation: repairwin-s1
+ref: main
+repo: swarm-routing/AntHocNet
+program: routing-compare
+freeze: true
+cap: 4
+control: control
+arms:
+  control: ""
+  sinr: "--ns3::anthocnet::RoutingProtocol::LinkMetric=sinr"
+  energy: "--ns3::anthocnet::RoutingProtocol::LinkMetric=energy"
+
+cells:
+  vanet-main:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=vanet --time=900 --areaX=800 --areaY=800 --pause=0 --speed=20 --range=300 --propagation=urban --mobility=manhattan --transport=udp --protocols=anthocnet --nNodes=100 --runs=4"}
+    blocks: [1, 5, 9, 13, 17]
+
+jobs:
+  - {arms: [control, sinr, energy], cells: "*"}
