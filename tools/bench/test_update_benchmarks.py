@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
+# Copyright (c) 2026 Daniel Joppi (https://github.com/swarm-routing)
 # Copyright (C) 2026 Daniel Henrique Joppi
 """Self-test of the provenance stamp ns3/tools/update-benchmarks.py writes.
 
