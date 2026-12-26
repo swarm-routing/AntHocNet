@@ -946,11 +946,6 @@ void RoutingProtocol::NotifyInterfaceUp(uint32_t interface) {
     ControlIface& ci = m_ifaces[l3->GetNetDevice(interface)->GetIfIndex()];
     ci.interface = interface;
     ci.address = iface;
-    if (!ci.unicast) {  // #1080: unicast ants at the default TTL, see ControlIface
-        ci.unicast = Socket::CreateSocket(GetObject<Node>(), UdpSocketFactory::GetTypeId());
-        ci.unicast->BindToNetDevice(l3->GetNetDevice(interface));
-        ci.unicast->Bind(InetSocketAddress(Ipv4Address::GetAny(), ANT_PORT));
-    }
 
     // ADR-0008 detector D: a failed unicast to a next hop is reported
     // immediately (NS-2 parity). The node's WifiLinkMonitor (swarm-core) reads
@@ -1012,7 +1007,6 @@ void RoutingProtocol::NotifyInterfaceDown(uint32_t interface) {
     SwarmRoutingBase::NotifyInterfaceDown(interface);  // closes its control sockets
     for (auto it = m_ifaces.begin(); it != m_ifaces.end(); ++it) {
         if (it->second.address == iface) {
-            if (it->second.unicast) it->second.unicast->Close();
             m_ifaces.erase(it);
             break;
         }
@@ -1282,23 +1276,17 @@ void RoutingProtocol::SendAnt(const AntMessage& msg, Ipv4Address dest) {
     // addressed to where it is reachable on that link (#203). A backward ant
     // retraces a path made of canonical addresses, so on a multi-interface
     // node the ant's next hop is routinely NOT on the subnet it must be sent
-    // over. The ant goes to the gateway out of the interface whose subnet
-    // holds it, as the base's UnicastControl picks them; when no interface
-    // reaches it (it went down, or the hop is unknown) nothing is sent, as
-    // there. It leaves by that interface's unicast socket at ns-3's default
-    // TTL, not the base's TTL-1 socket (#1080, see ControlIface).
+    // over. UnicastControl sends to the gateway out of the interface whose
+    // subnet holds it, the chosen one, from that interface's address; when no
+    // interface's subnet holds it (it went down, or the hop is unknown) the
+    // first interface sends it. At ns-3's default TTL (ttl 0), not the base's
+    // one hop: RouteOutput may send the ant through a gateway that relays it
+    // at the IP layer (#1080).
     Ipv4Address gateway;
     Ptr<NetDevice> dev;
     uint32_t ifIdx;
     ResolveNextHop(ToCore(dest), gateway, dev, ifIdx);
-    if (IsDown()) return;
-    const NextHopRoute hop = SwarmRoutingBase::ResolveNextHop(gateway);
-    for (const auto& kv : m_ifaces) {
-        if (static_cast<int32_t>(kv.second.interface) == hop.ifIdx && kv.second.unicast) {
-            kv.second.unicast->SendTo(packet->Copy(), 0, InetSocketAddress(hop.gateway, ANT_PORT));
-            return;
-        }
-    }
+    UnicastControl(packet->Copy(), gateway, /*ttl=*/0);
 }
 
 void RoutingProtocol::ExecuteDecisions(const std::vector<RouteDecision>& decisions,

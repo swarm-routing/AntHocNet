@@ -274,6 +274,73 @@ private:
     uint32_t m_ttlOne = 0;
 };
 
+// #1418 — no socket of the adapter swallows an ant.
+//
+// Node 1 has two interfaces, 10.1.1.2 towards node 0 and 10.1.2.1 towards node
+// 2. An ant addressed to 10.1.2.1 that arrives from node 0 matches none of its
+// control sockets (each is bound to one address and one device), so ns-3
+// answers with ICMP port unreachable. A socket bound to the port and the
+// device but to no address, as #1083 opened one per interface, takes the ant
+// instead, nobody reads it, and the runs of multi-interface cells change.
+// (#1420 is about delivering such an ant to the core.)
+class StrayAntNotSwallowedTestCase : public TestCase {
+public:
+    StrayAntNotSwallowedTestCase()
+        : TestCase(
+              "An ant arriving over another link than its address's is not swallowed (#1418)") {}
+
+    void DoRun() override {
+        RngSeedManager::SetSeed(1);
+        RngSeedManager::SetRun(1);
+        NodeContainer nodes;
+        nodes.Create(3);
+        SimpleNetDeviceHelper devHelper;
+        NetDeviceContainer left = devHelper.Install(NodeContainer(nodes.Get(0), nodes.Get(1)),
+                                                    CreateObject<SimpleChannel>());
+        NetDeviceContainer right = devHelper.Install(NodeContainer(nodes.Get(1), nodes.Get(2)),
+                                                     CreateObject<SimpleChannel>());
+        AntHocNetHelper anthocnet;
+        InternetStackHelper internet;
+        internet.SetRoutingHelper(anthocnet);
+        internet.Install(nodes);
+        Ipv4AddressHelper address;
+        address.SetBase("10.1.1.0", "255.255.255.0");
+        Ipv4InterfaceContainer leftIfs = address.Assign(left);
+        address.SetBase("10.1.2.0", "255.255.255.0");
+        Ipv4InterfaceContainer rightIfs = address.Assign(right);
+
+        nodes.Get(1)->GetObject<Ipv4L3Protocol>()->TraceConnectWithoutContext(
+            "SendOutgoing", MakeCallback(&StrayAntNotSwallowedTestCase::Out, this));
+        // The frame a gateway would relay: node 0 -> node 1's far address.
+        const uint16_t port = ns3::anthocnet::RoutingProtocol::ANT_PORT;
+        Simulator::Schedule(Seconds(5.0), [=]() {
+            Ptr<Packet> p = Create<Packet>(32);
+            UdpHeader udp;
+            udp.SetSourcePort(port);
+            udp.SetDestinationPort(port);
+            p->AddHeader(udp);
+            Ipv4Header ip;
+            ip.SetSource(leftIfs.GetAddress(0));
+            ip.SetDestination(rightIfs.GetAddress(0));
+            ip.SetProtocol(UdpL4Protocol::PROT_NUMBER);
+            ip.SetPayloadSize(p->GetSize());
+            ip.SetTtl(63);
+            p->AddHeader(ip);
+            left.Get(0)->Send(p, left.Get(1)->GetAddress(), Ipv4L3Protocol::PROT_NUMBER);
+        });
+        Simulator::Stop(Seconds(8.0));
+        Simulator::Run();
+        Simulator::Destroy();
+        NS_TEST_ASSERT_MSG_EQ(m_icmp, 1u, "node 1 answers the stray ant once");
+    }
+
+private:
+    void Out(const Ipv4Header& h, Ptr<const Packet>, uint32_t) {
+        if (h.GetProtocol() == 1) ++m_icmp;  // ICMP
+    }
+    uint32_t m_icmp = 0;
+};
+
 // Issue #203 — delivery across a node with MORE THAN ONE interface.
 //
 // Same 3-node line as above, but built from two separate channels on two
@@ -1169,6 +1236,7 @@ public:
         AddTestCase(new AddressMappingTestCase(), AHN_TEST_QUICK);
         AddTestCase(new AntHocNetDeliveryTestCase(), AHN_TEST_QUICK);
         AddTestCase(new UnicastAntTtlTestCase(), AHN_TEST_QUICK);
+        AddTestCase(new StrayAntNotSwallowedTestCase(), AHN_TEST_QUICK);
         AddTestCase(new MultiInterfaceDeliveryTestCase(), AHN_TEST_QUICK);
         AddTestCase(new DeviceOrderBroadcastTestCase(), AHN_TEST_QUICK);
         AddTestCase(new P2pHelloThrottleTestCase(), AHN_TEST_QUICK);
