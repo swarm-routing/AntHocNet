@@ -171,9 +171,10 @@ Three relationships carry the architecture:
 - **`ILinkMetric` is the one open seam.** `ClassicMetric` (the paper's Eq. 2) is
   the default; energy-aware and fuzzy-composite metrics
   ([#145](https://github.com/swarm-routing/AntHocNet/issues/145),
-  [#146](https://github.com/swarm-routing/AntHocNet/issues/146)) and the planned
-  trust factor ([#302](https://github.com/swarm-routing/AntHocNet/issues/302))
-  plug in here without the core learning about any of them. Metrics are
+  [#146](https://github.com/swarm-routing/AntHocNet/issues/146)) plug in here
+  without the core learning about any of them. The planned trust weight is not
+  one of them: it applies at next-hop selection
+  ([ADR-0030](adr/0030-the-security-profile-trust-seam-authenticated-ants-replay-window.md)). Metrics are
   stateless and const, so one process-lifetime instance is shared by every node.
 
 ### Value types
