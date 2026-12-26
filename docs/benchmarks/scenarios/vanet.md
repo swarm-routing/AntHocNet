@@ -489,7 +489,10 @@ If you run urban vehicular networks, these are measured settings to start from:
 
 The `LinkMetric=sinr` row, its "avoid" included, rests on numbers that are due to be
 re-measured: that arm ran with a repair wait in the wrong unit
-([#1408](https://github.com/swarm-routing/AntHocNet/issues/1408)).
+([#1408](https://github.com/swarm-routing/AntHocNet/issues/1408)). On VANET main the
+[re-run](../v2.10.x-repair-window.md) no longer supports the "avoid": PDR +0.6 pp,
+delay99 -358 ms, NRL -4.5 against the default. The sparse cell is not re-measured yet, and
+the default stays `classic`.
 
 The ns-3 attribute prefix is `--ns3::anthocnet::RoutingProtocol::`.
 
