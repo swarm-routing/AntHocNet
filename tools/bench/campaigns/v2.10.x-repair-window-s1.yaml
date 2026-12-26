@@ -19,6 +19,11 @@
 #   - STOP: if both arms are still PAIRED-WORSE on PDR here (95 % CI entirely
 #     below zero over the 20 seeds), both verdicts stand. Report that on #1408
 #     before stage 2; its 17 cells would then only correct numbers.
+#   - BUDGET: 1460 runner-minutes (the estimate on #1408). It is checked by hand:
+#     ns3-campaign v1.3.0 has `budget_minutes` for multi-protocol plans only and
+#     ignores the key here. Dispatch `--arm control` first (5 jobs),
+#     re-estimate the whole stage from their run times (`collect`, then `plan`),
+#     and stop and report on #1408 if that is over the budget.
 generation: repairwin-s1
 ref: main
 repo: swarm-routing/AntHocNet

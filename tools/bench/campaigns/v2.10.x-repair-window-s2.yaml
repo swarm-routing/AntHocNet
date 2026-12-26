@@ -18,6 +18,11 @@
 #     another release, so no old-minus-new delta is quoted as an effect.
 #   - this stage starts only after stage 1 (v2.10.x-repair-window-s1.yaml) was
 #     read and reported on #1408, at the same source_sha and image.
+#   - BUDGET: 1580 runner-minutes (the estimate on #1408). It is checked by hand:
+#     ns3-campaign v1.3.0 has `budget_minutes` for multi-protocol plans only and
+#     ignores the key here. Dispatch `--arm control` first (25 jobs),
+#     re-estimate the whole stage from their run times (`collect`, then `plan`),
+#     and stop and report on #1408 if that is over the budget.
 generation: repairwin-s2
 ref: main
 repo: swarm-routing/AntHocNet
