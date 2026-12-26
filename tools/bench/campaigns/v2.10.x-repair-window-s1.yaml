@@ -4,10 +4,11 @@
 # repair wait that read a hop cost as seconds. This re-reads both arms on the
 # fix, against a control of their own on the same commit and image.
 #
-# source_sha and image are not set, so nothing can be dispatched yet: they are
-# filled in, in a reviewed PR, once the fix is on main and campaign-image.yml
-# has built its image. Seeds, cells and flags are v2.2.0's (docs/benchmarks/
-# v2.2.0-campaign.md), on routing-compare, which replaced anthocnet-compare.
+# source_sha is the merge of the fix (#1411); image is campaign-image.yml's build
+# of that commit on the org's shared ns-3.49 base. `freeze: true`: dispatch needs
+# the campaign/<generation> tag on source_sha (campaign-tag.yml). Seeds, cells and
+# flags are v2.2.0's (docs/benchmarks/v2.2.0-campaign.md), on routing-compare,
+# which replaced anthocnet-compare.
 #
 # Reading, fixed before dispatch:
 #   - each arm minus control, paired per seed, `ns3-campaign verdicts`;
@@ -27,6 +28,8 @@
 generation: repairwin-s1
 ref: main
 repo: swarm-routing/AntHocNet
+source_sha: e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c
+image: ghcr.io/swarm-routing/anthocnet-dev@sha256:decc4720569f0928a6e35a24267c735f9f23c45804dd91f08d453e7bd9d58bf2
 program: routing-compare
 freeze: true
 cap: 4
