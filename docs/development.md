@@ -296,6 +296,7 @@ python3 docs/tools/check-mermaid.py .   # mermaid blocks render on GitHub
 python3 docs/tools/check-headers.py .   # SPDX headers on every source file
 python3 tools/checks/check-wire-doc.py   # docs/wire-format.md names the codec's kWireVersion (#981)
 python3 tools/checks/check-icmp-guard.py # every AODV/AOMDV/GPSR install behind the ICMP guard (NS3-001, #843; CI gate)
+python3 tools/checks/check-cell-deps.py    # benchmark-cell.yml's build-mode dependencies are the locks' commits (#1403; CI gate)
 python3 tools/checks/check-log-components.py # every ns-3 log component unique and module-prefixed (#1376; CI gate; --ns3 DIR also checks a tree)
 mkdocs build --strict                   # nav + anchors (needs web/shell: run tools/checks/fetch-site-web.sh first)
 tools/release/check-bundle.sh           # release package: no agent files, tools present
@@ -310,7 +311,7 @@ for f in core/src/*.cpp; do clang-tidy -p build-tidy/core --quiet "$f"; done
 
 | Workflow | Job (check name) | What it checks | Required |
 | --- | --- | --- | --- |
-| `ci.yml` (calls `ci-core.yml`, `ci-ns3.yml`, `ci-web.yml`) | `CI gate` | the one gate over `core`, `ns3` (build, unit tests, smokes, the 8 gate groups), `web` (parity, the docs and API build and its browser smoke) and the allowlists job (with `check-icmp-guard.py`, NS3-001); docs-only PRs skip the simulator jobs | yes |
+| `ci.yml` (calls `ci-core.yml`, `ci-ns3.yml`, `ci-web.yml`) | `CI gate` | the one gate over `core`, `ns3` (build, unit tests, smokes, the 8 gate groups), `web` (parity, the docs and API build and its browser smoke) and the allowlists job (with `check-icmp-guard.py`, NS3-001); docs-only PRs skip the simulator jobs, and a PR that changes only files `ci-ns3.yml` never reads (`NS3_FREE` in `ci.yml`: campaign plans and tools, other workflows) skips the `ns3` ones (#887) | yes |
 | `org-sync.yml` | `check / org-sync` | the org-managed files match the templates | yes |
 | `review-gate.yml` | `review / coderabbit` | CodeRabbit has reviewed the PR | yes |
 | `lint.yml` | | clang-format (fails on a diff), clang-tidy (warn-only), ruff, the release-package gate, the ns3-tools pin | no |

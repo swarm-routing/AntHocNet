@@ -91,6 +91,9 @@ on:
       image:
         description: "ghcr.io/<owner>/anthocnet-dev@sha256:..."
         value: ${{ jobs.record.outputs.image }}
+      base-digest:
+        description: "The ns3-dev digest the image is built FROM (sha256:...); empty when the caller passed none and the tag was resolved"
+        value: ${{ jobs.resolve.outputs.base-digest }}
       commit:
         description: "The 40-char commit built into the image"
         value: ${{ jobs.resolve.outputs.commit }}
@@ -204,7 +207,7 @@ jobs:
       packages: write       # push the image
       id-token: write       # cosign keyless signature
       attestations: write   # build provenance and the SBOM
-    uses: swarm-routing/.github/.github/workflows/reusable-ns3-image.yml@367942d357cb6c5f51ef96b1ca30b2f0dc2b2859 # main@2026-12-25
+    uses: swarm-routing/.github/.github/workflows/reusable-ns3-image.yml@82837f289c22324a05ad818dc51d396b59f4de7d # main@2026-12-26
     with:
       # The reusable workflow checks out the dispatched commit; the stage moves
       # to the requested one first (a public repo: an anonymous fetch), then

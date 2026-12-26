@@ -1395,7 +1395,8 @@ exists to prevent.
 
 The scenario pages are a third case: `benchmarks.yml` regenerates them
 nightly and stamps the measuring commit into the generated block itself
-(`update-benchmarks.py --commit`), so those tables name their own SHA. This also
+(`update-benchmarks.py --commit`), with the campaign image, its ns3-dev base
+digest and the ns-3 release, so those tables name their own SHA. This also
 makes staleness visible — when the refresh is starved (eight merges on
 2026-07-26 produced none, each push cancelling the run in flight, back when it
 also ran on every push), the stamped

@@ -205,6 +205,31 @@ check_help_list ns3/anthocnet/examples/isl-grid.cc "dsdv"
 # uploads the harness's whole results file as the artifact that collect reads,
 # so no marker can be lost to a tail; the workflow and the check went together.
 
+# --- check class 4: what the ns-3 jobs never read (#887) -------------------
+# ci.yml skips ci-ns3.yml on a PR whose files all match its NS3_FREE pattern
+# (or are docs). A file matched there that ci-ns3.yml, or a script it runs,
+# names would change without its gate: fail on it. Comment lines do not count.
+free=$(sed -n "s/^ *NS3_FREE: '\(.*\)'$/\1/p" .github/workflows/ci.yml)
+if [ -z "$free" ]; then
+    echo "FAIL [allowlists]: no NS3_FREE pattern in .github/workflows/ci.yml (#887)."
+    fail=1
+else
+    # Everything the ns-3 jobs can run: the workflow, its install action and
+    # every script the pattern does not claim they skip.
+    readers=$(printf '%s\n' .github/workflows/ci-ns3.yml .github/actions/ns3-install/action.yml ns3/Makefile
+              git ls-files 'tools/*.sh' 'tools/*.py' | grep -vE "$free")
+    # shellcheck disable=SC2086  # one word per file; no tracked script has a space
+    text=$(grep -hvE '^[[:space:]]*#' $readers)
+    while IFS= read -r f; do
+        case "$f" in .github/actions/*) name=$(dirname "$f") ;; *) name=${f##*/} ;; esac
+        if grep -qF -- "$name" <<<"$text"; then
+            echo "FAIL [allowlists]: ci.yml's NS3_FREE says the ns-3 jobs never read $f, but"
+            echo "  one of their scripts names '$name': take it out of the pattern (#887)."
+            fail=1
+        fi
+    done < <(git ls-files | grep -vE '\.md$' | grep -E "$free")
+fi
+
 if [ "$fail" -ne 0 ]; then
     echo "FAIL [allowlists]: at least one hand-maintained allowlist disagrees with the tree (#435)."
     exit 1

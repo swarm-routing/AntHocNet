@@ -96,6 +96,11 @@ jobs:
         # tables from ##COMMON## rows. A synthetic cell with known answers,
         # no simulator, ~1 s.
         run: python3 tools/bench/test_common_tables.py
+      - name: Benchmark stamp self-test (#999)
+        # update-benchmarks.py's "Measured at" sentence names the campaign
+        # image, its ns3-dev base and the ns-3 release, and is absent without
+        # a commit. No simulator, <1 s.
+        run: python3 tools/bench/test_update_benchmarks.py
       - name: Re-anchor self-test (#1222)
         # reanchor.py proposes a gate's seed window when an ns-3 release moves
         # the field (methodology "Re-anchoring a gate's seeds"). It parses the

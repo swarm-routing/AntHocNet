@@ -14,6 +14,7 @@ set(ANTHOCNET_TESTS
   test_diffusion
   test_proactive
   test_link_failure
+  test_repair_window
   test_evaporation_backoff
   test_data_routing
   test_link_metric
