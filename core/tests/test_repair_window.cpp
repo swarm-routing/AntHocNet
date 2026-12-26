@@ -1,5 +1,5 @@
+// Copyright (c) 2026 Daniel Joppi (https://github.com/swarm-routing)
 // SPDX-License-Identifier: MIT OR GPL-2.0-only
-// Copyright (C) 2026 Daniel Henrique Joppi
 
 // #1408: the local-repair wait window ([1] §3.5, D6) is repairWaitFactor × the
 // lost path's delay, in seconds, under every link metric. 1 / pheromone is that
