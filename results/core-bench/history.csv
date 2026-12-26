@@ -356,3 +356,12 @@ date,commit,cpu,case,ns_per_op,min_ns,max_ns
 2026-12-26,e4f4a4feb6b0,Intel(R) Xeon(R) 6973P-C,history_dedup,72.49,72.18,72.68
 2026-12-26,e4f4a4feb6b0,Intel(R) Xeon(R) 6973P-C,evaporate_all,8691.43,8669.24,10082.95
 2026-12-26,e4f4a4feb6b0,Intel(R) Xeon(R) 6973P-C,create_hello,4302.44,4268.30,4404.33
+2026-12-26,189bb59f7dc1,AMD EPYC 9V74 80-Core Processor,pheromone_update,63.85,63.61,64.16
+2026-12-26,189bb59f7dc1,AMD EPYC 9V74 80-Core Processor,select_next_hop_4,76.80,76.74,77.00
+2026-12-26,189bb59f7dc1,AMD EPYC 9V74 80-Core Processor,select_next_hop_16,260.86,260.55,262.55
+2026-12-26,189bb59f7dc1,AMD EPYC 9V74 80-Core Processor,select_next_hop_64,993.80,990.98,998.89
+2026-12-26,189bb59f7dc1,AMD EPYC 9V74 80-Core Processor,codec_encode_full_ant,1096.95,1068.94,1101.37
+2026-12-26,189bb59f7dc1,AMD EPYC 9V74 80-Core Processor,codec_decode_full_ant,150.56,149.78,158.38
+2026-12-26,189bb59f7dc1,AMD EPYC 9V74 80-Core Processor,history_dedup,80.17,79.87,84.27
+2026-12-26,189bb59f7dc1,AMD EPYC 9V74 80-Core Processor,evaporate_all,10453.47,10142.91,10507.15
+2026-12-26,189bb59f7dc1,AMD EPYC 9V74 80-Core Processor,create_hello,5402.70,5397.71,5464.88
