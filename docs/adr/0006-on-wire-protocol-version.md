@@ -40,7 +40,11 @@ the cost of introducing a version marker is at its lowest now.
 - The version constant is defined once in the codec and asserted identical by
   both adapter headers and the round-trip test. **Any change to field order,
   width, units, or semantics bumps `kWireVersion`** — semantic-only changes
-  included.
+  included. *Amended 2026-12-26 by
+  [ADR-0030](0030-the-security-profile-trust-seam-authenticated-ants-replay-window.md)
+  section 4:* the authenticated frame has its own constant, `kAuthWireVersion`,
+  from the same monotonic counter. Adding its section does not move
+  `kWireVersion`; a change to the shared body moves both.
 - **No negotiation, translation, or fallback.** A version mismatch is a dropped
   packet. We do not support heterogeneous-version networks; we want cross-version
   artifacts to fail loudly rather than misparse.

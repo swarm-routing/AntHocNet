@@ -54,7 +54,11 @@ Four binding constraints:
    `kWireVersion` bumps and the codec round-trip and fuzz coverage extend with
    them ([ADR-0006](0006-on-wire-protocol-version.md), golden rule 4). The
    authenticated layout is part of the documented wire format, not a private
-   extension.
+   extension. *Amended 2026-12-26 by
+   [ADR-0030](0030-the-security-profile-trust-seam-authenticated-ants-replay-window.md)
+   section 4:* authenticated frames get their own version constant,
+   `kAuthWireVersion`, and `kWireVersion` does not move, so that constraint 2
+   holds. The codec and fuzz coverage still extend to both.
 4. **Fidelity claims never cite a security-on run.** `docs/fidelity.md` marks
    the profile as an extension; the paper-faithful subject of every fidelity
    statement remains the default configuration.

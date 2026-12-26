@@ -164,7 +164,7 @@ section of a hello. `T` is the tag size, fixed by `authScheme`:
 | 0 | `authTag` | `u8` | 1 | `0x41` (`'A'`), the section's marker |
 | 1 | `authScheme` | `u8` | 1 | `0x01`: Ed25519, `T` = 64 ([RFC 8032](https://doi.org/10.17487/RFC8032)). `0x00` is invalid. A new value needs a row here and in `docs/wire-format.md` |
 | 2 | `authFlags` | `u8` | 1 | bit 0: `originTag` covers the path's hop times. Any other bit set rejects the frame |
-| 3 | `hopSeq` | `u32` | 4 | the transmitter's frame counter, for the replay window |
+| 3 | `hopSeq` | `u32` | 4 | the transmitter's frame counter, for the replay window. A broadcast sent on several interfaces is one frame per interface, each with its own value |
 | 7 | `originTag` | bytes | 0 or `T` | the originator's tag. Present exactly on Reactive, Proactive and Repair ants; absent on Hello and LinkFail |
 | 7 or 7 + `T` | `hopTag` | bytes | `T` | the transmitter's tag, always present and always last |
 
@@ -177,7 +177,8 @@ section of a hello. `T` is the tag size, fixed by `authScheme`:
   3. on a backward ant only, the whole path `P`, which is `visited` followed by
      `history` reversed: its length as `u16`, then each entry's `node` (`i32`),
      with its `time` (`f64`) when bit 0 of `authFlags` is set.
-- **`hopTag`**, signed afresh by each transmitter: the domain byte `0x02`, then
+- **`hopTag`**, signed afresh for each frame a transmitter sends, so once per
+  interface on a broadcast: the domain byte `0x02`, then
   every frame byte before `hopTag`.
 
 All values are encoded as in the frame. The domain byte keeps one tag from
@@ -240,23 +241,35 @@ verified frames create entries, so an outsider cannot fill it.
    (multi-interface nodes, below). A hello passes with any `prevHop`: it is what
    makes the binding. A backward ant's last `visited` entry is this node.
 3. Age.
-4. For ants under strict deduplication: already in the `(src, seqNum)` history?
-   A read-only look, which saves the verification of a known duplicate.
+4. For ants under strict deduplication, except a hello: already in the
+   `(src, seqNum)` history? A read-only look, which saves the verification of a
+   known duplicate. A hello is not relayed, so a second copy means a second link
+   to the same peer, and that link needs its own binding.
 5. Replay window, read-only.
 6. Verify `hopTag`, then `originTag` when present.
 7. Record `hopSeq`; on a hello whose `prevHop` is not its `src`, bind `prevHop`
-   to `src`. Then run today's `onReceiveAnt` unchanged.
+   to `src`. Then run today's `onReceiveAnt` unchanged; it drops a hello's second
+   copy as a duplicate, so the routing effects happen once.
 
 **The link-address binding.** A peer heard over an interface other than its first
 has a link address that differs from its canonical `src`. Its first hello there
 is verified under `src`'s key like any other, and only step 7 makes the binding,
 so an unverified hello binds nothing. Until then other ants from that address are
 dropped at step 2. The core holds the bindings, at most `antAuthMaxPeers`. The
-latest verified hello from an address wins, and a binding lapses when no verified
-hello renews it within the neighbour-liveness window. The core reports the
-accepted hello to the adapter, which then records the peer route. A live relay
-that repeats a peer's hello at once can bind its own address to that peer: this
-is the wormhole that "What this does not stop" lists (#564).
+latest verified hello from an address wins. The core reports each verified hello
+to the adapter, a second copy included, and the adapter then records the peer
+route.
+
+A binding lapses after one neighbour-liveness window without a renewal, and at
+once when its interface goes down. Two things renew it: a verified hello from
+that address, and, on the ticks `P2pHelloEvery` skips, the adapter vouching for
+the peers of a point-to-point interface that is up, as it already does for their
+liveness. So a throttled link keeps its bindings between hellos, and the
+throttle's own condition (a failed link takes its interface down) still ends
+them. The adapter vouches only for peers it recorded from a verified hello.
+
+A live relay that repeats a peer's hello at once can bind its own address to that
+peer: this is the wormhole that "What this does not stop" lists (#564).
 
 So neighbour learning, deduplication, the multipath filter and the pheromone
 tables never see an unverified ant. The adapter must hold to the same rule: the
@@ -421,11 +434,13 @@ Stated so no result claims more than was built:
 
 - #1231, #1232 and #1332 can start. #1231 needs no wire
   change, so it does not wait for #1232.
-- ADR-0020 records the trust-seam outcome. Golden rule 4 and
-  `docs/wire-format.md` get the two-version rule with #1232's code.
+- ADR-0020 records the trust-seam outcome. ADR-0006's bump rule and ADR-0020's
+  constraint 3 are amended to the two-version rule of section 4. Golden rule 4
+  and `docs/wire-format.md` get it with #1232's code.
 - `tools/checks/check-wire-doc.py` compares one version today; #1232 extends it
   to both constants.
 - The codec tests, the ns-3 suite and the fuzz corpus cover both versions, each
   rejecting the other.
-- Every ant costs up to 135 more bytes and two signatures with the profile on.
+- Every ant costs up to 135 more bytes and two signatures with the profile on,
+  and a broadcast one `hopTag` signature per interface.
   That is a result to publish, not a detail to hide.
