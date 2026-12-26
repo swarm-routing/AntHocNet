@@ -47,8 +47,11 @@ All cells: 4 ground-to-ground CBR flows (2 kbit/s each) between six cities
 (New York, London, São Paulo, Johannesburg, Tokyo, Sydney), 300 s, minimum
 elevation 25°, link delays re-read from ECEF distance every 0.1 s, ISL failure
 overlay at 1 % (mean outage 2 s), 10 Mbps links. The handover clock fires
-at second 12 of every 15 s — the Starlink reconfiguration interval measured
-by Tanveer et al. (WWW 2024), and the phase the LENS trace below confirms.
+at second 12 of every 15 s: the Starlink reconfiguration interval and phase
+(seconds 12, 27, 42 and 57 of each minute) measured by
+[Tanveer et al., CoNEXT Companion 2023](https://doi.org/10.1145/3624354.3630586).
+[Mohan et al., WWW 2024](https://doi.org/10.1145/3589334.3645328) confirm the
+interval, and the LENS trace below the phase.
 
 | cell | shell | what it adds |
 |---|---|---|
