@@ -184,8 +184,8 @@ The cross-session procedure (formerly buried in issue #91's session notes):
    file per run. Older `results/campaign/*.csv` sweeps came from the retired
    scenario-matrix workflow and stay readable by `sweep_summary.py`.
 4. **Validate before comparing**: `scenario_check.py results` on the saved
-   cell/CSV — plausibility invariants (PDR bounds, delay99 ≥ mean, negative
-   metrics) and, for anchor-shaped scenarios, the `ns3/tools/anchors.yml`
+   cell/CSV — plausibility invariants (PDR bounds, negative metrics, a
+   delay99 the mean cannot support; a mean above delay99 only WARNs, #1081) and, for anchor-shaped scenarios, the `ns3/tools/anchors.yml`
    floors (#59). A FAIL here means harness/channel regression (#51-class):
    do not compare, publish, or quote the numbers. It also echoes the cell's
    `##PROV##` commit (#365) and WARNs when a log cell has none — a number whose
