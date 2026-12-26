@@ -43,7 +43,9 @@ Image (#977). Pass --image REF and --ns3-release VER as well and the stamp
 names the image digest and the ns-3 release the numbers were measured on. Under
 the cross-image rule (docs/benchmarks/methodology.md) numbers from different
 ns-3 releases are not compared, so a reader needs the release next to the
-number, not only in the workflow that produced it.
+number, not only in the workflow that produced it. --base-digest SHA256 (#999)
+adds the ns3-dev digest that image was built FROM, the other digest a published
+number names (#866).
 """
 import argparse
 import csv
@@ -124,7 +126,7 @@ def _row(r):
             f"{_off(r.get('delay_off90_ms'))} |")
 
 
-def _set_provenance(commit, run_url, image="", ns3_release=""):
+def _set_provenance(commit, run_url, image="", ns3_release="", base_digest=""):
     """Render the per-block provenance sentence once (#365).
 
     Empty when no commit was supplied: a block with no stamp says "whoever
@@ -145,7 +147,8 @@ def _set_provenance(commit, run_url, image="", ns3_release=""):
         # reader pulls to reproduce the block, and the cross-image rule
         # compares images by it (#977).
         rel = f", ns-3 {ns3_release}" if ns3_release else ""
-        on = f" on `{image}`{rel}"
+        base = f" (built from `ghcr.io/swarm-routing/ns3-dev@{base_digest}`)" if base_digest else ""
+        on = f" on `{image}`{base}{rel}"
     _PROVENANCE = f"_Measured at {where}{on}{run}._"
 
 
@@ -368,8 +371,12 @@ def main():
                     help="image the numbers were measured in, by digest (#977)")
     ap.add_argument("--ns3-release", default="",
                     help="ns-3 release of that image, e.g. 3.48 (#977)")
+    ap.add_argument("--base-digest", default="",
+                    help="ns3-dev digest that image was built from, "
+                         "sha256:<64 hex> (#999)")
     args = ap.parse_args()
-    _set_provenance(args.commit, args.run_url, args.image, args.ns3_release)
+    _set_provenance(args.commit, args.run_url, args.image, args.ns3_release,
+                    args.base_digest)
     csv_path, doc_path = args.csv_file, args.doc_file
     with open(csv_path, newline="") as f:
         rows = list(csv.DictReader(f))
