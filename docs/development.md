@@ -313,7 +313,7 @@ for f in core/src/*.cpp; do clang-tidy -p build-tidy/core --quiet "$f"; done
 
 | Workflow | Job (check name) | What it checks | Required |
 | --- | --- | --- | --- |
-| `ci.yml` (calls `ci-core.yml`, `ci-ns3.yml`, `ci-web.yml`) | `CI gate` | the one gate over `core`, `ns3` (build, unit tests, smokes, the 8 gate groups), `web` (parity, the docs and API build and its browser smoke) and the allowlists job (with `check-icmp-guard.py`, NS3-001); docs-only PRs skip the simulator jobs | yes |
+| `ci.yml` (calls `ci-core.yml`, `ci-ns3.yml`, `ci-web.yml`) | `CI gate` | the one gate over `core`, `ns3` (build, unit tests, smokes, the 8 gate groups), `web` (parity, the docs and API build and its browser smoke) and the allowlists job (with `check-icmp-guard.py`, NS3-001); docs-only PRs skip the simulator jobs, and a PR that changes only files `ci-ns3.yml` never reads (`NS3_FREE` in `ci.yml`: campaign plans and tools, other workflows) skips the `ns3` ones (#887) | yes |
 | `org-sync.yml` | `check / org-sync` | the org-managed files match the templates | yes |
 | `review-gate.yml` | `review / coderabbit` | CodeRabbit has reviewed the PR | yes |
 | `lint.yml` | | clang-format (fails on a diff), clang-tidy (warn-only), ruff, the release-package gate, the ns3-tools pin | no |
