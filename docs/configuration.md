@@ -435,7 +435,7 @@ deadline of 15 s or more instead of 45 ms
 ([#1408](https://github.com/swarm-routing/AntHocNet/issues/1408)); the v2.2.0
 `sinr` and v2.3.0 `energy` campaign arms ran with that wait. The wait is a
 deadline, checked on the maintenance tick: the packets are discarded at the first
-tick at or after it, and ns-3 runs that tick on its hello timer
+tick at or after it if there is still no route, and ns-3 runs that tick on its hello timer
 (`HelloInterval`).
 
 ### Bounds & safety — `maxPathLength`, `maxHistory`, `networkDiameter`, `lifeAnt`
