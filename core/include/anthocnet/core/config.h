@@ -434,7 +434,8 @@ struct Config {
     /// that destination and send a link-failure notification (spec D6). The
     /// paper sets the factor empirically to 5. The delay is 1 / pheromone under
     /// the classic metric; the SINR and energy metrics' 1 / pheromone is a cost
-    /// in hops, taken as hopTimeSec each (#1408).
+    /// in hops, taken as hopTimeSec each (#1408). The wait is a deadline, checked
+    /// on the maintenance tick, so the discard comes at the first tick after it.
     double repairWaitFactor = 5.0;
     /// Flat repair wait (seconds) used when the lost path has no usable delay
     /// estimate (e.g. its pheromone was already gone).

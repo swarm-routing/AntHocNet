@@ -430,10 +430,13 @@ can expire a packet before the repair wait does, so sweep them together.
 The estimated delay is `1 / pheromone` under `LinkMetric=classic`, where
 pheromone is an inverse time. Under `sinr` and `energy` it is a path cost in hop
 equivalents, so the wait prices it at `hopTimeSec` (3 ms) per hop. Up to v2.10.0
-that cost was read as seconds, and a failed repair on a 3-hop path held its
-packets for 15 s or more instead of 45 ms
+that cost was read as seconds, and a failed repair on a 3-hop path got a
+deadline of 15 s or more instead of 45 ms
 ([#1408](https://github.com/swarm-routing/AntHocNet/issues/1408)); the v2.2.0
-`sinr` and v2.3.0 `energy` campaign arms ran with that wait.
+`sinr` and v2.3.0 `energy` campaign arms ran with that wait. The wait is a
+deadline, checked on the maintenance tick: the packets are discarded at the first
+tick at or after it, and ns-3 runs that tick on its hello timer
+(`HelloInterval`).
 
 ### Bounds & safety — `maxPathLength`, `maxHistory`, `networkDiameter`, `lifeAnt`
 
