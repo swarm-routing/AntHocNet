@@ -111,8 +111,6 @@ EOF
 
 check_module_list .github/workflows/ci-ns3.yml \
     "^[[:space:]]*mods='" 2 "ci-ns3.yml mods= (ns3-build + ns3-asan)"
-check_module_list .github/workflows/benchmark-cell.yml \
-    "--enable-modules='" 1 "benchmark-cell.yml --enable-modules"
 # The devcontainer mirrors ci-ns3.yml's ns3-build recipe (#334) — an eleventh
 # hand-maintained copy, found while writing this gate (#435).
 check_module_list .devcontainer/post-create.sh \

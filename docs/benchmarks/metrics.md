@@ -825,9 +825,9 @@ Two limits:
 - **`key=value`, not positional**, for the same reason as `##CONFIG##`: a
   misread field here would misattribute a whole campaign, and no `# stddev`
   cross-check exists to catch it.
-- **`commit=` is the commit the binary was built from.** On the legacy path
-  the job builds from its own checkout, so it is the commit the workflow
-  checked out. A campaign image is a pre-built binary: there `commit=` is the
+- **`commit=` is the commit the binary was built from.** On the in-job
+  build path (retired by #907) the job built from its own checkout, so it is
+  the commit the workflow checked out. A campaign image is a pre-built binary: there `commit=` is the
   image's `org.opencontainers.image.revision` label, the job checks out that
   same commit (so `scenario_check` and the fixtures match the binary), and the
   image digest pins the binary itself.
