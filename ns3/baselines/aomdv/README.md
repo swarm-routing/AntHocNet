@@ -226,6 +226,15 @@ All original copyright headers are preserved in the vendored files.
   37. A packet extends the path in use only, as in ns-2. Items 25 to 36 alone
      extended every path to its source, so traffic kept unused paths alive after
      their links had gone.
+- **Several interfaces per node** ([#1457](https://github.com/swarm-routing/AntHocNet/issues/1457)). No published cell has them.
+  38. When a route is found, a queued packet bound to another interface is
+     dropped and the ones behind it still leave. The fork, like stock `aodv`,
+     stopped at the first such packet and left the rest in the queue.
+  - Limit, the same in stock `aodv`: a sender bound to an interface is served
+     only while the path in use leaves by that interface. Otherwise it gets "no
+     route to host", and no discovery starts as long as the route is valid. With
+     several paths this can last longer than with one: after a break on that
+     interface, a path left on another keeps the route valid.
 - **Fork semantics kept as-is** (faithful port, not a rewrite): the RREP
   forwarding path does not carry/decrement the `SocketIpTtlTag` (the fork
   dropped stock's TTL bookkeeping there), node-disjoint path computation is the
