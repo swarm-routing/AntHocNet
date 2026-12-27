@@ -262,15 +262,17 @@ jobs:
         # --image/--ns3-release (#977): and the image digest and ns-3 release,
         # because under the cross-image rule numbers from different ns-3
         # releases are not compared, and the block is what a reader quotes.
+        # --base-digest (#999): and the ns3-dev base, the rule's other digest.
         env:
           IMAGE: ${{ needs.image.outputs.image }}
+          BASE_DIGEST: ${{ needs.image.outputs.base-digest }}
         run: |
           . /opt/ns-3/.swarm-configure.env
           python3 ns3/tools/update-benchmarks.py scenarios.csv \
             docs/benchmarks.md \
             --commit "$GITHUB_SHA" \
             --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-            --image "$IMAGE" --ns3-release "$NS3_VERSION"
+            --image "$IMAGE" --ns3-release "$NS3_VERSION" --base-digest "$BASE_DIGEST"
       - name: Upload CSV + charts artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

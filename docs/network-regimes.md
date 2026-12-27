@@ -261,6 +261,10 @@ marks byte-identical runs, where the knob never binds.
 | `HelloInterval=500ms` ([#537](https://github.com/swarm-routing/AntHocNet/issues/537)) | **PDR −0.5 to −8.0 pp, NRL +3.8 to +20 (avoid)** | PDR −0.4 pp, NRL +3.3 | PDR +0.5 to +0.6 pp, NRL +0.9 to +1.5 | **main: PDR +1.9 pp, d99 −15 % (recommended)**; sparse: PDR +0.5 pp, NRL +1.7 | PDR ≡, NRL +1 to +18 (pure beacon cost) | PDR +2.6 to +6.5 pp, NRL +76 to +550 (load roughly doubles) |
 | `ReconvHoldCap=1s` ([#537](https://github.com/swarm-routing/AntHocNet/issues/537)) | two-ray: PDR +0.3 to +1.2 pp, d99 +6 to +36 %; **Nakagami: PDR −1.4 to −6.0 pp, d99 +310 to +470 ms (avoid)** | noise | main: PDR +1.3 pp; sparse: PDR +4.4 pp; d99 +180 to +590 ms | **main: PDR +5.3 pp; sparse: PDR +6.2 pp; d99 +210 to +360 ms (recommended where delay is tolerable)** | ≡ | walker16: noise; Starlink: PDR +0.5 to +0.8 pp, d99 +100 to +120 ms |
 
+The `LinkMetric=sinr` row, its "avoid" included, rests on numbers that are
+due to be re-measured: that arm ran with a repair wait in the wrong unit
+([#1408](https://github.com/swarm-routing/AntHocNet/issues/1408)).
+
 Read the table by the regime's link-break signature:
 
 - **Breaks that are clean and frequent** (VANET corners, sparse FANET) reward
@@ -290,6 +294,10 @@ excludes zero; "noise" means none does, and "≡" marks byte-identical runs.
 | energy metric `LinkMetric=energy` ([#145](https://github.com/swarm-routing/AntHocNet/issues/145)) | two-ray: d99 +8 to +28 ms, NRL +0.2; Nakagami: d99 +126 to +139 ms, NRL +1.4 to +2.3 | noise | main: PDR +0.5 pp, d99 +20 ms; sparse: d99 +564 ms | **main: PDR −1.5 pp, d99 +1.0 s, NRL +13 (avoid)**; sparse: PDR +0.5 pp, d99 +1.6 s | noise (no energy probe: hop count) | walker16: NRL +2.0; Starlink S1: PDR +0.7 pp, NRL +49 |
 | propagation timing `--timingProfile=propagation` ([#205](https://github.com/swarm-routing/AntHocNet/issues/205)) | — | — | — | — | noise | noise |
 | p2p hello throttle `P2pHelloEvery=5` ([#204](https://github.com/swarm-routing/AntHocNet/issues/204)) | — | — | — | — | base, failcell, corridor: **NRL −0.5 to −10.5, PDR ≡**; seam: PDR −0.12 pp, d99 +9 ms | — |
+
+The `LinkMetric=energy` row, its "avoid" included, and the reading of it below
+rest on numbers that are due to be re-measured, for the same reason as `sinr`'s in
+section 7 ([#1408](https://github.com/swarm-routing/AntHocNet/issues/1408)).
 
 Five of the six cannot move a default: each loses delivery somewhere, or
 (timing) shows no effect at all. Quiet mode is the one mechanism with no

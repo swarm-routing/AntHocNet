@@ -487,6 +487,10 @@ If you run urban vehicular networks, these are measured settings to start from:
 | `RepairHoldCap=200ms` | PDR **+1.1 pp**, delay99 **−1.1 s**, NRL −11 | PDR −0.2 pp, delay99 −340 ms | grid two-ray, sparse FANET: PDR −0.3 to −1.0 pp |
 | `LinkMetric=sinr` | **avoid**: PDR −1.6 pp, delay99 +1 s, NRL +13 | PDR +0.4 pp, delay99 +1.5 s | — |
 
+The `LinkMetric=sinr` row, its "avoid" included, rests on numbers that are due to be
+re-measured: that arm ran with a repair wait in the wrong unit
+([#1408](https://github.com/swarm-routing/AntHocNet/issues/1408)).
+
 The ns-3 attribute prefix is `--ns3::anthocnet::RoutingProtocol::`.
 
 **The knobs were measured one at a time, never combined.** The pre-registered

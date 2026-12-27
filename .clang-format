@@ -3,7 +3,7 @@
 # style the code was written in: Google base, 4-space indent, 100 columns.
 # ns3/baselines/ is excluded (.clang-format-ignore): AOMDV and GPSR are ports
 # of upstream ns-3 code in its GNU style, kept diffable against their origin.
-# CI: lint.yml `clang-format` (clang-format-18, --dry-run -Werror).
+# CI: lint.yml `clang-format` (--dry-run -Werror, the version in requirements/clang-format.txt).
 BasedOnStyle: Google
 IndentWidth: 4
 ColumnLimit: 100
