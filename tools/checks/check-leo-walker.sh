@@ -61,6 +61,10 @@
 #    field for field. With the failure overlay on, it must have flooded LSAs
 #    (its only control traffic): an arm that learned failures some other way
 #    would read floods=0.
+# 9b. Flood order (#1447): after an outage of a few milliseconds the repair's
+#    flood can overtake the failure's. A node that then believed the older
+#    news lost a working link: with 5 ms outages and 0.05 % of the link time
+#    down, opspf delivered 2 %.
 # 10. The SAGIN air layer (#581): every HAPS sees the shell, the oracles
 #    and the family's native arms deliver through the air layer, and OPSPF
 #    still equals the hop oracle without unpredicted failures.
@@ -225,6 +229,16 @@ else
 fi
 floods=$(printf '%s\n' "$out" | sed -n 's/^# opspf opspf seed=1 floods=\([0-9]*\).*/\1/p')
 [ "${floods:-0}" -gt 0 ] || { say "FAIL: opspf flooded no LSA under the failure overlay"; fail=1; }
+
+# --- 9b. the floods' order (#1447) --------------------------------------------------
+SHORT_ARGS="--planes=16 --sats=16 --altitude=1150 --inclination=53 --minElevation=25 --time=60 --islDown=0.0005 --islMeanDown=0.005"
+short=$(./ns3 run "$(echo leo-walker --csv --protocols=opspf $SHORT_ARGS)" 2>/dev/null | field pdr run opspf)
+if awk -v p="${short:-0}" 'BEGIN { exit !(p >= 95) }'; then
+    say "ok: opspf forgets a repaired link's older failure (PDR ${short}% with 5 ms outages)"
+else
+    say "FAIL: opspf PDR ${short:-none}% < 95% with 5 ms outages: a late failure flood undid a repair"
+    fail=1
+fi
 
 # --- 10. the SAGIN air layer (#581) --------------------------------------------------
 # With --sagin each city's station reaches the shell only through its HAPS.

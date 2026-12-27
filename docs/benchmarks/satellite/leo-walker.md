@@ -104,6 +104,14 @@ CI for 20 seeds, and its v2.3.0 re-run exceeded the 6 h limit twice.
 > The blocks below this one are the dated record of their campaigns; their
 > migrant rows are **retired**, not deleted.
 
+> **The OPSPF rows are too low; rerun pending.** After an ISL outage of a few
+> milliseconds, the notice of the failure could reach a node after the notice
+> of the repair, and OPSPF then avoided a working link
+> ([#1447](https://github.com/swarm-routing/AntHocNet/issues/1447)). The harness is
+> fixed; every OPSPF row on this page was measured before the fix.
+> AntHocNet still trails OPSPF, by more than shown. No number here has been
+> changed.
+
 **Native set:** AntHocNet, OPSPF ([#707](https://github.com/swarm-routing/AntHocNet/issues/707)), geo-greedy, the hop oracle and the delay oracle. **Retired:** AODV (OLSR was retired at v2.3.0).
 
 #### walker16
