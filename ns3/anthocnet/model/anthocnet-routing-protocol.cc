@@ -1266,7 +1266,14 @@ void RoutingProtocol::StartDiscovery(Ipv4Address dst) {
     std::vector<RouteDecision> decisions;
     decisions.swap(m_dataDecisions);
     m_logic->onDataPacket(ToCore(dst), kInvalidAddress, decisions);
-    ExecuteDecisions(decisions, ToCore(dst));
+    if (decisions.size() == 1 && decisions[0].action == RouteAction::Unicast &&
+        !decisions[0].message) {
+        // A route formed since RouteOutput: send the packet Defer just queued,
+        // and any older ones, now (#1038). onDataPacket reported its Unicast.
+        FlushQueue(ToCore(dst), /*newestReported=*/true);
+    } else {
+        ExecuteDecisions(decisions, ToCore(dst));
+    }
     decisions.clear();
     m_dataDecisions.swap(decisions);
 }
@@ -1325,10 +1332,9 @@ void RoutingProtocol::ExecuteDecisions(const std::vector<RouteDecision>& decisio
     for (const RouteDecision& d : decisions) {
         switch (d.action) {
             case RouteAction::Unicast:
-                // Without an ant it is a data Unicast: onDataPacket found a
-                // route to `flushDest`, whose packets StartDiscovery's caller
-                // has just queued. Forward them; never send an ant (#1038).
-                // A guard: 0 occurrences in 160 runs of the standard cells.
+                // Without an ant it is a data Unicast: onPendingData found a
+                // route to `flushDest`. Forward the packets held for it; never
+                // send an ant (#1038).
                 if (d.message) {
                     SendAnt(*d.message, ToIpv4(d.nextHop));
                 } else {
@@ -1413,7 +1419,7 @@ void RoutingProtocol::RecvControl(Ptr<Packet> packet, Ipv4Address sender, Ipv4Ad
     ExecuteDecisions(decisions, antSrc);
 }
 
-void RoutingProtocol::FlushQueue(NodeAddress coreDest) {
+void RoutingProtocol::FlushQueue(NodeAddress coreDest, bool newestReported) {
     // A node the base's lifecycle took down forwards nothing, from the retry
     // timer or a MAC re-injection either (#974 adds the protocol's hooks).
     if (IsDown()) return;
@@ -1444,7 +1450,9 @@ void RoutingProtocol::FlushQueue(NodeAddress coreDest) {
         if (!e.ucb.IsNull()) {
             m_everRouted.insert(coreDest);         // #21: this dest has been routed
             GetDeferredQueue()->NoteForwarded(e);  // #21: attribute this packet's hold
-            onDataDecision(coreDest, RouteAction::Unicast);
+            if (!newestReported || &e != &pending.back()) {
+                onDataDecision(coreDest, RouteAction::Unicast);
+            }
             e.ucb(route, e.packet, e.header);
         }
     }

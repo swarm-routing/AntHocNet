@@ -303,6 +303,8 @@ public:
         Ipv4InterfaceContainer ifs = address.Assign(devices);
         nodes.Get(0)->GetObject<Ipv4L3Protocol>()->TraceConnectWithoutContext(
             "SendOutgoing", MakeCallback(&DeferredDataWithRouteTestCase::Out, this));
+        nodes.Get(0)->GetObject<ns3::anthocnet::RoutingProtocol>()->TraceConnectWithoutContext(
+            "DataDecision", MakeCallback(&DeferredDataWithRouteTestCase::Decision, this));
         const Ipv4Address dst = ifs.GetAddress(1);
         // At 10 s the hellos have made node 1 a neighbour of node 0.
         Simulator::Schedule(Seconds(10.0), &DeferredDataWithRouteTestCase::LoopbackReception, this,
@@ -315,6 +317,7 @@ public:
         NS_TEST_EXPECT_MSG_EQ(m_unicastAnts, 0u, "an ant was sent for a decision without one");
         NS_TEST_EXPECT_MSG_EQ(m_forwarded, 1u, "the deferred packet was not forwarded at once");
         NS_TEST_EXPECT_MSG_EQ(m_gateway, dst, "forwarded to the wrong next hop");
+        NS_TEST_EXPECT_MSG_EQ(m_reported, 1u, "one packet forwarded, not one Unicast reported");
     }
 
 private:
@@ -357,9 +360,13 @@ private:
         p->PeekHeader(udp);
         if (udp.GetDestinationPort() == ns3::anthocnet::RoutingProtocol::ANT_PORT) ++m_unicastAnts;
     }
+    void Decision(Ipv4Address, ::anthocnet::core::RouteAction action) {
+        if (m_watching && action == ::anthocnet::core::RouteAction::Unicast) ++m_reported;
+    }
     bool m_hadRoute = false;
     bool m_watching = false;
     uint32_t m_unicastAnts = 0;
+    uint32_t m_reported = 0;
     uint32_t m_forwarded = 0;
     Ipv4Address m_gateway;
 };
