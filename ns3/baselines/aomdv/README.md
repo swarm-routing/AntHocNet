@@ -202,7 +202,11 @@ All original copyright headers are preserved in the vendored files.
   29. A relay that forwards a reply extends the reverse route, as stock `aodv`
      does, and not its path alone.
   30. A route error that is full (255 destinations) refuses the next one, so the
-     rest go into another. The fork asserted, as stock `aodv` does.
+     rest go into another. The fork asserted, as stock `aodv` does. No test sends
+     such a series of errors; the limit itself has one.
+  31. A relay that answers a request itself passes on the lifetime its path has
+     left. ns-2's `aomdv` sends that value; the fork dropped it and sent the
+     entry's, which can be longer than every path's.
 - **Fork semantics kept as-is** (faithful port, not a rewrite): the RREP
   forwarding path does not carry/decrement the `SocketIpTtlTag` (the fork
   dropped stock's TTL bookkeeping there), node-disjoint path computation is the
@@ -253,11 +257,11 @@ Still open:
   |---|---|---|---|---|
   | grid-rwp-tworay | before item 15 | 70.9 | 15.6 | 3.01 |
   | | items 15 to 22 | 69.5 | 36.9 | 8.07 |
-  | | items 15 to 28 | 89.8 | 14.3 | 0.17 |
+  | | items 15 to 31 | 88.1 | 14.3 | 0.18 |
   | | stock `aodv` | 88.1 | 34.2 | 0.58 |
   | grid-rwp-nakagami | before item 15 | 65.7 | 24.0 | 4.01 |
   | | items 15 to 22 | 64.1 | 37.0 | 6.54 |
-  | | items 15 to 28 | 79.8 | 14.8 | 0.67 |
+  | | items 15 to 31 | 79.1 | 14.6 | 0.70 |
   | | stock `aodv` | 74.1 | 40.5 | 0.74 |
 
 - The audited-but-unguarded `PathFind ()->` sites (verdict table in #416):

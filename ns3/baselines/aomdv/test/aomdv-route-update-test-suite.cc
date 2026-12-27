@@ -428,6 +428,46 @@ private:
   }
 };
 
+/// S, B and C are neighbours of M; M - X - D, with hellos. S's search gives M a route
+/// to D for 30 s. D's own search for B then replaces the path under a newer number,
+/// for some 5 s. M answers C itself after that. It must pass on what its path has
+/// left, not the 30 s of the entry, or C keeps a route that M has lost.
+class RelayAnswerTest : public SceneTest
+{
+public:
+  RelayAnswerTest (uint32_t run)
+    : SceneTest ("a relay's own answer carries its path's lifetime", run)
+  {
+  }
+
+private:
+  enum { S, B, C, M, X, D };
+
+  void DoRun () override
+  {
+    Build (6, {{S, M}, {B, M}, {C, M}, {M, X}, {X, D}}, true);
+    m_nodes.Get (D)->GetObject<RoutingProtocol> ()->SetAttribute (
+        "MyRouteTimeout", TimeValue (Seconds (30)));
+    m_nodes.Get (S)->GetObject<RoutingProtocol> ()->SetAttribute (
+        "DestinationOnly", BooleanValue (true));
+    Send (S, Seconds (2), m_ifs.GetAddress (D));
+    Send (D, Seconds (3), m_ifs.GetAddress (B));
+    Send (C, Seconds (4), m_ifs.GetAddress (D));
+    bool found = false;
+    Simulator::Schedule (Seconds (5), [this, &found] {
+      found = !NextHops (C, m_ifs.GetAddress (D)).empty ();
+    });
+    Simulator::Stop (Seconds (15));
+    Simulator::Run ();
+    const bool relay = NextHops (M, m_ifs.GetAddress (D)).empty ();
+    const bool source = NextHops (C, m_ifs.GetAddress (D)).empty ();
+    Simulator::Destroy ();
+    NS_TEST_ASSERT_MSG_EQ (found, true, "C got a route");
+    NS_TEST_ASSERT_MSG_EQ (relay, true, "M's path has timed out");
+    NS_TEST_EXPECT_MSG_EQ (source, true, "and C's route with it");
+  }
+};
+
 /// The diamond on Wi-Fi with hellos on: the relays know D and answer S
 /// themselves, for as long as they know it (2 to 3 s).
 /// S sends to D twice a second from 2 s on.
@@ -840,6 +880,8 @@ private:
       }
     NS_TEST_EXPECT_MSG_EQ (taken, 255, "the count is one byte");
     NS_TEST_EXPECT_MSG_EQ (uint32_t (rerr.GetDestCount ()), 255, "and it did not wrap");
+    NS_TEST_EXPECT_MSG_EQ (rerr.AddUnDestination (Ipv4Address (0x0a010001), 1), true,
+                           "a destination it already holds is no overflow");
   }
 };
 
@@ -858,6 +900,7 @@ public:
         AddTestCase (new RelayReplyTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new PentagonTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new ReverseLifetimeTest (run), AOMDV_TEST_QUICK);
+        AddTestCase (new RelayAnswerTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new FailoverTest (run, true), AOMDV_TEST_QUICK);
         AddTestCase (new FailoverTest (run, false), AOMDV_TEST_QUICK);
         AddTestCase (new RouteErrorTest (run, true), AOMDV_TEST_QUICK);

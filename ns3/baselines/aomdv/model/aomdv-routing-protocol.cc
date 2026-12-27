@@ -1694,9 +1694,11 @@ RoutingProtocol::SendReplyByIntermediateNode (RoutingTableEntry & toDst, Routing
   // Vendoring fix (sim-tools#309): advertise the advertised hop count, the
   // longest path's, as RecvReply does; the fork gave the first path's, and a
   // receiver then accepts paths the loop-freedom rule excludes (section 3.1).
+  // Vendoring fix (sim-tools#310): and the lifetime of the path that answers. The
+  // fork ignored `expire` and gave the entry's, which can outlast every path.
   RrepHeader rrepHeader (/*prefix size=*/ 0, /*hops=*/ toDst.GetAdvertisedHopCount (), /*dst=*/ toDst.GetDestination (), 
                          /*dst seqno=*/ toDst.GetSeqNo (), /*origin=*/ toOrigin.GetDestination (),
-                         /*requestId=*/requestId, /*firstHop=*/ firstHop, /*lifetime=*/ toDst.GetLifeTime ());
+                         /*requestId=*/requestId, /*firstHop=*/ firstHop, /*lifetime=*/ expire);
 
   /* If the node we received a RREQ for is a neighbor we are
    * probably facing a unidirectional link... Better request a RREP-ack
@@ -1728,7 +1730,7 @@ RoutingProtocol::SendReplyByIntermediateNode (RoutingTableEntry & toDst, Routing
     {
       RrepHeader gratRepHeader (/*prefix size=*/ 0, /*hops=*/ toOrigin.PathFind ()->GetHopCount (), /*dst=*/ toOrigin.GetDestination (),
                                 /*dst seqno=*/ toOrigin.GetSeqNo (), /*origin=*/ toDst.GetDestination (), /*requestId=*/
-                                requestId, /*firstHop=*/ firstHop, /*lifetime=*/ toOrigin.GetLifeTime ());
+                                requestId, /*firstHop=*/ firstHop, /*lifetime=*/ toOrigin.PathFind ()->GetExpire ());
       Ptr<Packet> packetToDst = Create<Packet> ();
       packetToDst->AddHeader (gratRepHeader);
       TypeHeader type (AOMDVTYPE_RREP);
@@ -2278,6 +2280,7 @@ RoutingProtocol::SendRerrForLostRoutes (const std::map<Ipv4Address, uint32_t> & 
           packet->AddHeader (typeHeader);
           SendRerrMessage (packet, precursors);
           rerrHeader.Clear ();
+          precursors.clear ();
         }
       else
         {
