@@ -7,8 +7,14 @@
 # link. "AOMDV is last in every cell" does not hold for a correct AOMDV, and
 # AntHocNet's lead over the best native baseline is open against it.
 #
-# To fill in before the review: source_sha (the merge of the sim-tools#310 fix) and
-# image (campaign-image.yml's build of that commit on the shared ns-3.49 base).
+# To fill in before the review: source_sha, the merge of #1453 (the sim-tools#310
+# fix), and image, campaign-image.yml's build of it. v2.4.0-opspf-fix.yaml uses the
+# same image.
+#
+# BASE IMAGE: ns3-dev@sha256:87bdb0acc156af7e0622415801ec091d0cdcb8bc7fc3070bfe6897e3b63d96b9,
+# campaign-image.yml's default and the org-wide image of methodology.md. The paired
+# cells ran on this very base, so the image differs from theirs in this
+# repository's commit only. A newer base would add a second difference.
 #
 # PAIRING. The v2.4.0 anthocnet rows are from ns-3.42 and cannot be paired. The new
 # rows pair with the control arm of the repairwin-s2 campaign (#1408): anthocnet at
