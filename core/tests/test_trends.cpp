@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR GPL-2.0-only
-// Copyright (C) 2026 Daniel Henrique Joppi
+// Copyright (c) 2026 Daniel Joppi (https://github.com/swarm-routing)
 
 /*
  * Trend regressions on the discrete-event testbench (issue #155): claims the
@@ -203,12 +203,13 @@ void testDiffusionExtendsReach() {
     // proactiveMaxBroadcasts broadcasts. The adverts put a gradient one hop
     // further out for it to follow, so there is a distance that only diffusion
     // reaches. Find it by trend, not by a number: some distance works with it
-    // and not without, and none the other way round.
+    // and not without, and at none is it slower.
     int gained = 0;
     for (int hops = 2; hops <= 8; ++hops) {
         const double with = routeByProactiveAnts(hops, true);
         const double without = routeByProactiveAnts(hops, false);
         CHECK(with >= 0.0 || without < 0.0);
+        if (without >= 0.0) CHECK(with <= without);
         if (with >= 0.0) CHECK(with > 20.0);  // not before the destination joined
         if (with >= 0.0 && (without < 0.0 || with < without)) ++gained;
     }
