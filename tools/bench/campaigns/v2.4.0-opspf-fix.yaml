@@ -21,7 +21,9 @@
 # leo-walker16, whose last overhead columns are 106.33 193.39 instead of 106.32
 # 193.38. The same local build with the paired cell's own source (2fc688ce) gives
 # all 20 committed rows. So the source moves that row, not the build. The rule
-# assumes one source on both sides; the control below allows this one row.
+# asks for one source on both sides, and no image has the old source on the new
+# base. The local build links the two instead: it equals the old image at the old
+# source, and the control below asks the new image to equal it at the new one.
 #
 # PAIRING. The published claim is AntHocNet minus OPSPF, paired by seed. The new
 # rows pair with the committed anthocnet cells of the ns-3.49 generation:
@@ -57,36 +59,6 @@
 #      leo-starlink1, re-estimate, and stop and report on #1447 if the whole would
 #      exceed it. If the image control fails, the four starlink1 anthocnet cells
 #      would add about 240 minutes; they are not in this plan and need a new yes.
-generation:
-#   leo-walker16-anthocnet-v240leo-c349, leo-starlink1-anthocnet-v240leo-c349,
-#   leo-starlink1-storm-anthocnet-v240leo-c349-c6b05bff,
-#   sagin-walker16-anthocnet-v240sagin-c349, sagin-starlink1-anthocnet-v240sagin-c349,
-#   sagin-starlink1-storm-anthocnet-v240sagin-c349-cd90798f.
-# Same ns-3 release and seeds, but another image: the fix is not in theirs.
-#
-# Reading, fixed before dispatch:
-#   1. scenario_check.py results on each cell.
-#   2. Pairing check. For every seed and flow, the `# account` offered count and,
-#      for every seed, the `# handover` islFailures count equal the paired
-#      anthocnet cell's. If one differs, nothing is paired: stop and report.
-#      Image control: the `##RUN##` rows of the two anthocnet cells equal the
-#      committed ones byte for byte, but for leo-walker16 seed 17, which must read
-#      `##RUN## 17 anthocnet 91.98 68.03 193.00 10.69 106.33 193.39 2.51`.
-#      Any other difference: nothing is paired; stop, report on #1447, and ask for
-#      the anthocnet arm in the four starlink1 cells too.
-#   3. PDR, delay99 and NRL as means of 20 seeds with 95 % intervals, and AntHocNet
-#      minus OPSPF paired by seed, also with 95 % intervals: Student t for PDR and
-#      NRL, percentile bootstrap over the seeds for delay99 (10,000 resamples, fixed
-#      seed), as methodology.md asks. They replace the opspf rows of leo-walker.md
-#      and sagin.md, whatever their direction. The old cells stay.
-#   4. No old-minus-new opspf delta is quoted as an effect of ns-3 or of the image.
-#   5. ORDER. leo-walker16-opspf goes first, alone: it is the cheapest cell, the
-#      check of benchmark-cell.yml as #1427 changed it, and the one with a
-#      known answer (points 1 and 2 must pass; sim-tools measured 99.96 % with the
-#      same fix). The rest follows only if it validates.
-#   6. BUDGET: 300 runner-minutes (estimate on #1447: 200 to 300). Checked by hand:
-#      after leo-walker16, sagin-walker16 and leo-starlink1, re-estimate, and stop
-#      and report on #1447 if the whole would exceed it.
 generation: v240opspf-fix
 ref: main
 repo: swarm-routing/AntHocNet
