@@ -33,3 +33,7 @@ updates:
     directory: /requirements
     schedule:
       interval: monthly
+    ignore:
+      # Calibrated with LLVM 18 (requirements/README.md, #848).
+      - dependency-name: "clang-*"
+        update-types: ["version-update:semver-major"]

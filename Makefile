@@ -16,7 +16,7 @@
 #   make reproduce FIG=grid                     # re-render from committed data, diff the PNG
 #   make reproduce FIG=grid MODE=rerun NS3DIR=… # re-measure a cell, validate, render
 
-.PHONY: help build test lint check icmp-guard log-components ci shell core-test bench-core format ns3-doctor install-ns3 uninstall-ns3 clean reproduce reproduce-list
+.PHONY: help build test lint check icmp-guard log-components cell-deps ci shell core-test bench-core format ns3-doctor install-ns3 uninstall-ns3 clean reproduce reproduce-list
 
 # The org's standard target names (swarm-routing/.github#11); `org-sync check`
 # verifies the names, the recipes are this repository's own.
@@ -59,7 +59,11 @@ log-components: ## every ns-3 log component carries its module's prefix and is u
 	python3 -I tools/checks/check-log-components.py --self-test
 	python3 -I tools/checks/check-log-components.py
 
-check: lint test icmp-guard log-components ## the local subset of what CI gates on
+cell-deps: ## benchmark-cell.yml's build-mode dependencies are the locks' commits, as CI
+	python3 -I tools/checks/check-cell-deps.py --self-test
+	python3 -I tools/checks/check-cell-deps.py
+
+check: lint test icmp-guard log-components cell-deps ## the local subset of what CI gates on
 
 ci: check ## alias of check (CI itself runs .github/workflows/ci.yml)
 
