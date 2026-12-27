@@ -17,7 +17,6 @@ import importlib.util
 import io
 import json
 import os
-import re
 import sys
 import tempfile
 
@@ -444,15 +443,22 @@ def _plan_releases():
 
 @case("no plan has a top-level key twice (#1454)")
 def _plan_keys():
+    import yaml
+
     # PyYAML keeps the last one without a word, so an edit that leaves a plan's
-    # header twice would pass every other check.
+    # header twice would pass every other check. The composed nodes still hold both,
+    # however the key is written.
+    def twice(text):
+        keys = [k.value for k, _ in yaml.compose(text).value]
+        return sorted({k for k in keys if keys.count(k) > 1})
+
+    assert twice('a: 1\n"a": 2\nb : 3\nb: 4\nc: "x\n  c: y"\n') == ["a", "b"]
     plans = os.path.join(HERE, "campaigns")
     for name in sorted(os.listdir(plans)):
         if name.endswith(".yaml"):
             with open(os.path.join(plans, name), encoding="utf-8") as f:
-                keys = re.findall(r"^([A-Za-z_][\w-]*):", f.read(), re.MULTILINE)
-            twice = sorted({k for k in keys if keys.count(k) > 1})
-            assert not twice, f"{name}: {twice}"
+                found = twice(f.read())
+            assert not found, f"{name}: {found}"
 
 
 def main():

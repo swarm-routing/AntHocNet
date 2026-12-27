@@ -53,7 +53,10 @@
 #      check of benchmark-cell.yml as #1427 changed it, and the one with a
 #      known answer (points 1 and 2 must pass; sim-tools measured 99.96 % with the
 #      same fix). Then the two anthocnet controls. The rest follows only if all
-#      three validate.
+#      three validate. The dispatcher sends jobs in the order of `cells` below, so
+#      each of these three is sent with `ns3-campaign dispatch PLAN --cap 1`, which
+#      sends one job and only while no other cell run is active. Each is read
+#      before the next call. The next two go the same way, for point 6.
 #   6. BUDGET: 310 runner-minutes (estimate on #1447: 200 to 300 for opspf, about 10
 #      for the controls). Checked by hand: after the walker16 cells and
 #      leo-starlink1, re-estimate, and stop and report on #1447 if the whole would
@@ -72,6 +75,10 @@ arms:
   control: ""
 
 cells:
+  leo-walker16-opspf:
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
   leo-walker16-anthocnet:
     workflow: benchmark-cell.yml
     inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=anthocnet --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01"}
@@ -80,9 +87,9 @@ cells:
     workflow: benchmark-cell.yml
     inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=anthocnet --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
     blocks: [1]
-  leo-walker16-opspf:
+  sagin-walker16-opspf:
     workflow: benchmark-cell.yml
-    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01"}
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
     blocks: [1]
   leo-starlink1-opspf:
     workflow: benchmark-cell.yml
@@ -91,10 +98,6 @@ cells:
   leo-starlink1-storm-opspf:
     workflow: benchmark-cell.yml
     inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --massFailAt=150 --inclination=53 --minElevation=25 --islDown=0.01"}
-    blocks: [1]
-  sagin-walker16-opspf:
-    workflow: benchmark-cell.yml
-    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
     blocks: [1]
   sagin-starlink1-opspf:
     workflow: benchmark-cell.yml
