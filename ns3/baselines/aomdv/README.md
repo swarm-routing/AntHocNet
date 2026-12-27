@@ -179,9 +179,10 @@ All original copyright headers are preserved in the vendored files.
   21. A one-hop path's last hop was the neighbour; it is this node (section
      3.1). Once hellos made the relays next to a destination know it, they all
      advertised the same last hop, and a source kept one path only.
-  22. `ProcessHello` rewrote the neighbour entry's first path, which can be an
-     alternate one, into a second direct path. It now updates the direct one.
-     This one has no test of its own.
+  22. `ProcessHello` rewrote the neighbour entry's first path into a direct one.
+     It now looks the direct path up. This is a guard with no test: every packet
+     from a neighbour first runs `UpdateRouteToNeighbor`, which leaves the direct
+     path in front, so no scene reaches the old rewrite.
 - **Link breaks** ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)), against section 3.2.3 of the same paper and
   RFC 3561. The tests are in the same file; items 26 and 28 and the request
   half of item 27 have none of their own.

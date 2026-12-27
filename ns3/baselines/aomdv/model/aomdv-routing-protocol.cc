@@ -2065,8 +2065,8 @@ RoutingProtocol::ProcessHello (RrepHeader const & rrepHeader, Ipv4Address receiv
     }
   else
     {
-      // Vendoring fix (sim-tools#309): the direct path, which need not be the
-      // first one; the fork turned an alternate path into a second direct one.
+      // Vendoring fix (sim-tools#309): look the direct path up; the fork took
+      // the first path and rewrote it.
       RoutingTableEntry::Path *neighborPath = toNeighbor.PathLookup (rrepHeader.GetDst ());
       if (neighborPath == NULL)
         {

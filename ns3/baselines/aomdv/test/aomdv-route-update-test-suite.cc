@@ -172,7 +172,7 @@ protected:
     Simulator::Run ();
   }
 
-  /// The paths node `at` holds towards `dst`, next hop -> hop count, read from
+  /// The usable paths node `at` holds towards `dst`, next hop -> hop count, read from
   /// its printed table ("<gateway> TAB <own address> TAB <expiry> TAB <hops>"
   /// per path, after "<dst> TAB <flag>").
   std::map<std::string, int> Paths (uint32_t at, Ipv4Address dst)
@@ -190,8 +190,9 @@ protected:
       {
         if (!line.empty () && line[0] != '\t')
           {
-            inEntry = line.rfind (to.str (), 0) == 0;
+            const bool isDst = line.rfind (to.str (), 0) == 0;
             line = line.substr (line.find ('\t') + 1);
+            inEntry = isDst && line.rfind ("UP", 0) == 0;
           }
         std::smatch m;
         if (inEntry && std::regex_search (line, m, path))
