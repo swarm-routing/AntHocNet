@@ -112,7 +112,7 @@ jobs:
           mods='anthocnet;aomdv;gpsr;oracle;adaptive;routing-bench;wifi;mobility;applications;csma;aodv;olsr;dsdv;flow-monitor;point-to-point;mesh'
           if ./ns3 configure --help 2>/dev/null | grep -q filter-module-examples-and-tests; then
             ./ns3 configure --enable-tests --enable-examples \
-              --filter-module-examples-and-tests='anthocnet;oracle;adaptive;routing-bench' \
+              --filter-module-examples-and-tests='anthocnet;oracle;adaptive;routing-bench;aomdv' \
               --enable-modules="$mods"
             echo "RUN_TESTS=1" >> "$GITHUB_ENV"
           else
@@ -540,7 +540,7 @@ jobs:
           # Unquoted on use on purpose: it word-splits into two arguments (no
           # spaces inside; `;` is not a separator in an expansion).
           if ./ns3 configure --help 2>/dev/null | grep -q filter-module-examples-and-tests; then
-            tests='--enable-tests --filter-module-examples-and-tests=anthocnet;oracle;adaptive;routing-bench'
+            tests='--enable-tests --filter-module-examples-and-tests=anthocnet;oracle;adaptive;routing-bench;aomdv'
             echo "RUN_TESTS=1" >> "$GITHUB_ENV"
           else
             tests=''

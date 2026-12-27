@@ -228,9 +228,9 @@ Still open:
 - **There is no failover yet** ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)): a link break invalidates the whole
   entry, so the arm carries the cost of finding several paths without the
   benefit the paper reports. It is not a faithful AOMDV until that lands. In a
-  local check (4 paired seeds, `grid-rwp-tworay`; exploratory) items 15 to 20
-  took delivery from 70.9 to 68.7 %, NRL from 15.6 to 36.7 and `delay99` from
-  3.0 to 8.4 s.
+  local check (4 paired seeds, `grid-rwp-tworay`; exploratory) items 15 to 22
+  took delivery from 70.9 to 69.5 %, NRL from 15.6 to 36.9 and `delay99` from
+  3.0 to 8.1 s.
 
 - The audited-but-unguarded `PathFind ()->` sites (verdict table in #416):
   most need an interface-down/address-removal event, which no current
