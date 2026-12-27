@@ -1106,6 +1106,177 @@ private:
   }
 };
 
+/// Two interfaces per node, one network each (#1457). On network 0 S and D reach
+/// each other over A only, on network 1 over B only. One sender on S is bound to an
+/// interface, another is not.
+class TwoInterfacesTest : public TestCase
+{
+protected:
+  TwoInterfacesTest (const std::string &name, uint32_t run)
+    : TestCase (name + ", run " + std::to_string (run)), m_run (run)
+  {
+  }
+
+  enum { S, A, B, D, N };
+
+  void Build (bool hello)
+  {
+    RngSeedManager::SetSeed (1);
+    RngSeedManager::SetRun (m_run);
+    m_nodes.Create (N);
+    AomdvHelper routing;
+    routing.Set ("EnableHello", BooleanValue (hello));
+    // A relay that knows D from a hello would answer for it, on its network only.
+    routing.Set ("DestinationOnly", BooleanValue (true));
+    InternetStackHelper stack;
+    stack.SetRoutingHelper (bench::IcmpErrorGuardHelper (routing));  // NS3-001 (AntHocNet#843)
+    stack.Install (m_nodes);
+    const char *base[] = {"10.1.1.0", "10.1.2.0"};
+    for (uint32_t net = 0; net < 2; ++net)
+      {
+        SimpleNetDeviceHelper link;
+        m_devs[net] = link.Install (m_nodes);
+        Ipv4AddressHelper address;
+        address.SetBase (base[net], "255.255.255.0");
+        m_ifs[net] = address.Assign (m_devs[net]);
+        const uint32_t relay = net == 0 ? A : B;
+        for (uint32_t x = 0; x < N; ++x)
+          {
+            for (uint32_t y = x + 1; y < N; ++y)
+              {
+                if (x != relay && y != relay)
+                  {
+                    Cut (net, x, y);
+                  }
+              }
+          }
+        Cut (net, A, B);
+      }
+    m_sink = Socket::CreateSocket (m_nodes.Get (D), UdpSocketFactory::GetTypeId ());
+    m_sink->Bind (InetSocketAddress (Ipv4Address::GetAny (), PORT));
+  }
+
+  void Cut (uint32_t net, uint32_t x, uint32_t y)
+  {
+    Ptr<SimpleChannel> channel = DynamicCast<SimpleChannel> (m_devs[net].Get (0)->GetChannel ());
+    Ptr<SimpleNetDevice> dx = DynamicCast<SimpleNetDevice> (m_devs[net].Get (x));
+    Ptr<SimpleNetDevice> dy = DynamicCast<SimpleNetDevice> (m_devs[net].Get (y));
+    channel->BlackList (dx, dy);
+    channel->BlackList (dy, dx);
+  }
+
+  /// A socket on S towards D; `net` < 0 leaves it unbound.
+  Ptr<Socket> Sender (int net)
+  {
+    Ptr<Socket> source = Socket::CreateSocket (m_nodes.Get (S), UdpSocketFactory::GetTypeId ());
+    source->Bind ();
+    if (net >= 0)
+      {
+        source->BindToNetDevice (m_devs[net].Get (S));
+      }
+    source->Connect (InetSocketAddress (m_ifs[0].GetAddress (D), PORT));
+    return source;
+  }
+
+  /// The sizes of the packets D has received so far.
+  std::multiset<uint32_t> Received ()
+  {
+    while (Ptr<Packet> p = m_sink->Recv ())
+      {
+        m_received.insert (p->GetSize ());
+      }
+    return m_received;
+  }
+
+  static constexpr uint16_t PORT = 9;
+  NodeContainer m_nodes;
+  NetDeviceContainer m_devs[2];
+  Ipv4InterfaceContainer m_ifs[2];
+
+private:
+  uint32_t m_run;
+  Ptr<Socket> m_sink;
+  std::multiset<uint32_t> m_received;
+};
+
+/// The only route is on network 0. A packet bound to network 1 waits first in the
+/// queue: it is dropped when the reply arrives, and those behind it still leave.
+class BoundPacketInQueueTest : public TwoInterfacesTest
+{
+public:
+  BoundPacketInQueueTest (uint32_t run)
+    : TwoInterfacesTest ("a queued packet bound to another interface does not hold up the rest", run)
+  {
+  }
+
+private:
+  void DoRun () override
+  {
+    Build (false);
+    Cut (1, B, D);
+    Ptr<Socket> bound = Sender (1);
+    Ptr<Socket> open = Sender (-1);
+    Simulator::Schedule (Seconds (2), [bound, open] {
+      bound->Send (Create<Packet> (100));
+      open->Send (Create<Packet> (200));
+      open->Send (Create<Packet> (300));
+    });
+    Simulator::Stop (Seconds (4));
+    Simulator::Run ();
+    const std::multiset<uint32_t> received = Received ();
+    Simulator::Destroy ();
+    NS_TEST_EXPECT_MSG_EQ (received.count (100), 0, "no route on the interface it is bound to");
+    NS_TEST_EXPECT_MSG_EQ (received.count (200), 1, "the first packet behind it arrives");
+    NS_TEST_EXPECT_MSG_EQ (received.count (300), 1, "the second packet behind it arrives");
+  }
+};
+
+/// A limit of the arm, kept as in stock aodv (README): while a route is valid, a
+/// sender bound to an interface that the path in use does not leave by gets an error
+/// and no new discovery. Here the path in use breaks and the one on the other interface
+/// is left.
+class BoundSenderTest : public TwoInterfacesTest
+{
+public:
+  BoundSenderTest (uint32_t run)
+    : TwoInterfacesTest ("a sender bound to the lost interface gets an error, others go on", run)
+  {
+  }
+
+private:
+  void DoRun () override
+  {
+    Build (true);
+    Ptr<Socket> bound[] = {Sender (0), Sender (1)};
+    Ptr<Socket> open = Sender (-1);
+    int used = -1;  // the network of the path in use; jitter decides which
+    int after = 0;
+    Socket::SocketErrno error = Socket::ERROR_NOTERROR;
+    Simulator::Schedule (Seconds (2), [open] { open->Send (Create<Packet> (200)); });
+    Simulator::Schedule (Seconds (2.5), [&] {
+      const int sent[] = {bound[0]->Send (Create<Packet> (100)),
+                          bound[1]->Send (Create<Packet> (100))};
+      NS_TEST_ASSERT_MSG_EQ (sent[0] + sent[1], 99, "one bound sender is served, one refused");
+      used = sent[0] == 100 ? 0 : 1;
+    });
+    Simulator::Schedule (Seconds (2.6), [&] { Cut (used, S, used == 0 ? A : B); });
+    // By then S has missed the hellos; both paths were made to last 11 s.
+    Simulator::Schedule (Seconds (8), [&, open] {
+      after = bound[used]->Send (Create<Packet> (101));
+      error = bound[used]->GetErrno ();
+      open->Send (Create<Packet> (201));
+    });
+    Simulator::Stop (Seconds (9));
+    Simulator::Run ();
+    const std::multiset<uint32_t> received = Received ();
+    Simulator::Destroy ();
+    NS_TEST_EXPECT_MSG_EQ (received.count (100), 1, "sent while its interface has the path in use");
+    NS_TEST_EXPECT_MSG_EQ (after, -1, "refused once the only path left is on the other");
+    NS_TEST_EXPECT_MSG_EQ (error, Socket::ERROR_NOROUTETOHOST, "and told why");
+    NS_TEST_EXPECT_MSG_EQ (received.count (201), 1, "the unbound sender uses the path left");
+  }
+};
+
 class RouteUpdateTestSuite : public TestSuite
 {
 public:
@@ -1137,6 +1308,8 @@ public:
         AddTestCase (new SameNumberRequestTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new RetryTimerTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new PathTimeoutTest (run), AOMDV_TEST_QUICK);
+        AddTestCase (new BoundPacketInQueueTest (run), AOMDV_TEST_QUICK);
+        AddTestCase (new BoundSenderTest (run), AOMDV_TEST_QUICK);
       }
     AddTestCase (new PathRemovalTest (), AOMDV_TEST_QUICK);
     AddTestCase (new ErrorCapacityTest (), AOMDV_TEST_QUICK);
