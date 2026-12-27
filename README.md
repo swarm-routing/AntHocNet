@@ -337,8 +337,12 @@ To cite this implementation, use the “Cite this repository” button (from
 
 Both are recorded in `CITATION.cff`. Every other release's version DOI is in the
 [DOI record](CONTRIBUTING.md#doi-record) of `CONTRIBUTING.md`, which gains a row
-once Zenodo has archived a release; to reproduce a number, cite the release its
-table names. Please also cite the sources this
+once Zenodo has archived a release. To reproduce a number, cite the release its
+table names. If the table names a commit instead, cite that commit together with
+the first release that contains it (`git tag --contains COMMIT --sort=v:refname`,
+first line). For the CBR-source tables of the area, pause and scale pages
+(`3edbab6a`) that is `v1.8.0`, whose core and comparison harness are the same as
+at that commit. Please also cite the sources this
 implements (every work the repository relies on, with its role, is in
 [docs/references.bib](docs/references.bib)):
 
