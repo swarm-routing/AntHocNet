@@ -193,12 +193,10 @@ results.
   half needs CI.
 - Heavier, manual workflows: `benchmark-cell` (one harness cell, any
   harness, on one commit pinned by its `source_sha` input whatever the
-  dispatch ref, #905; with `image`, a thin caller of swarm-routing/.github's
-  `reusable-benchmark-cell.yml`, the campaign-image path every new number
-  takes; without, the legacy in-job build in a frozen ns-3 image, for replay
-  traces and a control's legacy arm; campaigns dispatch it through
-  `ns3-campaign` from swarm-routing/ns3-tools, legacy arms through
-  `tools/bench/campaign.py`; it replaced
+  dispatch ref, #905; a thin caller of swarm-routing/.github's
+  `reusable-benchmark-cell.yml` on a campaign image given by digest, plus a
+  job that records a replay trace; campaigns dispatch it through
+  `ns3-campaign` from swarm-routing/ns3-tools; it replaced
   `paper-benchmark` / `scenario-matrix` / `satellite-benchmark`, removed in
   v2.5.0, #746),
   `release.yml` (Commitizen bump + install-bundle; its images job publishes
