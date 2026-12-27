@@ -424,7 +424,8 @@ The trailing arms fail in different ways:
   before it is dropped. OLSR also refuses 8.20 % of offered sends at the
   source, for want of any route.
 - **AOMDV fails in routing.** Its book reads `route=45.57`. The arm
-  never formed an alternate path ([sim-tools#309](https://github.com/swarm-routing/sim-tools/issues/309)), and
+  stored one reverse path per discovery ([sim-tools#309](https://github.com/swarm-routing/sim-tools/issues/309)) and gave up
+  a route at the first broken link ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)), and
   what it does deliver arrives late (`delay99` 7.8 s).
 - **AntHocNet's loss is mostly reconvergence** (`route=4.40 [reconv=3.93]`).
 
