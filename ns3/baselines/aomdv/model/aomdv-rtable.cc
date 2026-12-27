@@ -204,28 +204,23 @@ void
 RoutingTableEntry::PathDelete (Ipv4Address id)
 {
   NS_LOG_FUNCTION (this << id);
-  for (std::vector<Path>::iterator i = m_pathList.begin (); i!= m_pathList.end (); ++i)
-  {
-    if (i->m_ipv4Route->GetGateway () == id)
-    {
-      NS_LOG_LOGIC ("Path " << id << " found");
-      m_pathList.erase (i);
-      m_numPaths -= 1;   //TODO
-    }
-  }
+  // Vendoring fix (sim-tools#310): the fork erased inside its own loop.
+  RemovePaths ([id] (const Path &path) { return path.GetNextHop () == id; });
+}
+
+template <typename Pred>
+void
+RoutingTableEntry::RemovePaths (Pred pred)
+{
+  m_pathList.erase (std::remove_if (m_pathList.begin (), m_pathList.end (), pred), m_pathList.end ());
+  m_numPaths = m_pathList.size ();
 }
 
 void 
 RoutingTableEntry::DeletePathFromInterface (Ipv4InterfaceAddress iface)
 {
-  for (std::vector<Path>::iterator j = m_pathList.begin (); j!= m_pathList.end (); ++j)
-    {
-      if (j->GetInterface () == iface)
-        {
-          std::vector<Path>::iterator tmp = j;
-          m_pathList.erase (tmp);
-        }
-    }
+  // Vendoring fix (sim-tools#310): as in PathDelete; it also kept the count.
+  RemovePaths ([&iface] (const Path &path) { return path.GetInterface () == iface; });
 }
 
 void 
@@ -349,22 +344,8 @@ RoutingTableEntry::PathGetMaxExpirationTime (void)
 void 
 RoutingTableEntry::PathPurge (void)
 {
-  Time now = Simulator::Now ();
-  bool cond;
-  do
-    {
-      cond = false;
-      for (std::vector<Path>::iterator i = m_pathList.begin (); i!= m_pathList.end (); ++i)
-        {
-          if (i->m_expire < now)
-            {
-              cond = true;
-              m_pathList.erase(i);
-              m_numPaths -= 1;
-              break;
-            }
-        }
-    } while(cond);
+  const Time now = Simulator::Now ();
+  RemovePaths ([now] (const Path &path) { return path.m_expire < now; });
 }
 
 bool
@@ -490,6 +471,15 @@ RoutingTableEntry::Invalidate (Time badLinkLifetime)
   m_flag = INVALID;
   m_reqCount = 0;
   m_lifeTime = badLinkLifetime + Simulator::Now ();
+  // Vendoring fix (sim-tools#310): a lost route has no paths, and its sequence
+  // number goes up (RFC 3561, 6.1 and 6.11). The next request then asks for a
+  // newer route, so no node that still holds the lost one can answer it.
+  PathAllDelete ();
+  m_advertisedHopCount = INFINITY2;
+  if (m_validSeqNo)
+    {
+      ++m_seqNo;
+    }
 }
 
 void
@@ -632,42 +622,61 @@ RoutingTable::SetEntryState (Ipv4Address id, RouteFlags state)
   return true;
 }
 
+// Vendoring fix (sim-tools#310): replaces GetListOfDestinationWithNextHop and
+// InvalidateRoutesWithDst, which took a route down with any one of its paths.
 void
-RoutingTable::GetListOfDestinationWithNextHop (Ipv4Address nextHop, std::map<Ipv4Address, uint32_t> & unreachable )
+RoutingTable::RemovePathsOver (Ipv4Address nextHop, const std::map<Ipv4Address, uint32_t> * reported,
+                               std::map<Ipv4Address, uint32_t> & lost)
 {
-  NS_LOG_FUNCTION (this);
+  NS_LOG_FUNCTION (this << nextHop);
   Purge ();
-  unreachable.clear ();
+  lost.clear ();
   for (std::map<Ipv4Address, RoutingTableEntry>::iterator i =
          m_ipv4AddressEntry.begin (); i != m_ipv4AddressEntry.end (); ++i)
     {
-      RoutingTableEntry::Path *p = i->second.PathLookup (nextHop);
-      if (p != NULL)
-        {  
-          NS_LOG_LOGIC ("Unreachable insert " << i->first << " " << i->second.GetSeqNo ());
-          unreachable.insert (std::make_pair (i->first, i->second.GetSeqNo ()));
+      RoutingTableEntry &entry = i->second;
+      if (entry.GetFlag () != VALID || entry.PathLookup (nextHop) == NULL
+          || (reported != NULL && reported->count (i->first) == 0))
+        {
+          continue;
         }
+      entry.PathDelete (nextHop);
+      if (!entry.PathEmpty ())
+        {
+          continue;
+        }
+      NS_LOG_LOGIC ("Invalidate route with destination address " << i->first);
+      entry.Invalidate (m_badLinkLifetime);
+      if (reported != NULL)
+        {
+          // The reporting node counted this loss already (RFC 3561, 6.11).
+          const uint32_t seqNo = reported->at (i->first);
+          if (int32_t (seqNo) - int32_t (entry.GetSeqNo ()) > 0)
+            {
+              entry.SetSeqNo (seqNo);
+            }
+        }
+      lost.insert (std::make_pair (i->first, entry.GetSeqNo ()));
     }
 }
 
-void
-RoutingTable::InvalidateRoutesWithDst (const std::map<Ipv4Address, uint32_t> & unreachable)
+bool
+RoutingTable::UsePath (Ipv4Address dst, Ipv4Address nextHop, Time lifetime)
 {
-  NS_LOG_FUNCTION (this);
-  Purge ();
-  for (std::map<Ipv4Address, RoutingTableEntry>::iterator i =
-         m_ipv4AddressEntry.begin (); i != m_ipv4AddressEntry.end (); ++i)
+  NS_LOG_FUNCTION (this << dst << nextHop << lifetime);
+  std::map<Ipv4Address, RoutingTableEntry>::iterator i = m_ipv4AddressEntry.find (dst);
+  if (i == m_ipv4AddressEntry.end () || i->second.GetFlag () != VALID)
     {
-      for (std::map<Ipv4Address, uint32_t>::const_iterator j =
-             unreachable.begin (); j != unreachable.end (); ++j)
-        {
-          if ((i->first == j->first) && (i->second.GetFlag () == VALID))
-            {
-              NS_LOG_LOGIC ("Invalidate route with destination address " << i->first);
-              i->second.Invalidate (m_badLinkLifetime);
-            }
-        }
+      return false;
     }
+  i->second.SetRreqCnt (0);
+  i->second.SetLifeTime (std::max (lifetime, i->second.GetLifeTime ()));
+  RoutingTableEntry::Path *path = i->second.PathLookup (nextHop);
+  if (path != NULL)
+    {
+      path->SetExpire (std::max (lifetime, path->GetExpire ()));
+    }
+  return true;
 }
 
 void
@@ -679,47 +688,26 @@ RoutingTable::DeleteAllRoutesFromInterface (Ipv4InterfaceAddress iface)
       return;
     }
   for (std::map<Ipv4Address, RoutingTableEntry>::iterator i =
-         m_ipv4AddressEntry.begin (); i != m_ipv4AddressEntry.end (); ++i)
-    {
-      i->second.DeletePathFromInterface (iface);
-    }
-}
-
-void
-RoutingTable::Purge ()
-{
-  NS_LOG_FUNCTION (this);
-  if (m_ipv4AddressEntry.empty ())
-    {
-      return;
-    }
-  for (std::map<Ipv4Address, RoutingTableEntry>::iterator i =
          m_ipv4AddressEntry.begin (); i != m_ipv4AddressEntry.end (); )
     {
-      if (i->second.GetLifeTime () < Seconds (0))
+      i->second.DeletePathFromInterface (iface);
+      // Vendoring fix (sim-tools#310): a valid entry with no path is
+      // dereferenced on the next packet; stock aodv erases the entry too.
+      if (i->second.GetFlag () == VALID && i->second.PathEmpty ())
         {
-          if (i->second.GetFlag () == INVALID)
-            {
-              std::map<Ipv4Address, RoutingTableEntry>::iterator tmp = i;
-              ++i;
-              m_ipv4AddressEntry.erase (tmp);
-            }
-          else if (i->second.GetFlag () == VALID)
-            {
-              NS_LOG_LOGIC ("Invalidate route with destination address " << i->first);
-              i->second.Invalidate (m_badLinkLifetime);
-              ++i;
-            }
-          else
-            {
-              ++i;
-            }
+          i = m_ipv4AddressEntry.erase (i);
         }
       else
         {
           ++i;
         }
     }
+}
+
+void
+RoutingTable::Purge ()
+{
+  Purge (m_ipv4AddressEntry);
 }
 
 void
@@ -733,7 +721,14 @@ RoutingTable::Purge (std::map<Ipv4Address, RoutingTableEntry> &table) const
   for (std::map<Ipv4Address, RoutingTableEntry>::iterator i =
          table.begin (); i != table.end (); )
     {
-      if (i->second.GetLifeTime () < Seconds (0))
+      // Vendoring fix (sim-tools#310): paths time out one by one (Marina & Das
+      // 2006, 3.2.3); a route ends with its last path.
+      if (i->second.GetFlag () == VALID)
+        {
+          i->second.PathPurge ();
+        }
+      if (i->second.GetLifeTime () < Seconds (0)
+          || (i->second.GetFlag () == VALID && i->second.PathEmpty ()))
         {
           if (i->second.GetFlag () == INVALID)
             {
