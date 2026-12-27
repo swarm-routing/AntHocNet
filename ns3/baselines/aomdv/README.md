@@ -158,7 +158,7 @@ All original copyright headers are preserved in the vendored files.
      verdict table lives in
      [#416](https://github.com/swarm-routing/AntHocNet/issues/416) (#416).
 - **The route update rules restored** ([sim-tools#309](https://github.com/swarm-routing/sim-tools/issues/309)), read against Fig. 9 and
-  section 3.2 of [Marina & Das 2006](https://doi.org/10.1002/wcm.432). Until this the arm ran as single-path AODV. Each item has
+  section 3.2 of [Marina & Das 2006](https://doi.org/10.1002/wcm.432). Until this the arm stored one reverse path per discovery. Each item has
   a test in `test/aomdv-route-update-test-suite.cc` that fails without it.
   15. `RecvRequest` tested `GetValidSeqNo ()` around the sequence-number
      branches. Every reverse route is valid, so the multipath branch was never
@@ -182,6 +182,22 @@ All original copyright headers are preserved in the vendored files.
   22. `ProcessHello` rewrote the neighbour entry's first path, which can be an
      alternate one, into a second direct path. It now updates the direct one.
      This one has no test of its own.
+- **Link breaks** ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)), against section 3.2.3 of the same paper and
+  RFC 3561. The tests are in the same file; items 26 and 28 and the request
+  half of item 27 have none of their own.
+  23. A break or a route error removes the paths over that neighbour only. The
+     route is invalidated, and reported, when no path is left; the fork did both
+     at the first break. The routines that remove paths erased inside their own
+     loops and did not keep the count.
+  24. A relay that forwards a reply records the precursors, as stock `aodv` does.
+     The fork dropped this, so no relay reported a break.
+  25. Paths time out one by one. The fork added the current time twice, never
+     removed an expired path, and extended copies of the paths in use.
+  26. Invalidating a route raises its sequence number (RFC 3561, 6.11).
+  27. A reply or a request with the number already known renews an inactive route
+     (RFC 3561, 6.7). Without it a destination that sends nothing itself stayed
+     lost until its entry was deleted.
+  28. The request retry timer is cancelled when the reply arrives.
 - **Fork semantics kept as-is** (faithful port, not a rewrite): the RREP
   forwarding path does not carry/decrement the `SocketIpTtlTag` (the fork
   dropped stock's TTL bookkeeping there), node-disjoint path computation is the
@@ -225,20 +241,27 @@ The full fix-by-fix ladder and per-site audit table are in #416.
 
 Still open:
 
-- **There is no failover yet** ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)): a link break invalidates the whole
-  entry, so the arm carries the cost of finding several paths without the
-  benefit the paper reports. It is not a faithful AOMDV until that lands. In a
-  local check (4 paired seeds, `grid-rwp-tworay`; exploratory) items 15 to 22
-  took delivery from 70.9 to 69.5 %, NRL from 15.6 to 36.9 and `delay99` from
-  3.0 to 8.1 s.
+- **No campaign has measured the arm since items 15 to 28.** A local check
+  (4 seeds, AOMDV or AODV alone, ns-3.49; exploratory, not a published number):
+
+  | cell | arm | PDR % | NRL | `delay99` s |
+  |---|---|---|---|---|
+  | grid-rwp-tworay | before item 15 | 70.9 | 15.6 | 3.01 |
+  | | items 15 to 22 | 69.5 | 36.9 | 8.07 |
+  | | items 15 to 28 | 89.8 | 14.3 | 0.17 |
+  | | stock `aodv` | 88.1 | 34.2 | 0.58 |
+  | grid-rwp-nakagami | before item 15 | 65.7 | 24.0 | 4.01 |
+  | | items 15 to 22 | 64.1 | 37.0 | 6.54 |
+  | | items 15 to 28 | 79.8 | 14.8 | 0.67 |
+  | | stock `aodv` | 74.1 | 40.5 | 0.74 |
 
 - The audited-but-unguarded `PathFind ()->` sites (verdict table in #416):
   most need an interface-down/address-removal event, which no current
   scenario scripts for aomdv, but they are one topology change away.
 - Known-inert machinery, documented in #416: the RREP-ACK timer is armed but
-  never scheduled (unidirectional-link blacklisting does nothing), and the
-  originator's RREQ retry timer is never cancelled on success (spurious
-  rediscoveries).
+  never scheduled (unidirectional-link blacklisting does nothing).
+- A packet that the MAC gave up on is lost, not sent over another path. The
+  paper calls that salvaging optional.
 
 - No benchmark numbers — measurement is phase 3 of the
   [v1.5.0 campaign](../../../docs/benchmarks/v1.5.0-campaign.md); acceptance is

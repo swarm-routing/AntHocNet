@@ -624,12 +624,12 @@ The paragraph this produces, in the form the paper will use it:
 > issue's remaining acceptance bar (directional agreement with Marina & Das
 > 2001 under a measured campaign).
 
-> **Update (2026-12-27): the arm was single-path until now.** A misplaced
-> condition kept it from ever storing a second path ([sim-tools#309](https://github.com/swarm-routing/sim-tools/issues/309)),
-> so every AOMDV number published so far, the v2.4.0 grid rows included, is a
-> single-path protocol's. The route update rules are fixed; failover on a link
-> break is still missing ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)).
-> The clause "no multipath protocol" below therefore stands.
+> **Update (2026-12-27): the arm was not a working AOMDV until now.** A
+> misplaced condition kept it from ever storing a second reverse path ([sim-tools#309](https://github.com/swarm-routing/sim-tools/issues/309)),
+> and a link break took down the whole route without telling its users
+> ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)). Every AOMDV number published so far, the v2.4.0 grid rows
+> included, was measured before both fixes. The clause "no multipath protocol"
+> below therefore stands until a rerun.
 
 ### Deferred by design — the RL / DRL baseline
 

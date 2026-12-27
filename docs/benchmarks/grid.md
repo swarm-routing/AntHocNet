@@ -85,9 +85,9 @@ try:
 
 **Native set:** AntHocNet, AODV, OLSR, DSDV, AOMDV (the family these protocols were built for), the oracle. Nothing is retired here; AOMDV joins the grid from v2.4.0.
 
-> **The AOMDV rows below were measured before the multipath fix** ([sim-tools#309](https://github.com/swarm-routing/sim-tools/issues/309)). The arm stored one path
-> per discovery, so these rows are a single-path protocol's, not AOMDV's. They
-> stay as measured until a rerun is decided.
+> **The AOMDV rows below were measured before the multipath fix** ([sim-tools#309](https://github.com/swarm-routing/sim-tools/issues/309)) **and the link-break fix** ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)). The arm stored one reverse
+> path per discovery and gave up a route at the first broken link, so these rows
+> are not AOMDV's and are too low. They stay as measured until a rerun is decided.
 
 #### rwp-tworay
 
