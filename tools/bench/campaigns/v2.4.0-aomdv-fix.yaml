@@ -8,8 +8,7 @@
 # AntHocNet's lead over the best native baseline is open against it.
 #
 # To fill in before the review: source_sha, the merge of #1453 (the sim-tools#310
-# fix), and image, campaign-image.yml's build of it. v2.4.0-opspf-fix.yaml uses the
-# same image.
+# fix), and image, campaign-image.yml's build of it.
 #
 # BASE IMAGE: ns3-dev@sha256:87bdb0acc156af7e0622415801ec091d0cdcb8bc7fc3070bfe6897e3b63d96b9,
 # campaign-image.yml's default and the org-wide image of methodology.md. The paired
@@ -45,7 +44,14 @@
 #      native baselines follows from it.
 #   6. No old-minus-new aomdv delta is quoted as an effect of ns-3 or of the image.
 #   7. The FANET and VANET AOMDV rows are retired there and are not rerun.
-#   8. BUDGET: 500 runner-minutes, checked by hand. Estimate: 320 for aomdv (the 299
+#   8. WORDING. Wherever text compares the aomdv rows with stock ns-3 `aodv`, it
+#      says that stock `aodv` leaves out RFC 3561, section 6.11, step 1: it does not
+#      raise a lost route's sequence number, and this arm does
+#      (swarm-routing/sim-tools#577, which holds the 20-seed check). It quotes the
+#      arm without that step next to the row: 78.7 instead of 83.5 % PDR on Nakagami,
+#      91.1 instead of 91.4 % on two-ray, `aodv` at 74.1 and 88.1 % (4 seeds,
+#      exploratory; table on #1450). No text credits the whole gap to multipath.
+#   9. BUDGET: 500 runner-minutes, checked by hand. Estimate: 320 for aomdv (the 299
 #      measured minutes of the paired cells, times the event ratio of the two arms
 #      in local runs: 1.57 on two-ray, 0.75 on Nakagami) plus 23 for the control.
 #      Dispatch the image control and the two rwp cells first, re-estimate, and stop
