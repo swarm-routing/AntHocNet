@@ -1,14 +1,14 @@
 # swarm-routing/sim-tools#309, swarm-routing/sim-tools#310: rerun of the `aomdv`
-# rows of the six MANET grid cells with the corrected arm. DRAFT: not dispatched,
-# and not to be merged or dispatched before the maintainer has decided the rerun.
+# rows of the six MANET grid cells with the corrected arm. Not to be dispatched
+# before the maintainer has decided the rerun on swarm-routing/sim-tools#310.
 #
 # The published AOMDV rows (v2.4.0, docs/benchmarks/grid.md) come from an arm that
 # stored one reverse path per discovery and gave up a route at the first broken
 # link. "AOMDV is last in every cell" does not hold for a correct AOMDV, and
 # AntHocNet's lead over the best native baseline is open against it.
 #
-# To fill in before the review: source_sha, the merge of #1453 (the sim-tools#310
-# fix), and image, campaign-image.yml's build of it.
+# source_sha is the merge of #1453, the sim-tools#310 fix; image is
+# campaign-image.yml's build of it (run TBD).
 #
 # BASE IMAGE: ns3-dev@sha256:87bdb0acc156af7e0622415801ec091d0cdcb8bc7fc3070bfe6897e3b63d96b9,
 # campaign-image.yml's default and the org-wide image of methodology.md. The paired
@@ -63,7 +63,7 @@
 generation: aomdv-fix
 ref: main
 repo: swarm-routing/AntHocNet
-source_sha: TBD
+source_sha: f80cd921b65521eeeaea6d61c786bf32c90e6686
 image: TBD
 program: routing-compare
 freeze: true
