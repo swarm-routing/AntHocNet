@@ -1262,9 +1262,13 @@ RoutingProtocol::UpdateRouteToNeighbor (Ipv4Address sender, Ipv4Address receiver
       RoutingTableEntry newEntry (/*dst=*/ sender, /*validSeqNo=*/ false, /*seqno=*/ 0, 
                                   /*lifeTime=*/ m_activeRouteTimeout);
       // Vendoring fix (#296): path before AddRoute (see SetIpv4 note).
+      // Vendoring fix (sim-tools#309): the last hop of a one-hop path is this
+      // node, not the neighbour (section 3.1). With the neighbour there, all
+      // relays next to a destination advertised the same last hop, and a source
+      // took their paths for one.
       newEntry.PathInsert (/*device=*/ dev, /*nextHop=*/ sender, /*hop=*/ 1, 
                            /*expireTime=*/ m_activeRouteTimeout, 
-                           /*lastHop=*/ sender, 
+                           /*lastHop=*/ receiver, 
                            /*iface=*/ m_ipv4->GetAddress (m_ipv4->GetInterfaceForAddress (receiver), 0));
       m_routingTable.AddRoute (newEntry);
     }
@@ -1294,7 +1298,7 @@ RoutingProtocol::UpdateRouteToNeighbor (Ipv4Address sender, Ipv4Address receiver
           // Vendoring fix (#296): path before Update (see SetIpv4 note).
           newEntry.PathInsert (/*device=*/ dev, /*nextHop=*/ sender, /*hop=*/ 1, 
                                /*expireTime=*/ std::max (m_activeRouteTimeout, toNeighbor.GetLifeTime ()), 
-                               /*lastHop=*/ sender, 
+                               /*lastHop=*/ receiver, 
                                /*iface=*/ m_ipv4->GetAddress (m_ipv4->GetInterfaceForAddress (receiver), 0));
           m_routingTable.Update (newEntry);
         }
@@ -1475,7 +1479,7 @@ RoutingProtocol::RecvRequest (Ptr<Packet> p, Ipv4Address receiver, Ipv4Address s
                                   /*timeLife=*/ m_activeRouteTimeout);
       // Vendoring fix (#296): path before AddRoute (see SetIpv4 note).
       newEntry.PathInsert (dev, src, 1, 
-                           m_activeRouteTimeout, src, 
+                           m_activeRouteTimeout, receiver, 
                            m_ipv4->GetAddress (m_ipv4->GetInterfaceForAddress (receiver), 0));
       m_routingTable.AddRoute (newEntry);
     }
@@ -2060,14 +2064,20 @@ RoutingProtocol::ProcessHello (RrepHeader const & rrepHeader, Ipv4Address receiv
       // Vendoring fix (#296): path before AddRoute (see SetIpv4 note).
       newEntry.PathInsert (/*device=*/ dev, /*nextHop=*/ rrepHeader.GetDst (), /*hop=*/ 1, 
                            /*expireTime=*/ rrepHeader.GetLifeTime (), 
-                           /*lastHop=*/ rrepHeader.GetFirstHop (), 
+                           /*lastHop=*/ receiver, 
                            /*iface=*/ m_ipv4->GetAddress (m_ipv4->GetInterfaceForAddress (receiver), 0));
       m_routingTable.AddRoute (newEntry);
 
     }
   else
     {
-      RoutingTableEntry::Path *neighborPath = toNeighbor.PathFind ();
+      // Vendoring fix (sim-tools#309): the direct path, which need not be the
+      // first one; the fork turned an alternate path into a second direct one.
+      RoutingTableEntry::Path *neighborPath = toNeighbor.PathLookup (rrepHeader.GetDst ());
+      if (neighborPath == NULL)
+        {
+          return;  // RecvAomdv has just stored it (UpdateRouteToNeighbor)
+        }
       toNeighbor.SetLifeTime (std::max (Time (m_allowedHelloLoss * m_helloInterval), toNeighbor.GetLifeTime ()));
       toNeighbor.SetSeqNo (rrepHeader.GetDstSeqno ());
       toNeighbor.SetValidSeqNo (true);

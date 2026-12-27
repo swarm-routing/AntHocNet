@@ -176,6 +176,12 @@ All original copyright headers are preserved in the vendored files.
      originator was the neighbour, so a destination replaced its direct path
      with the next copy's.
   20. An originator that heard its own request stored a route to itself.
+  21. A one-hop path's last hop was the neighbour; it is this node (section
+     3.1). Once hellos made the relays next to a destination know it, they all
+     advertised the same last hop, and a source kept one path only.
+  22. `ProcessHello` rewrote the neighbour entry's first path, which can be an
+     alternate one, into a second direct path. It now updates the direct one.
+     This one has no test of its own.
 - **Fork semantics kept as-is** (faithful port, not a rewrite): the RREP
   forwarding path does not carry/decrement the `SocketIpTtlTag` (the fork
   dropped stock's TTL bookkeeping there), node-disjoint path computation is the

@@ -62,7 +62,8 @@ protected:
   {
   }
 
-  void Build (uint32_t n, const std::set<std::pair<uint32_t, uint32_t>> &links)
+  void Build (uint32_t n, const std::set<std::pair<uint32_t, uint32_t>> &links,
+              bool hello = false)
   {
     RngSeedManager::SetSeed (1);
     RngSeedManager::SetRun (m_run);
@@ -86,7 +87,7 @@ protected:
     AomdvHelper routing;
     // Without hellos no node knows another beforehand, so every route comes
     // from the discoveries made here.
-    routing.Set ("EnableHello", BooleanValue (false));
+    routing.Set ("EnableHello", BooleanValue (hello));
     // Nor may a gratuitous reply replace a route before it is read.
     routing.Set ("GratuitousReply", BooleanValue (false));
     InternetStackHelper stack;
@@ -172,8 +173,11 @@ private:
 class DiamondTest : public SceneTest
 {
 public:
-  DiamondTest (uint32_t run)
-    : SceneTest ("one discovery on a diamond leaves two paths at each end", run)
+  DiamondTest (uint32_t run, bool hello)
+    : SceneTest (std::string ("one discovery on a diamond leaves two paths at each end, ")
+                     + (hello ? "with hellos" : "without hellos"),
+                 run),
+      m_hello (hello)
   {
   }
 
@@ -190,7 +194,7 @@ private:
 
   void DoRun () override
   {
-    Build (4, {{S, A}, {S, B}, {A, D}, {B, D}});
+    Build (4, {{S, A}, {S, B}, {A, D}, {B, D}}, m_hello);
     Ptr<Socket> sink = Socket::CreateSocket (m_nodes.Get (D), UdpSocketFactory::GetTypeId ());
     sink->Bind (InetSocketAddress (Ipv4Address::GetAny (), PORT));
     sink->SetRecvCallback (MakeCallback (&DiamondTest::Receive, this));
@@ -203,11 +207,15 @@ private:
 
     // The scene itself works, so a failure below is about the second path.
     NS_TEST_ASSERT_MSG_EQ (m_received, 1, "the packet crosses the diamond");
-    NS_TEST_EXPECT_MSG_EQ (reverse, true, "D holds a reverse path over A and one over B");
+    if (!m_hello)
+      {
+        NS_TEST_EXPECT_MSG_EQ (reverse, true, "D holds a reverse path over A and one over B");
+      }
     NS_TEST_EXPECT_MSG_EQ (forward, true, "S holds a next hop over A and one over B");
     NS_TEST_EXPECT_MSG_EQ (self, true, "S holds no route to itself");
   }
 
+  bool m_hello;  ///< the relays then know D and answer themselves; D hears no request
   uint32_t m_received = 0;
 };
 
@@ -330,7 +338,8 @@ public:
     // The relays' rebroadcast jitter decides which copy arrives first.
     for (uint32_t run = 1; run <= 5; ++run)
       {
-        AddTestCase (new DiamondTest (run), AOMDV_TEST_QUICK);
+        AddTestCase (new DiamondTest (run, false), AOMDV_TEST_QUICK);
+        AddTestCase (new DiamondTest (run, true), AOMDV_TEST_QUICK);
         AddTestCase (new TriangleTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new NeighbourDestinationTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new RelayReplyTest (run), AOMDV_TEST_QUICK);
