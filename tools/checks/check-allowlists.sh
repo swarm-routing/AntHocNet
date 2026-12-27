@@ -229,7 +229,7 @@ else
             echo "  one of their scripts names '$name': take it out of the pattern (#887)."
             fail=1
         fi
-    done < <(git ls-files tools .github/actions requirements | grep -vE '\.md$' | grep -E "$free")
+    done < <(git ls-files | grep -vE '\.md$' | grep -E "$free")
 fi
 
 if [ "$fail" -ne 0 ]; then
