@@ -306,7 +306,9 @@ private:
     // data path
     void DeferredRouteOutput(Ptr<const Packet> p, const Ipv4Header& header,
                              UnicastForwardCallback ucb, ErrorCallback ecb);
-    void FlushQueue(::anthocnet::core::NodeAddress coreDest);
+    /// Forward the packets held for `coreDest`. `newestReported`: the core has
+    /// already reported the newest one's Unicast to the observer.
+    void FlushQueue(::anthocnet::core::NodeAddress coreDest, bool newestReported = false);
     /// Repair wait expired ([1] §3.5, D6): drop the packets queued for
     /// `coreDest`, firing their error callbacks.
     void DiscardQueue(::anthocnet::core::NodeAddress coreDest);
@@ -415,6 +417,8 @@ private:
     double m_linkLifetimeRange;        ///< range (m) the LET prediction assumes
     double m_linkLifetimeHorizon;      ///< LET (s) at or above which no discount applies
     double m_linkLifetimeFloor;        ///< smallest weight a predicted-short link keeps
+    bool m_enableRetryBudget;          ///< limit held-data retries in the core (#760)
+    double m_retryInitialInterval;     ///< the retry budget's first wait (s)
     bool m_enableQuietMode;            ///< back proactive ants off on stable routes (#571)
     double m_quietTolerance;           ///< relative pheromone change still "stable"
     double m_quietBackoffFactor;       ///< geometric back-off growth, in rounds

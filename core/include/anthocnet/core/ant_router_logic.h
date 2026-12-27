@@ -225,8 +225,31 @@ public:
     /// browser adapter.
     void onDataPacket(NodeAddress dest, NodeAddress prevHop, std::vector<RouteDecision>& out);
 
+    /// Decide what to do with data the adapter already holds for `dest`, asked
+    /// from its retry timer (issue #21), into `out` (cleared first): a Unicast
+    /// without an ant when a route has formed (send the held data), else the
+    /// reactive ant that retries discovery, or nothing when the retry budget
+    /// (Config::enableRetryBudget) says to wait. Without the budget every call
+    /// that finds no route retries.
+    void onPendingData(NodeAddress dest, std::vector<RouteDecision>& out);
+
 private:
     std::uint32_t nextSeq() { return seqNum_++; }
+
+    /// Launch a reactive ant from this node toward `dest` now: the origin's
+    /// decision, steered when directed discovery is on.
+    RouteDecision launchReactive(NodeAddress dest);
+
+    struct RetryState;
+    /// #760: the back-off state for `dest`, started at the first wait.
+    RetryState& retryState(NodeAddress dest);
+
+    /// #760: a route to `dest` formed: its back-off, and the ants other nodes
+    /// sent to find it, belong to the past outage.
+    void endRetries(NodeAddress dest);
+
+    /// #760: remember another node's reactive ant for `dest`.
+    void noteHeardReactive(NodeAddress dest);
 
     /// Turn a forward/notification ant into a Broadcast decision, honouring its
     /// broadcastBudget: an untracked ant (-1) always broadcasts; a budgeted ant
@@ -304,8 +327,20 @@ private:
     /// a neighbour are erased with it (loseNeighbor), so it is bounded by the
     /// same (dest, neighbour) set as the regular pheromone table.
     std::map<std::pair<NodeAddress, NodeAddress>, double> hopEstimate_;
-    std::map<NodeAddress, double> lastReactive_;    ///< dest -> last reactive-ant time
-    std::map<NodeAddress, double> lastRepair_;      ///< dest -> last repair-ant time
+    std::map<NodeAddress, double> lastReactive_;  ///< dest -> last reactive-ant time
+    std::map<NodeAddress, double> lastRepair_;    ///< dest -> last repair-ant time
+    /// #760: the back-off of one outage, for a destination this node has data
+    /// for. Filled only when Config::enableRetryBudget; erased when a route
+    /// forms.
+    struct RetryState {
+        double wait = 0.0;      ///< current wait (s)
+        bool launched = false;  ///< an ant went out in this outage
+    };
+    std::map<NodeAddress, RetryState> retry_;
+    /// #760: dest -> last reactive ant heard from another node. Filled only
+    /// when Config::enableRetryBudget, by any ant received, so it holds at
+    /// most maxHistory destinations (golden rule 5); erased when a route forms.
+    std::map<NodeAddress, double> heardReactive_;
     std::map<NodeAddress, double> repairDeadline_;  ///< dest -> repair wait expiry (D6)
     std::map<NodeAddress, int>
         txFailures_;  ///< next hop -> consecutive MAC tx-failures (detector D debounce)
