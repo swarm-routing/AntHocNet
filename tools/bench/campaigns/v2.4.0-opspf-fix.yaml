@@ -6,7 +6,7 @@
 # flood undid the repair at some nodes. Only the opspf arm reads those floods,
 # so only its cells run. Flags and seeds 1-20 are v2.4.0's.
 #
-# To fill in before the review: source_sha (the merge of #1451) and image
+# source_sha is the merge of #1451. To fill in before the review: image
 # (campaign-image.yml's build of that commit on the shared ns-3.49 base).
 #
 # PAIRING. The published claim is AntHocNet minus OPSPF, paired by seed. The new
@@ -32,7 +32,7 @@
 generation: v240opspf-fix
 ref: main
 repo: swarm-routing/AntHocNet
-source_sha: TBD
+source_sha: 33409a6bbc6ce9781549ff8eedd6c4d69379bb93
 image: TBD
 program: leo-walker
 freeze: true
