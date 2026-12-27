@@ -23,8 +23,8 @@ definitions are in [metrics.md](benchmarks/metrics.md).
 > ([control](benchmarks/v2.6.0-harness-control.md)).
 >
 > **Since v2.7.0 the harness and the readers live in
-> [swarm-routing/ns3-tools](https://github.com/swarm-routing/ns3-tools)**
-> ([ns3-tools#29](https://github.com/swarm-routing/ns3-tools/issues/29)):
+> [swarm-routing/sim-tools](https://github.com/swarm-routing/sim-tools)**
+> ([ns3-tools#29](https://github.com/swarm-routing/sim-tools/issues/29)):
 > `routing-bench` and the `ns3_tool` Python package (`bench_parse`,
 > `stats_util`, `native_view`, `comparator_view`, `pool_runs`,
 > `sweep_summary`). This repository builds and reads with the release that
@@ -112,7 +112,7 @@ runs one at the pinned version (it fetches and checks the wheel first), and
 `pip install` of the same wheel gives the `ns3-bench-parse`, `ns3-native-view`,
 `ns3-comparator-view`, `ns3-pool-runs` and `ns3-sweep-summary` commands.
 `scenario_check.py` stays here: it carries this repository's own rules
-(listed on [ns3-tools#29](https://github.com/swarm-routing/ns3-tools/issues/29)).
+(listed on [ns3-tools#29](https://github.com/swarm-routing/sim-tools/issues/29)).
 
 | tool | does |
 |---|---|
@@ -121,7 +121,7 @@ runs one at the pinned version (it fetches and checks the wheel first), and
 | `tools/ns3_tools.py run bench_parse --ab A B --proto X` | paired per-seed deltas of one arm between two files, with t and bootstrap CIs and a noise verdict |
 | `tools/ns3_tools.py run bench_parse --get FIELD --from run\|table\|csv\|paths --proto X -` | one field of one arm's result, read by name: a `##RUN##` metric, a summary-table metric, a `--csv` column by its header name, or a `# paths` key |
 | `tools/ns3_tools.py run comparator_view` | arm-versus-arm readings: anchors, and arms paired against committed control cells |
-| `ns3-campaign plan/dispatch/collect` (swarm-routing/ns3-tools) | a set of cells × arms run on the `benchmark-cell` workflow on one pinned `source_sha`, throttled, then collected |
+| `ns3-campaign plan/dispatch/collect` (swarm-routing/sim-tools) | a set of cells × arms run on the `benchmark-cell` workflow on one pinned `source_sha`, throttled, then collected |
 
 The CI gates in `tools/checks/` read marker lines through the same reader,
 with `bench_parse --get`, never by awk column position (#791). A marker
@@ -193,7 +193,7 @@ the smallest complete arm (about 270 lines), and install it with `AdaptiveHelper
 ### Registering an arm
 
 An arm is a class derived from `ns3::bench::Arm`
-([`routing-bench-arm.h`](https://github.com/swarm-routing/ns3-tools/blob/v0.1.0/ns3/routing-bench/model/routing-bench-arm.h)),
+([`routing-bench-arm.h`](https://github.com/swarm-routing/sim-tools/blob/v0.1.0/ns3/routing-bench/model/routing-bench-arm.h)),
 created fresh for every (seed, arm) run. Three hooks are required:
 
 - `Name()`, the `--protocols` token;
@@ -205,7 +205,7 @@ The optional hooks cover everything else the harness used to special-case:
 own devices (`hwmp`), post-stack wiring (`gpsr`), trace connections, refused
 sends added back to the offered load (`oracle`, `olsr`), extra diagnostics,
 self-checks and the replay. The stock arms in
-[`stock-arms.cc`](https://github.com/swarm-routing/ns3-tools/blob/v0.1.0/ns3/routing-bench/helper/stock-arms.cc)
+[`stock-arms.cc`](https://github.com/swarm-routing/sim-tools/blob/v0.1.0/ns3/routing-bench/helper/stock-arms.cc)
 and the module arms are the worked examples; Q-routing's is a dozen lines
 ([`adaptive-bench-arms.cc`](https://github.com/swarm-routing/AntHocNet/blob/main/ns3/baselines/adaptive/helper/adaptive-bench-arms.cc)).
 
@@ -253,7 +253,7 @@ two vendored arms once compiled, passed CI and forwarded nothing
 **Today (v2.7.0):**
 
 - The harness and the readers are
-  [swarm-routing/ns3-tools](https://github.com/swarm-routing/ns3-tools)
+  [swarm-routing/sim-tools](https://github.com/swarm-routing/sim-tools)
   releases: `routing-bench-<ver>.tar.gz` (the harness and the stock arms,
   for `contrib/`) and the `ns3_tool` wheel (the readers, with the
   versioned marker contract). Use them without AntHocNet.
@@ -270,9 +270,9 @@ two vendored arms once compiled, passed CI and forwarded nothing
   `routing-compare`, or use `AdaptiveHelper` in your own program.
 
 **Planned:** the bring-your-own-protocol tutorial with an arm template is
-[ns3-tools#4](https://github.com/swarm-routing/ns3-tools/issues/4), and the
+[ns3-tools#4](https://github.com/swarm-routing/sim-tools/issues/4), and the
 vendored arms move to ns3-tools later
-([ns3-tools#34](https://github.com/swarm-routing/ns3-tools/issues/34)). See the
+([ns3-tools#34](https://github.com/swarm-routing/sim-tools/issues/34)). See the
 [roadmap](roadmap.md) for the exit criteria.
 
 ### The ns3-tools pin
@@ -302,7 +302,7 @@ checkout instead, for work on a bump only.
 **Bumping it** is a PR that changes every line of the lock together:
 
 1. Take the new tag's commit:
-   `git ls-remote https://github.com/swarm-routing/ns3-tools refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'`
+   `git ls-remote https://github.com/swarm-routing/sim-tools refs/tags/vX.Y.Z 'refs/tags/vX.Y.Z^{}'`
    prints the commit on the `^{}` line for an annotated tag, and on the tag's
    own line for a lightweight one. Take the two sha256 from the release's
    `SHA256SUMS`.

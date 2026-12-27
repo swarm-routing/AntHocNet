@@ -122,11 +122,11 @@ make test
 
 (Builds `core/` with CMake and runs the ctest suite — no simulator needed. The
 core is C++23: it needs CMake 3.20+ and a C++23 compiler, GCC 11+ or Clang 14+.
-It builds on [swarm-core](https://github.com/swarm-routing/ns3-swarm-core)'s
+It builds on [swarm-core](https://github.com/swarm-routing/swarm-core)'s
 `core/`, at the release `swarm-core.lock` names: its vcpkg port with
 `make test VCPKG_ROOT=/path/to/vcpkg`, as CI, or else that release's tarball,
 checked by its SHA256; offline, pass a local checkout:
-`make test SWARM_CORE_DIR=/path/to/ns3-swarm-core/core`.)
+`make test SWARM_CORE_DIR=/path/to/swarm-core/core`.)
 
 ### Install on NS-3
 
@@ -398,7 +398,7 @@ What is planned and in progress here: the issues labelled [`epic`](https://githu
 
 | Epic | Status | Sub-issues closed |
 |------|--------|-------------------|
-| [#64](https://github.com/swarm-routing/AntHocNet/issues/64) Abstract discrete-event testbench in core/tests — trend regression without a simulator | In progress | 1 / 2 |
+| [#64](https://github.com/swarm-routing/AntHocNet/issues/64) Abstract discrete-event testbench in core/tests — trend regression without a simulator | In progress | 2 / 2 |
 | [#109](https://github.com/swarm-routing/AntHocNet/issues/109) Publish the AntHocNet implementation (reproducibility + cross-simulator paper) | In progress | 1 / 4 |
 | [#328](https://github.com/swarm-routing/AntHocNet/issues/328) 5-star open-source packaging — visibility, supply-chain trust, onboarding, docs site | In progress | 23 / 25 |
 | [#1068](https://github.com/swarm-routing/AntHocNet/issues/1068) developer experience: a newcomer can build, test and contribute from the docs alone | In progress | 1 / 1 |

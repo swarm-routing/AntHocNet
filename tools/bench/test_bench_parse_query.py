@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Daniel Henrique Joppi
 """Self-test for bench_parse's --get field query (#791) on this repo's cells.
 
-The reader is ns3_tool.bench_parse, from the swarm-routing/ns3-tools release
+The reader is ns3_tool.bench_parse, from the swarm-routing/sim-tools release
 ns3-tools.lock pins (ns3-tools#29); this test keeps checking it against the
 cells committed here, which grow with every campaign.
 

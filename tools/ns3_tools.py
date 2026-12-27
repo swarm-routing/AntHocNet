@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 # Copyright (C) 2026 Daniel Henrique Joppi
-"""The pinned swarm-routing/ns3-tools release (swarm-routing/ns3-tools#29).
+"""The pinned swarm-routing/sim-tools release (swarm-routing/ns3-tools#29).
 
-The routing-bench harness and the benchmark readers moved to ns3-tools; this
+The routing-bench harness and the benchmark readers moved to sim-tools; this
 repository builds and reads with the release named in ns3-tools.lock. This
 script fetches that release's two assets, checks each against the lock's
 sha256, and unpacks them under .ns3-tools/<tag>/ (git-ignored):

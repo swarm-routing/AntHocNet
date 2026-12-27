@@ -99,7 +99,7 @@ Pair every ON run with an identical OFF run for a clean A/B (baselines are
 deterministic on identical seeds).
 
 **A campaign (more than a handful of runs) goes through `ns3-campaign` and a
-committed plan** (#662, #905). `ns3-campaign` is swarm-routing/ns3-tools'
+committed plan** (#662, #905). `ns3-campaign` is swarm-routing/sim-tools'
 runner (`pip install ./python` in a checkout of it; or run
 `python/ns3_tool/change_plan.py` directly).
 The plan is `tools/bench/campaigns/<release>.yaml`: cells, arms and which arm

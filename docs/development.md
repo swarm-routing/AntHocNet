@@ -53,9 +53,9 @@ them into a git-ignored `web/` when you need the browser checks (see
   compiles the same release's sources, which `tools/swarm_core.py` downloads
   and checks against the lock's SHA256 (so does every other core build in CI:
   coverage, fuzzing, CodeQL, clang-tidy, the speed benchmark). Against an
-  unreleased swarm-core: `make test SWARM_CORE_DIR=/path/to/ns3-swarm-core/core`.
+  unreleased swarm-core: `make test SWARM_CORE_DIR=/path/to/swarm-core/core`.
 - **The comparison harness and the result readers**: `ns3-tools.lock` names
-  one swarm-routing/ns3-tools release; `tools/ns3_tools.py` fetches it
+  one swarm-routing/sim-tools release; `tools/ns3_tools.py` fetches it
   (`python3 tools/ns3_tools.py run bench_parse ...` runs a reader at the pin).
 - **ns-3**: your own tree (`make install-ns3 NS3DIR=...`), or the org's
   prebuilt `ghcr.io/swarm-routing/ns3-dev` images, which CI and the dev
@@ -196,7 +196,7 @@ results.
   dispatch ref, #905; a thin caller of swarm-routing/.github's
   `reusable-benchmark-cell.yml` on a campaign image given by digest, plus a
   job that records a replay trace; campaigns dispatch it through
-  `ns3-campaign` from swarm-routing/ns3-tools; it replaced
+  `ns3-campaign` from swarm-routing/sim-tools; it replaced
   `paper-benchmark` / `scenario-matrix` / `satellite-benchmark`, removed in
   v2.5.0, #746),
   `release.yml` (Commitizen bump + install-bundle; its images job publishes
@@ -364,7 +364,7 @@ release").
   version macros rather than forking the code (see "Validating adapter
   (NS-3) changes" above).
 - **`make test` fails at configure while offline.** It downloads the
-  swarm-core release; pass `SWARM_CORE_DIR=/path/to/ns3-swarm-core/core`.
+  swarm-core release; pass `SWARM_CORE_DIR=/path/to/swarm-core/core`.
 - **`mkdocs build --strict` cannot find the site shell.** Run
   `tools/checks/fetch-site-web.sh` first: `web/` is fetched, not tracked.
 - **`web/test/parity.sh` reports a difference.** The browser build must stay

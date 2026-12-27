@@ -4,7 +4,7 @@
 #
 # The standalone release packages install on a clean ns-3 tree (#770). Builds
 # adaptive exactly as release.yml does (tools/release/module-tarball.sh), takes
-# routing-bench from the swarm-routing/ns3-tools release ns3-tools.lock pins
+# routing-bench from the swarm-routing/sim-tools release ns3-tools.lock pins
 # (its routing-bench-<ver>.tar.gz, ns3-tools#29), unpacks the requested ones
 # into <ns3-dir>/contrib, then configures, builds and runs their test suites,
 # and, when the harness is installed, a delivery smoke of every arm it
@@ -23,7 +23,7 @@
 # Usage: check-packages.sh <ns3-dir> <package>[,<package>]
 set -euo pipefail
 # Marker fields are read by name through the tested reader, not by awk
-# position (#791; tools/bench/test_bench_parse_query.py), from ns3-tools.
+# position (#791; tools/bench/test_bench_parse_query.py), from sim-tools.
 NS3_TOOLS="$(cd "$(dirname "$0")/.." && pwd)/ns3_tools.py"  # the reader pinned in ns3-tools.lock
 field() { python3 "$NS3_TOOLS" run bench_parse --get "$1" --from "$2" --proto "$3" -; }  # reads stdin
 

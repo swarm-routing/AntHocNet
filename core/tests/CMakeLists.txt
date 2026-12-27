@@ -23,6 +23,7 @@ set(ANTHOCNET_TESTS
   test_properties
   test_observability
   test_testbench
+  test_trends
   test_reactive_hop_reach
   test_reactive_flood_bound
   test_reactive_source_band
