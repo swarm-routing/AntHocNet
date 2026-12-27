@@ -184,8 +184,7 @@ All original copyright headers are preserved in the vendored files.
      from a neighbour first runs `UpdateRouteToNeighbor`, which leaves the direct
      path in front, so no scene reaches the old rewrite.
 - **Link breaks** ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)), against section 3.2.3 of the same paper and
-  RFC 3561. The tests are in the same file; items 26 and 28 and the request
-  half of item 27 have none of their own.
+  RFC 3561. The tests are in the same file; item 29 has none of its own.
   23. A break or a route error removes the paths over that neighbour only. The
      route is invalidated, and reported, when no path is left; the fork did both
      at the first break. The routines that remove paths erased inside their own
@@ -198,7 +197,12 @@ All original copyright headers are preserved in the vendored files.
   27. A reply or a request with the number already known renews an inactive route
      (RFC 3561, 6.7). Without it a destination that sends nothing itself stayed
      lost until its entry was deleted.
-  28. The request retry timer is cancelled when the reply arrives.
+  28. The request retry timer is cancelled when the reply arrives. Left running,
+     it deleted a route lost shortly after, and its sequence number with it.
+  29. A relay that forwards a reply extends the reverse route, as stock `aodv`
+     does, and not its path alone. No test: the first data packet extends both.
+  30. A route error that is full (255 destinations) refuses the next one, so the
+     rest go into another. The fork asserted, as stock `aodv` does.
 - **Fork semantics kept as-is** (faithful port, not a rewrite): the RREP
   forwarding path does not carry/decrement the `SocketIpTtlTag` (the fork
   dropped stock's TTL bookkeeping there), node-disjoint path computation is the

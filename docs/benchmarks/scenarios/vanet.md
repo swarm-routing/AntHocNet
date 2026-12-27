@@ -180,7 +180,8 @@ campaign.
 
 > **Every AOMDV row on this page was measured before the multipath fix** ([sim-tools#309](https://github.com/swarm-routing/sim-tools/issues/309)) **and the link-break fix** ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)). The arm stored one reverse
 > path per discovery and gave up a route at the first broken link, so these rows
-> are not AOMDV's and are too low. They stay as measured until a rerun is decided.
+> are not AOMDV's. How far they are off is open: they stay as measured until a
+> rerun is decided.
 
 `--protocols=gpcr` is Greedy Perimeter Coordinator Routing (Lochert, Mauve,
 Füßler & Hartenstein, ACM MC2R 2005). It runs as a mode of the vendored GPSR

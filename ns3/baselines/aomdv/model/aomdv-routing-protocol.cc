@@ -1963,6 +1963,8 @@ RoutingProtocol::RecvReply (Ptr<Packet> p, Ipv4Address receiver, Ipv4Address sen
   rrepHeader.SetHopCount (toDst.GetAdvertisedHopCount ());
   rrepHeader.SetFirstHop (toDst.PathFind ()->GetLastHop ());
   reversePath->SetExpire (std::max (m_activeRouteTimeout, reversePath->GetExpire ()));
+  // Vendoring fix (sim-tools#310): and the route with it, as stock aodv does.
+  toOrigin.SetLifeTime (std::max (m_activeRouteTimeout, toOrigin.GetLifeTime ()));
   m_routingTable.Update (toOrigin);
   toDst.SetError (true);
   #endif // AOMDV_NODE_DISJOINT_PATHS

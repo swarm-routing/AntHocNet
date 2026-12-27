@@ -47,6 +47,7 @@
 #include "ns3/yans-wifi-channel.h"
 #include "ns3/yans-wifi-helper.h"
 
+#include <algorithm>
 #include <map>
 #include <regex>
 #include <set>
@@ -400,9 +401,8 @@ protected:
   enum { S, A, B, D };
   using SceneTest::SceneTest;
 
-  /// Node 0 sends to `dst`.
-  void Start (Time stop, uint32_t n, const std::set<std::pair<uint32_t, uint32_t>> &links,
-              uint32_t dst)
+  /// Build the scene and watch what `dst` receives and what every node sends.
+  void Watch (uint32_t n, const std::set<std::pair<uint32_t, uint32_t>> &links, uint32_t dst)
   {
     m_wifi = true;
     Build (n, links, true);
@@ -423,6 +423,13 @@ protected:
         Send (link.second, at + MilliSeconds (10), m_ifs.GetAddress (link.first), PORT + 1);
         at += MilliSeconds (20);
       }
+  }
+
+  /// Node 0 sends to `dst`.
+  void Start (Time stop, uint32_t n, const std::set<std::pair<uint32_t, uint32_t>> &links,
+              uint32_t dst)
+  {
+    Watch (n, links, dst);
     Ptr<Socket> source = Socket::CreateSocket (m_nodes.Get (0), UdpSocketFactory::GetTypeId ());
     source->Bind ();
     source->Connect (InetSocketAddress (m_ifs.GetAddress (dst), PORT));
@@ -455,6 +462,24 @@ protected:
     return std::distance (m_requests.lower_bound (from), m_requests.end ());
   }
 
+  /// The route requests node `n` made for itself from `from` on.
+  uint32_t OwnRequests (uint32_t n, Time from)
+  {
+    const std::multiset<Time> &own = m_ownRequests[Text (n)];
+    return std::distance (own.lower_bound (from), own.end ());
+  }
+
+  /// The newest sequence number of node `n` in a reply, and in a route error.
+  uint32_t Replied (uint32_t n)
+  {
+    return m_replied[m_ifs.GetAddress (n)];
+  }
+
+  uint32_t Reported (uint32_t n)
+  {
+    return m_reported[m_ifs.GetAddress (n)];
+  }
+
   /// When node `n` sent a route error.
   const std::multiset<Time> &Errors (uint32_t n)
   {
@@ -481,24 +506,47 @@ private:
       {
         return;
       }
+    std::ostringstream from;
+    from << ip.GetSource ();
     TypeHeader type;
     p->RemoveHeader (type);
     if (type.Get () == AOMDVTYPE_RREQ)
       {
         m_requests.insert (Simulator::Now ());
+        RreqHeader rreq;
+        p->RemoveHeader (rreq);
+        if (rreq.GetOrigin () == ip.GetSource ())
+          {
+            m_ownRequests[from.str ()].insert (Simulator::Now ());
+          }
+      }
+    else if (type.Get () == AOMDVTYPE_RREP)
+      {
+        RrepHeader rrep;
+        p->RemoveHeader (rrep);
+        uint32_t &newest = m_replied[rrep.GetDst ()];
+        newest = std::max (newest, rrep.GetDstSeqno ());
       }
     else if (type.Get () == AOMDVTYPE_RERR)
       {
-        std::ostringstream from;
-        from << ip.GetSource ();
         m_errors[from.str ()].insert (Simulator::Now ());
+        RerrHeader rerr;
+        p->RemoveHeader (rerr);
+        for (std::pair<Ipv4Address, uint32_t> lost; rerr.RemoveUnDestination (lost);)
+          {
+            uint32_t &newest = m_reported[lost.first];
+            newest = std::max (newest, lost.second);
+          }
       }
   }
 
   Ptr<Socket> m_sink;
   std::multiset<Time> m_received;
   std::multiset<Time> m_requests;
+  std::map<std::string, std::multiset<Time>> m_ownRequests;
   std::map<std::string, std::multiset<Time>> m_errors;
+  std::map<Ipv4Address, uint32_t> m_replied;
+  std::map<Ipv4Address, uint32_t> m_reported;
 };
 
 /// One relay loses D. S goes on over the other, with no new route request.
@@ -564,12 +612,15 @@ private:
     Simulator::Run ();
     const std::multiset<Time> errors = Errors (relay);
     const uint32_t left = NextHops (source, m_ifs.GetAddress (dst)).size ();
+    const uint32_t replied = Replied (dst), reported = Reported (dst);
     Simulator::Destroy ();
     NS_TEST_ASSERT_MSG_EQ (before, 2, "R holds both paths before the breaks");
     NS_TEST_ASSERT_MSG_EQ (errors.empty (), false, "R reports a loss");
     NS_TEST_EXPECT_MSG_GT (*errors.begin (), Seconds (6.75), "not while it has a path left");
     NS_TEST_EXPECT_MSG_LT (*errors.begin (), Seconds (7.5), "but with the last one");
     NS_TEST_EXPECT_MSG_EQ (left, 0, "S holds no path to D");
+    // D itself is silent, so only the loss can have raised its number.
+    NS_TEST_EXPECT_MSG_GT (reported, replied, "the error carries a newer number than any reply");
   }
 
   uint32_t m_first;
@@ -598,6 +649,83 @@ private:
     Simulator::Destroy ();
     NS_TEST_EXPECT_MSG_EQ ((hops == back), true, "S reaches D over B again");
     NS_TEST_EXPECT_MSG_GT (Received (Seconds (10)), 0, "packets arrive again");
+  }
+};
+
+/// S - M - R - D. The link M-R breaks while data runs both ways, so R loses its
+/// route to S and counts S's number up. S's next request carries just that number.
+class SameNumberRequestTest : public BreakTest
+{
+public:
+  SameNumberRequestTest (uint32_t run)
+    : BreakTest ("a request with the number already known renews a lost route", run)
+  {
+  }
+
+private:
+  enum { S, M, R, D };
+
+  void DoRun () override
+  {
+    Watch (4, {{S, M}, {M, R}, {R, D}}, D);
+    const Ipv4Address s = m_ifs.GetAddress (S), d = m_ifs.GetAddress (D);
+    Send (S, Seconds (2), d);
+    Cut (Seconds (2.9), M, R);
+    Send (D, Seconds (3), s);
+    Send (S, Seconds (3), d);
+    uint32_t lost = 1;
+    Simulator::Schedule (Seconds (3.3), [this, &lost, s] {
+      lost = NextHops (R, s).size ();
+      SetLink (M, R, true);
+    });
+    Send (S, Seconds (3.5), d);
+    Simulator::Stop (Seconds (4.5));
+    Simulator::Run ();
+    const uint32_t requests = OwnRequests (S, Seconds (3.4));
+    Simulator::Destroy ();
+    NS_TEST_ASSERT_MSG_EQ (lost, 0, "R lost its route to S");
+    NS_TEST_EXPECT_MSG_EQ (Received (Seconds (3.4)), 1, "the packet arrives");
+    NS_TEST_EXPECT_MSG_EQ (requests, 1, "S asks once");
+  }
+};
+
+/// S - A - D. The link A-D breaks soon after the reply, before the time at which S
+/// would have repeated its request. S keeps the lost route's sequence number.
+class RetryTimerTest : public BreakTest
+{
+public:
+  RetryTimerTest (uint32_t run) : BreakTest ("a reply ends the wait for a repeated request", run)
+  {
+  }
+
+private:
+  enum { S, A, D };
+
+  void DoRun () override
+  {
+    Watch (3, {{S, A}, {A, D}}, D);
+    const Ipv4Address d = m_ifs.GetAddress (D);
+    Send (S, Seconds (2), d);
+    Cut (Seconds (2.1), A, D);
+    Send (S, Seconds (2.11), d);
+    bool early = false;
+    Simulator::Schedule (Seconds (2.2), [this, &early, d] { early = IsDown (S, d); });
+    Simulator::Stop (Seconds (3));
+    Simulator::Run ();
+    const bool late = IsDown (S, d);
+    Simulator::Destroy ();
+    NS_TEST_ASSERT_MSG_EQ (early, true, "S has heard of the loss");
+    NS_TEST_EXPECT_MSG_EQ (late, true, "S still knows the lost route");
+  }
+
+  /// Node `at` holds a lost route to `dst`.
+  bool IsDown (uint32_t at, Ipv4Address dst)
+  {
+    std::ostringstream os, entry;
+    m_nodes.Get (at)->GetObject<RoutingProtocol> ()->PrintRoutingTable (
+        Create<OutputStreamWrapper> (&os));
+    entry << "\n" << dst << "\tDOWN";
+    return os.str ().find (entry.str ()) != std::string::npos;
   }
 };
 
@@ -657,6 +785,28 @@ private:
   }
 };
 
+/// One route error holds 255 destinations; the sender starts another for the rest.
+class ErrorCapacityTest : public TestCase
+{
+public:
+  ErrorCapacityTest () : TestCase ("a full route error takes no further destination")
+  {
+  }
+
+private:
+  void DoRun () override
+  {
+    RerrHeader rerr;
+    uint32_t taken = 0;
+    for (uint32_t i = 1; i <= 300; ++i)
+      {
+        taken += rerr.AddUnDestination (Ipv4Address (0x0a010000 + i), i);
+      }
+    NS_TEST_EXPECT_MSG_EQ (taken, 255, "the count is one byte");
+    NS_TEST_EXPECT_MSG_EQ (uint32_t (rerr.GetDestCount ()), 255, "and it did not wrap");
+  }
+};
+
 class RouteUpdateTestSuite : public TestSuite
 {
 public:
@@ -676,9 +826,12 @@ public:
         AddTestCase (new RouteErrorTest (run, true), AOMDV_TEST_QUICK);
         AddTestCase (new RouteErrorTest (run, false), AOMDV_TEST_QUICK);
         AddTestCase (new RediscoveryTest (run), AOMDV_TEST_QUICK);
+        AddTestCase (new SameNumberRequestTest (run), AOMDV_TEST_QUICK);
+        AddTestCase (new RetryTimerTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new PathTimeoutTest (run), AOMDV_TEST_QUICK);
       }
     AddTestCase (new PathRemovalTest (), AOMDV_TEST_QUICK);
+    AddTestCase (new ErrorCapacityTest (), AOMDV_TEST_QUICK);
   }
 } g_routeUpdateTestSuite; ///< the test suite
 
