@@ -278,6 +278,13 @@ RFC 3561. The counts are from one 900 s run each, two-ray / Nakagami:
   some 156,000 / 185,000 times, as often as in stock `aodv` (160,000 / 186,000),
   because two missed hellos end a link. ns-2 waits for more, see the timeouts.
 
+Like AODV, the arm authenticates nothing. A node that lies can replace the paths
+to another node with a false hello, raise the number of the next route search with
+a route error (RFC 3561, 6.11), or raise a destination's own number with a request
+(6.1). Every node in our runs is honest, so no row is affected; it matters before
+the arm joins an attack scenario
+([#1459](https://github.com/swarm-routing/AntHocNet/issues/1459)).
+
 Anchor (§4.1, §4.3.1): 100 nodes, 1000 m x 1000 m, 802.11 at 2 Mb/s, 250 m,
 random waypoint without pause, mean speed 1 to 10 m/s, 50 CBR connections of one
 512-byte packet per second, 1000 s with 250 s warm-up, 5 runs. Headline trend
