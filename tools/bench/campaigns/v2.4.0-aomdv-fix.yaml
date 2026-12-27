@@ -1,0 +1,88 @@
+# swarm-routing/sim-tools#309, swarm-routing/sim-tools#310: rerun of the `aomdv`
+# rows of the six MANET grid cells with the corrected arm. DRAFT: not dispatched,
+# and not to be merged or dispatched before the maintainer has decided the rerun.
+#
+# The published AOMDV rows (v2.4.0, docs/benchmarks/grid.md) come from an arm that
+# stored one reverse path per discovery and gave up a route at the first broken
+# link. "AOMDV is last in every cell" does not hold for a correct AOMDV, and
+# AntHocNet's lead over the best native baseline is open against it.
+#
+# To fill in before the review: source_sha (the merge of the sim-tools#310 fix) and
+# image (campaign-image.yml's build of that commit on the shared ns-3.49 base).
+#
+# PAIRING. The v2.4.0 anthocnet rows are from ns-3.42 and cannot be paired. The new
+# rows pair with the control arm of the repairwin-s2 campaign (#1408): anthocnet at
+# the defaults, the same six cells, flags and seeds 1-20, ns-3.49, source e4f4a4fe,
+# image anthocnet-dev@sha256:decc4720. Those cells (grid-*-repairwin-s2.txt) must be
+# on main before the dispatch.
+# Offered packets = `##DROPID##` delivered plus all its term* counts. They were equal
+# in those cells and in local runs of aomdv and aodv on seeds 1-4 of both rwp cells.
+# Local anthocnet runs on another image and commit gave the same `##RUN##` rows,
+# byte for byte, on seeds 1-2 of both rwp cells.
+#
+# Reading, fixed before dispatch:
+#   1. scenario_check.py results on each cell.
+#   2. Image control: the cell grid-rwp-tworay-anthocnet repeats 10 seeds of the
+#      paired cell on this image. Its `##RUN##` rows must be byte-identical to
+#      seeds 1-10 of grid-rwp-tworay-repairwin-s2.txt. If they are not, nothing is
+#      paired with the old cells: stop, report, and ask for the anthocnet arm in
+#      all six cells (about 300 runner-minutes more).
+#   3. Pairing check: for every cell and seed the offered packets equal the paired
+#      anthocnet cell's. If one differs, stop and report.
+#   4. PDR, delay99 and NRL of aomdv as means of 20 seeds with 95 % intervals, and
+#      AntHocNet minus AOMDV paired by seed, whatever the direction. In each cell
+#      the lead over AOMDV holds, is noise or is reversed as the PDR interval is
+#      above, across or below zero. That sentence replaces the note on grid.md.
+#   5. AODV, OLSR and DSDV do not run again. Their rows stay v2.4.0's on ns-3.42, so
+#      no paired difference between them and the new aomdv rows is quoted.
+#   6. No old-minus-new aomdv delta is quoted as an effect of ns-3 or of the image.
+#   7. The FANET and VANET AOMDV rows are retired there and are not rerun.
+#   8. BUDGET: 500 runner-minutes, checked by hand. Estimate: 320 for aomdv (the 299
+#      measured minutes of the paired cells, times the event ratio of the two arms
+#      in local runs: 1.57 on two-ray, 0.75 on Nakagami) plus 23 for the control.
+#      Dispatch the image control and the two rwp cells first, re-estimate, and stop
+#      and report if the whole would exceed the budget.
+generation: aomdv-fix
+ref: main
+repo: swarm-routing/AntHocNet
+source_sha: TBD
+image: TBD
+program: routing-compare
+freeze: true
+cap: 4
+control: control
+arms:
+  control: ""
+
+cells:
+  grid-rwp-tworay-anthocnet:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --transport=udp --protocols=anthocnet --pause=30 --propagation=tworay --mobility=rwp"}
+    blocks: [1]
+  grid-rwp-tworay-aomdv:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --transport=udp --protocols=aomdv --pause=30 --propagation=tworay --mobility=rwp"}
+    blocks: [1, 11]
+  grid-rwp-nakagami-aomdv:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --transport=udp --protocols=aomdv --pause=30 --propagation=nakagami --mobility=rwp"}
+    blocks: [1, 11]
+  grid-ssrwp-tworay-aomdv:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --transport=udp --protocols=aomdv --pause=30 --propagation=tworay --mobility=ssrwp"}
+    blocks: [1, 11]
+  grid-ssrwp-nakagami-aomdv:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --transport=udp --protocols=aomdv --pause=30 --propagation=nakagami --mobility=ssrwp"}
+    blocks: [1, 11]
+  grid-gaussmarkov-tworay-aomdv:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --transport=udp --protocols=aomdv --pause=0 --propagation=tworay --mobility=gaussmarkov"}
+    blocks: [1, 11]
+  grid-gaussmarkov-nakagami-aomdv:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --transport=udp --protocols=aomdv --pause=0 --propagation=nakagami --mobility=gaussmarkov"}
+    blocks: [1, 11]
+
+jobs:
+  - {arms: [control], cells: "*"}
