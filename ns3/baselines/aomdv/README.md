@@ -250,7 +250,7 @@ The full fix-by-fix ladder and per-site audit table are in #416.
 
 Still open:
 
-- **No campaign has measured the arm since items 15 to 28.** A local check
+- **No campaign has measured the arm since items 15 to 31.** A local check
   (4 seeds, AOMDV or AODV alone, ns-3.49; exploratory, not a published number):
 
   | cell | arm | PDR % | NRL | `delay99` s |
