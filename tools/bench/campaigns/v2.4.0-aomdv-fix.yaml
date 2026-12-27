@@ -50,18 +50,26 @@
 #   7. The FANET and VANET AOMDV rows are retired there and are not rerun.
 #   8. WORDING. Wherever text compares the aomdv rows with stock ns-3 `aodv`, it
 #      says that stock `aodv` leaves out RFC 3561, section 6.11, step 1: it does not
-#      raise a lost route's sequence number, and this arm does
-#      (swarm-routing/sim-tools#577, which holds the 20-seed check). It quotes the
+#      raise a lost route's sequence number, and this arm does. It quotes what that
+#      step alone is worth to `aodv` (swarm-routing/sim-tools#577, comment
+#      8123262966: seeds 4-23, ns-3.49, Nakagami, step 1 minus stock, paired by
+#      seed): on rwp PDR +4.01 [+3.16, +4.87] points, NRL -21.68 [-22.45, -20.92],
+#      delay99 +564 [+495, +635] ms; on gaussmarkov +4.45 [+3.41, +5.49],
+#      -26.73 [-27.59, -25.87], +1,059 [+923, +1,194] ms. It quotes the
 #      arm without that step next to the row: 78.7 instead of 83.5 % PDR on Nakagami,
 #      91.1 instead of 91.4 % on two-ray, `aodv` at 74.1 and 88.1 % (4 seeds,
 #      exploratory; table on #1450). No text credits the whole gap to multipath.
 #   9. ORDER. grid-rwp-tworay-anthocnet, the image control, goes first and alone:
-#      if it is not byte-identical, no aomdv cell is dispatched.
+#      if it is not byte-identical, no aomdv cell is dispatched. The dispatcher
+#      sends jobs in the order of `cells` below, so the control is sent with
+#      `ns3-campaign dispatch PLAN --cap 1`, which sends one job and only while no
+#      other cell run is active, and is read before the next call.
 #  10. BUDGET: 500 runner-minutes, checked by hand. Estimate: 320 for aomdv (the 299
 #      measured minutes of the paired cells, times the event ratio of the two arms
 #      in local runs: 1.57 on two-ray, 0.75 on Nakagami) plus 23 for the control.
-#      After the control dispatch the two rwp aomdv cells, re-estimate, and stop and
-#      report if the whole would exceed the budget.
+#      After the control come the two rwp aomdv cells, four jobs: again with
+#      `--cap 1`, one call each. Then re-estimate, and stop and report if the whole
+#      would exceed the budget.
 generation: aomdv-fix
 ref: main
 repo: swarm-routing/AntHocNet
