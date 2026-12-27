@@ -309,7 +309,8 @@ private:
 };
 
 /// S, A and D all hear each other. D answers S's request from S, then hears A's
-/// copy: a second path, which must not replace the direct one.
+/// copy: a second path, which must not replace the direct one. D comes up after S's
+/// first request, which A does not relay (TTL 1).
 class NeighbourDestinationTest : public SceneTest
 {
 public:
@@ -323,7 +324,11 @@ private:
 
   void DoRun () override
   {
-    Build (3, {{S, A}, {S, D}, {A, D}});
+    Build (3, {{S, A}});
+    Simulator::Schedule (Seconds (2.1), [this] {
+      SetLink (S, D, true);
+      SetLink (A, D, true);
+    });
     Discover (m_ifs.GetAddress (D));
     const std::set<std::string> hops = NextHops (D, m_ifs.GetAddress (S));
     const bool both = hops == std::set<std::string> {Text (S), Text (A)};
@@ -728,6 +733,57 @@ private:
   }
 };
 
+/// The expanding ring search: a relay passes a request on with one hop less to go,
+/// so the first request, with TTL 1, stays with the neighbours.
+class RingSearchTest : public BreakTest
+{
+public:
+  RingSearchTest (uint32_t run) : BreakTest ("the first request is not relayed", run)
+  {
+  }
+
+private:
+  void DoRun () override
+  {
+    Watch (3, {{0, 1}, {1, 2}}, 2);
+    Send (0, Seconds (2), Ipv4Address ("10.1.1.99"));  // nobody
+    uint32_t first = 0, second = 0;
+    // The retry with TTL 3 follows after 240 ms, and both other nodes relay it.
+    Simulator::Schedule (Seconds (2.2), [this, &first] { first = Requests (Seconds (2)); });
+    Simulator::Schedule (Seconds (2.5), [this, &second] { second = Requests (Seconds (2.2)); });
+    Simulator::Stop (Seconds (2.6));
+    Simulator::Run ();
+    Simulator::Destroy ();
+    NS_TEST_EXPECT_MSG_EQ (first, 1, "only the source sends the first request");
+    NS_TEST_EXPECT_MSG_EQ (second, 3, "and every node the second");
+  }
+};
+
+/// S - A - B - C, C sends to A. S searches for nobody, so A relays requests with
+/// S's growing number. When B loses A it must report A's number, not S's.
+class NeighbourNumberTest : public BreakTest
+{
+public:
+  NeighbourNumberTest (uint32_t run)
+    : BreakTest ("a relayed request leaves the relay's own number alone", run)
+  {
+  }
+
+private:
+  void DoRun () override
+  {
+    const uint32_t b = 1, a = 2, s = 3;
+    Start (Seconds (4.5), 4, {{0, 1}, {1, 2}, {2, 3}}, a);
+    Send (s, Seconds (2.1), Ipv4Address ("10.1.1.99"));
+    Cut (Seconds (3.4), b, a);
+    Simulator::Run ();
+    const uint32_t replied = Replied (a), reported = Reported (a);
+    Simulator::Destroy ();
+    NS_TEST_ASSERT_MSG_GT (reported, 0, "B reports the loss of A");
+    NS_TEST_EXPECT_MSG_LT (reported, replied + 2, "one above A's own number at most");
+  }
+};
+
 /// Each break raises the destination's number, so a node can ask for one well above
 /// the destination's own. The reply must carry it, or that node refuses the reply.
 class RaisedNumberTest : public BreakTest
@@ -934,6 +990,8 @@ public:
         AddTestCase (new ReverseLifetimeTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new RelayAnswerTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new RaisedNumberTest (run), AOMDV_TEST_QUICK);
+        AddTestCase (new RingSearchTest (run), AOMDV_TEST_QUICK);
+        AddTestCase (new NeighbourNumberTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new FailoverTest (run, true), AOMDV_TEST_QUICK);
         AddTestCase (new FailoverTest (run, false), AOMDV_TEST_QUICK);
         AddTestCase (new RouteErrorTest (run, true), AOMDV_TEST_QUICK);

@@ -1465,22 +1465,9 @@ RoutingProtocol::RecvRequest (Ptr<Packet> p, Ipv4Address receiver, Ipv4Address s
                            m_ipv4->GetAddress (m_ipv4->GetInterfaceForAddress (receiver), 0));
       m_routingTable.AddRoute (newEntry);
     }
-  // Vendoring fix (sim-tools#309): when the neighbour is the originator, this
-  // entry is the reverse route stored above. Marking its sequence number
-  // invalid made a destination replace it with the path of the next copy.
-  else if (src != origin)
-    {
-      toNeighbor.SetLifeTime (m_activeRouteTimeout);
-      toNeighbor.SetValidSeqNo (false);
-      toNeighbor.SetSeqNo (rreqHeader.GetOriginSeqno ());
-      toNeighbor.SetFlag (VALID);
-      RoutingTableEntry::Path *p = toNeighbor.PathLookup (src);
-      p->SetOutputDevice (m_ipv4->GetNetDevice (m_ipv4->GetInterfaceForAddress (receiver)));
-      p->SetInterface (m_ipv4->GetAddress (m_ipv4->GetInterfaceForAddress (receiver), 0));
-      p->SetHopCount (1);
-      p->SetNextHop (src);
-      m_routingTable.Update (toNeighbor);
-    }
+  // Vendoring fix (sim-tools#310): an existing entry stays as RecvAomdv has just
+  // refreshed it (UpdateRouteToNeighbor). The fork, like stock aodv, gave it the
+  // originator's sequence number; route errors then spread that wrong number.
   m_nb.Update (src, Time (m_allowedHelloLoss * m_helloInterval));
 
   NS_LOG_LOGIC (receiver << " receive RREQ with hop count " << static_cast<uint32_t> (rreqHeader.GetHopCount ())
@@ -1589,7 +1576,12 @@ RoutingProtocol::RecvRequest (Ptr<Packet> p, Ipv4Address receiver, Ipv4Address s
           rreqHeader.SetUnknownSeqno (false);
         }
     }   
-  if (killRequestPropagation)
+  // Vendoring fix (sim-tools#310): the request's TTL, as stock aodv and ns-2 do.
+  // The fork sent every relayed copy with the default 64, so the expanding ring
+  // search flooded the network at its first step.
+  SocketIpTtlTag ttl;
+  p->RemovePacketTag (ttl);
+  if (killRequestPropagation || ttl.GetTtl () < 2)
     {
       return;
     }
@@ -1624,6 +1616,9 @@ RoutingProtocol::RecvRequest (Ptr<Packet> p, Ipv4Address receiver, Ipv4Address s
           Ptr<Socket> socket = j->first;
           Ipv4InterfaceAddress iface = j->second;
           Ptr<Packet> packet = Create<Packet> ();
+          SocketIpTtlTag relayed;
+          relayed.SetTtl (ttl.GetTtl () - 1);
+          packet->AddPacketTag (relayed);
           packet->AddHeader (rreqHeader);
           TypeHeader tHeader (AOMDVTYPE_RREQ);
           packet->AddHeader (tHeader);

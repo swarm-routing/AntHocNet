@@ -211,6 +211,12 @@ All original copyright headers are preserved in the vendored files.
      6.1). The fork, like stock `aodv`, did so only when it was one behind.
      Further behind, its replies were refused by every node that knew the higher
      number. In the runs below this met 1 to 7 requests each.
+  33. A relayed request carries one hop less than it came with. The fork sent
+     every copy with the default TTL of 64, so the expanding ring search flooded
+     the network at its first step.
+  34. A relayed request leaves the entry of the neighbour it came from alone. The
+     fork, like stock `aodv`, gave it the originator's sequence number, and
+     route errors then spread that number.
 - **Fork semantics kept as-is** (faithful port, not a rewrite): the RREP
   forwarding path does not carry/decrement the `SocketIpTtlTag` (the fork
   dropped stock's TTL bookkeeping there), node-disjoint path computation is the
@@ -254,18 +260,18 @@ The full fix-by-fix ladder and per-site audit table are in #416.
 
 Still open:
 
-- **No campaign has measured the arm since items 15 to 32.** A local check
+- **No campaign has measured the arm since items 15 to 34.** A local check
   (4 seeds, AOMDV or AODV alone, ns-3.49; exploratory, not a published number):
 
   | cell | arm | PDR % | NRL | `delay99` s |
   |---|---|---|---|---|
   | grid-rwp-tworay | before item 15 | 70.9 | 15.6 | 3.01 |
   | | items 15 to 22 | 69.5 | 36.9 | 8.07 |
-  | | items 15 to 32 | 86.8 | 14.4 | 0.18 |
+  | | items 15 to 34 | 90.9 | 17.6 | 0.23 |
   | | stock `aodv` | 88.1 | 34.2 | 0.58 |
   | grid-rwp-nakagami | before item 15 | 65.7 | 24.0 | 4.01 |
   | | items 15 to 22 | 64.1 | 37.0 | 6.54 |
-  | | items 15 to 32 | 79.0 | 14.3 | 0.58 |
+  | | items 15 to 34 | 81.4 | 18.2 | 0.65 |
   | | stock `aodv` | 74.1 | 40.5 | 0.74 |
 
 - The audited-but-unguarded `PathFind ()->` sites (verdict table in #416):

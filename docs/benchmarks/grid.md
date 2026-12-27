@@ -170,7 +170,7 @@ AntHocNet − oracle -7.96 [-9.16, -6.76] pp; against the best native baseline (
 
 AntHocNet leads delivery in every cell, 5.8–11.3 pp above the best native baseline. AOMDV is last in every cell (55–72 %). The rows other than AOMDV's are v2.3.0's, byte for byte.
 
-> **Open until the rerun ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)).** Both statements rest on a faulty AOMDV arm. "Last in every cell" is open for a correct AOMDV: in a local check, exploratory (seeds 1–4, rwp only, ns-3.49), the corrected arm delivered more than stock AODV on Nakagami (79.0 against 74.1 %) and slightly less on two-ray (86.8 against 88.1 %). The lead over the best native baseline holds against AODV, OLSR and DSDV; against AOMDV it is open.
+> **Open until the rerun ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)).** Both statements rest on a faulty AOMDV arm. "Last in every cell" is open for a correct AOMDV: in a local check, exploratory (seeds 1–4, rwp only, ns-3.49), the corrected arm delivered more than stock AODV on two-ray (90.9 against 88.1 %) and on Nakagami (81.4 against 74.1 %). The lead over the best native baseline holds against AODV, OLSR and DSDV; against AOMDV it is open.
 
 ## Restated at v2.3.0 defaults (quiet mode on)
 
