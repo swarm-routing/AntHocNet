@@ -158,7 +158,7 @@ All original copyright headers are preserved in the vendored files.
      verdict table lives in
      [#416](https://github.com/swarm-routing/AntHocNet/issues/416) (#416).
 - **The route update rules restored** ([sim-tools#309](https://github.com/swarm-routing/sim-tools/issues/309)), read against Fig. 9 and
-  section 3.2 of [Marina & Das 2006](https://doi.org/10.1002/wcm.432). Until this the arm ran as single-path AODV. Each item has
+  section 3.2 of [Marina & Das 2006](https://doi.org/10.1002/wcm.432). Until this the arm stored one reverse path per discovery. Each item has
   a test in `test/aomdv-route-update-test-suite.cc` that fails without it.
   15. `RecvRequest` tested `GetValidSeqNo ()` around the sequence-number
      branches. Every reverse route is valid, so the multipath branch was never
@@ -179,9 +179,53 @@ All original copyright headers are preserved in the vendored files.
   21. A one-hop path's last hop was the neighbour; it is this node (section
      3.1). Once hellos made the relays next to a destination know it, they all
      advertised the same last hop, and a source kept one path only.
-  22. `ProcessHello` rewrote the neighbour entry's first path, which can be an
-     alternate one, into a second direct path. It now updates the direct one.
-     This one has no test of its own.
+  22. `ProcessHello` rewrote the neighbour entry's first path into a direct one.
+     It now looks the direct path up. This is a guard with no test: every packet
+     from a neighbour first runs `UpdateRouteToNeighbor`, which leaves the direct
+     path in front, so no scene reaches the old rewrite.
+- **Link breaks** ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)), against section 3.2.3 of the same paper and
+  RFC 3561. The tests are in the same file.
+  23. A break or a route error removes the paths over that neighbour only. The
+     route is invalidated, and reported, when no path is left; the fork did both
+     at the first break. The routines that remove paths erased inside their own
+     loops and did not keep the count.
+  24. A relay that forwards a reply records the precursors, as stock `aodv` does.
+     The fork dropped this, so no relay reported a break.
+  25. Paths time out one by one. The fork added the current time twice, never
+     removed an expired path, and extended copies of the paths in use.
+  26. Invalidating a route raises its sequence number (RFC 3561, 6.11).
+  27. A reply or a request with the number already known renews an inactive route
+     (RFC 3561, 6.7). Without it a destination that sends nothing itself stayed
+     lost until its entry was deleted.
+  28. The request retry timer is cancelled when the reply arrives. Left running,
+     it deleted a route lost shortly after, and its sequence number with it.
+  29. A relay that forwards a reply extends the reverse route, as stock `aodv`
+     does, and not its path alone.
+  30. A route error that is full (255 destinations) refuses the next one, so the
+     rest go into another. The fork asserted, as stock `aodv` does. No test sends
+     such a series of errors; the limit itself has one.
+  31. A relay that answers a request itself passes on the lifetime its path has
+     left. ns-2's `aomdv` sends that value; the fork dropped it and sent the
+     entry's, which can be longer than every path's.
+  32. A destination raises its number to the one a request asks for (RFC 3561,
+     6.1). The fork, like stock `aodv`, did so only when it was one behind.
+     Further behind, its replies were refused by every node that knew the higher
+     number. In the runs below this met 1 to 7 requests each.
+  33. A relayed request carries one hop less than it came with. The fork sent
+     every copy with the default TTL of 64, so the expanding ring search flooded
+     the network at its first step.
+  34. A relayed request leaves the entry of the neighbour it came from alone. The
+     fork, like stock `aodv`, gave it the originator's sequence number, and
+     route errors then spread that number.
+  35. A node that is known over others keeps those paths when it comes into range,
+     and the direct one joins them. The fork, like single-path `aodv`, replaced
+     the entry at the first packet heard from that node.
+  36. A hello follows the update rules of a reply. The fork took any number from
+     it, also a lower one, and kept the paths of an older number under a newer
+     one, which the loop-freedom argument (section 3.3.1) does not allow.
+  37. A packet extends the path in use only, as in ns-2. Items 25 to 36 alone
+     extended every path to its source, so traffic kept unused paths alive after
+     their links had gone.
 - **Fork semantics kept as-is** (faithful port, not a rewrite): the RREP
   forwarding path does not carry/decrement the `SocketIpTtlTag` (the fork
   dropped stock's TTL bookkeeping there), node-disjoint path computation is the
@@ -192,6 +236,55 @@ All original copyright headers are preserved in the vendored files.
   `requestID` + `firstHop` (19→27 bytes) — as in the fork; AOMDV RREQ/RREP are
   therefore **not** interoperable with stock aodv's (they are different
   protocols on the same UDP port 654).
+
+## AOMDV — fidelity sheet
+
+Source: M. K. Marina, S. R. Das, *Ad hoc on-demand multipath distance vector
+routing*, Wireless Communications and Mobile Computing 6(7), 2006,
+[doi:10.1002/wcm.432](https://doi.org/10.1002/wcm.432). Section numbers are the
+paper's. Where the paper is silent, the reference is the authors' line of code,
+`aomdv` in ns-2.35. "Affects rows" says whether the difference changes measured
+results; *unknown* means not measured.
+
+| Paper | This arm | Affects rows | Status |
+|---|---|---|---|
+| Fig. 9, §3.2.1 route update: a newer number replaces all paths, the same number adds one if its hop count is below the advertised one | the same, for requests, replies and hellos (items 15 to 22 and 36) | - | as written |
+| §3.2.1 the advertised hop count is the longest path's and stays fixed for a number | the same | - | as written |
+| §3.1.2, Fig. 9 next hops and last hops of a node's paths all differ | the same | - | as written |
+| §4.2 link-disjoint paths in the shown results; the node-disjoint version looked similar | node-disjoint (§3.3.2.1), as ns-2's default | unknown | **deviation**, one of the paper's two versions |
+| §4.2 at most 3 paths, at most 1 hop longer than the shortest | the same | - | as written |
+| §3.2.2 the destination answers every copy that gives a loop-free reverse path | the same (item 16) | - | as written |
+| §3.2.3 a route error when the last path breaks | the same, to the recorded precursors, at most 10 per second; ns-2 broadcasts | unknown | rate and receivers: RFC 3561, as stock `aodv` |
+| a lost route's sequence number goes up (RFC 3561, 6.11; ns-2 does the same) | the same (item 26). **Stock ns-3 `aodv` leaves it out**, so a part of this arm's lead over `aodv` can come from this and not from its paths. Without the step the local check below gives 91.1 % on two-ray and 78.7 % on Nakagami | yes, on Nakagami | as in RFC 3561; the comparison is uneven |
+| §3.2.3 a packet on a failed link is sent over another path (salvaging) | **not implemented**: the packet is lost. In one 900 s run per channel, 143 (two-ray) and 611 (Nakagami) lost packets had another path at that moment, of some 15,600 sent, so directly at most 0.9 and 3.9 points of delivery | probably yes, against this arm | **deviation**: the paper's experiments used it; stock `aodv` has none |
+| §4.1 link breaks seen by hellos and by the 802.11 layer | the same | - | as written |
+| §3.2.3 "a moderate setting of timeout values" | stock ns-3 `aodv`: active route 3 s, own route 11.2 s, 2 lost hellos; ns-2: 10 s, 10 s, 3 | yes | **not given**: the values of the arm it is compared with |
+| §4.1 expanding ring search switched off for both protocols | on, as in stock `aodv`: TTL 1, 3, 5, 7, then the whole network | yes | **deviation**, the same for both arms |
+| §3.2.4 a path is used until it fails, then the next in the order they were made | the same | - | as written |
+
+Differences from ns-2 where the paper says nothing, all as in stock `aodv` or
+RFC 3561. The counts are from one 900 s run each, two-ray / Nakagami:
+
+- a route error with an older number still removes the path (1 / 1 times), and a
+  relay without a route reports the number 0 (28 / 108 of some 12,000);
+- packets that wait for a route leave when a reply arrives, not when a request
+  from that node does (144 / 50 of some 450,000 requests);
+- a node that had no route entry, or only a lost one, gets an entry without a
+  number at the first packet heard from it (some 150,000 / 180,000 times);
+- a relay drops a request that comes from its own next hop to the destination
+  (3,000 / 1,900). Without that check the local result is the same within its
+  spread: 91.5 % and 83.8 %;
+- a node's own number does not change when it loses a neighbour. That happens
+  some 156,000 / 185,000 times, as often as in stock `aodv` (160,000 / 186,000),
+  because two missed hellos end a link. ns-2 waits for more, see the timeouts.
+
+Anchor (§4.1, §4.3.1): 100 nodes, 1000 m x 1000 m, 802.11 at 2 Mb/s, 250 m,
+random waypoint without pause, mean speed 1 to 10 m/s, 50 CBR connections of one
+512-byte packet per second, 1000 s with 250 s warm-up, 5 runs. Headline trend
+against AODV: up to 40 % fewer lost packets, about 40 % fewer route discoveries,
+less than half the delay, at least 30 % less routing overhead. **This arm has not
+been run against that anchor**; the gates are in
+[`docs/comparison-harness.md`](../../../docs/comparison-harness.md).
 
 ## Runtime status — multi-hop routing works; performance not yet at AODV parity
 
@@ -225,20 +318,27 @@ The full fix-by-fix ladder and per-site audit table are in #416.
 
 Still open:
 
-- **There is no failover yet** ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)): a link break invalidates the whole
-  entry, so the arm carries the cost of finding several paths without the
-  benefit the paper reports. It is not a faithful AOMDV until that lands. In a
-  local check (4 paired seeds, `grid-rwp-tworay`; exploratory) items 15 to 22
-  took delivery from 70.9 to 69.5 %, NRL from 15.6 to 36.9 and `delay99` from
-  3.0 to 8.1 s.
+- **No campaign has measured the arm since items 15 to 37.** A local check
+  (4 seeds, AOMDV or AODV alone, ns-3.49; exploratory, not a published number):
+
+  | cell | arm | PDR % | NRL | `delay99` s |
+  |---|---|---|---|---|
+  | grid-rwp-tworay | before item 15 | 70.9 | 15.6 | 3.01 |
+  | | items 15 to 22 | 69.5 | 36.9 | 8.07 |
+  | | items 15 to 37 | 91.4 | 16.8 | 0.22 |
+  | | stock `aodv` | 88.1 | 34.2 | 0.58 |
+  | grid-rwp-nakagami | before item 15 | 65.7 | 24.0 | 4.01 |
+  | | items 15 to 22 | 64.1 | 37.0 | 6.54 |
+  | | items 15 to 37 | 83.5 | 16.8 | 0.55 |
+  | | stock `aodv` | 74.1 | 40.5 | 0.74 |
 
 - The audited-but-unguarded `PathFind ()->` sites (verdict table in #416):
   most need an interface-down/address-removal event, which no current
   scenario scripts for aomdv, but they are one topology change away.
 - Known-inert machinery, documented in #416: the RREP-ACK timer is armed but
-  never scheduled (unidirectional-link blacklisting does nothing), and the
-  originator's RREQ retry timer is never cancelled on success (spurious
-  rediscoveries).
+  never scheduled (unidirectional-link blacklisting does nothing).
+- A packet that the MAC gave up on is lost, not sent over another path (see the
+  fidelity sheet).
 
 - No benchmark numbers — measurement is phase 3 of the
   [v1.5.0 campaign](../../../docs/benchmarks/v1.5.0-campaign.md); acceptance is

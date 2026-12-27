@@ -85,9 +85,10 @@ try:
 
 **Native set:** AntHocNet, AODV, OLSR, DSDV, AOMDV (the family these protocols were built for), the oracle. Nothing is retired here; AOMDV joins the grid from v2.4.0.
 
-> **The AOMDV rows below were measured before the multipath fix** ([sim-tools#309](https://github.com/swarm-routing/sim-tools/issues/309)). The arm stored one path
-> per discovery, so these rows are a single-path protocol's, not AOMDV's. They
-> stay as measured until a rerun is decided.
+> **The AOMDV rows below were measured before the multipath fix** ([sim-tools#309](https://github.com/swarm-routing/sim-tools/issues/309)) **and the link-break fix** ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)). The arm stored one reverse
+> path per discovery and gave up a route at the first broken link, so these rows
+> are not AOMDV's. How far they are off is open: they stay as measured until a
+> rerun is decided.
 
 #### rwp-tworay
 
@@ -168,6 +169,8 @@ AntHocNet − oracle +0.57 [+0.17, +0.97] pp; against the best native baseline (
 AntHocNet − oracle -7.96 [-9.16, -6.76] pp; against the best native baseline (olsr, 78.28 %): dPDR +8.57 [+7.58, +9.57] pp, d delay99 -1306.95 [-1385.95, -1225.80] ms, d NRL +17.05 [+15.75, +18.35] (PAIRED-MIXED).
 
 AntHocNet leads delivery in every cell, 5.8–11.3 pp above the best native baseline. AOMDV is last in every cell (55–72 %). The rows other than AOMDV's are v2.3.0's, byte for byte.
+
+> **Open until the rerun ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)).** Both statements rest on a faulty AOMDV arm. "Last in every cell" is open for a correct AOMDV: in a local check, exploratory (seeds 1–4, rwp only, ns-3.49), the corrected arm delivered more than stock AODV on two-ray (91.4 against 88.1 %) and on Nakagami (83.5 against 74.1 %). The lead over the best native baseline holds against AODV, OLSR and DSDV; against AOMDV it is open.
 
 ## Restated at v2.3.0 defaults (quiet mode on)
 
