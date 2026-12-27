@@ -47,9 +47,9 @@ and ns-3 skips the comparison harnesses that link those modules.
 The module links swarm-core, the shared ns-3 module whose `SwarmRoutingBase`
 the adapter derives from and whose `core/` the algorithm core's headers
 include (swarm-routing/ns3-swarm-core#14). `make install-ns3` installs it as
-`contrib/swarm-core` at the release `swarm-core.lock` names: it downloads it
-(`tools/swarm_core.py`), or copies a local checkout with
-`SWARM_CORE_DIR=/path/to/swarm-core/core` (its parent is the module). A
+`contrib/swarm-core` at the swarm-adapter-ns3 release `swarm-adapter-ns3.lock`
+names: it downloads it (`tools/swarm_core.py`), or copies a local checkout with
+`SWARM_CORE_MODULE=/path/to/swarm-adapter-ns3`. A
 `contrib/swarm-core` it did not install (another protocol's) is kept, with a
 warning when its version differs from the lock's; `make uninstall-ns3` keeps it
 too.

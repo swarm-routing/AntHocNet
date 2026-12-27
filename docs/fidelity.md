@@ -53,7 +53,7 @@ table. **[1]** above is `DDG04`; the thesis is `ducatelle2007`.
 | gpcr | Lochert et al., *Geographic routing in city scenarios*, ACM SIGMOBILE Mobile Computing and Communications Review 9(1), 2005, pp. 69–72 | <https://doi.org/10.1145/1055959.1055970> |
 | gpsr | Karp & Kung, *GPSR: greedy perimeter stateless routing for wireless networks*, Proceedings of the 6th annual international conference on Mobile computing and networking, 2000, pp. 243–254 | <https://doi.org/10.1145/345910.345953> |
 | MFC24 | Mohan et al., *A Multifaceted Look at Starlink Performance*, Proceedings of the ACM Web Conference 2024, 2024, pp. 2723–2734 | <https://doi.org/10.1145/3589334.3645328> |
-| ns3tools | Joppi, *swarm-routing/sim-tools: v0.1.0*, Zenodo, 2026 | <https://doi.org/10.5281/zenodo.24136068> |
+| ns3tools | Joppi, *swarm-routing/ns3-tools: v0.1.0*, Zenodo, 2026 | <https://doi.org/10.5281/zenodo.24136068> |
 | olsr | *Optimized Link State Routing Protocol (OLSR)*, Technical report, RFC Editor, 2003 | <https://doi.org/10.17487/rfc3626> |
 | PG460 | Farooq & Wedde, *BeeAdHoc: an efficient, secure and scalable routing framework for mobile adhoc networks*, Technical report, Technische Universität Dortmund, 2006 | <https://doi.org/10.17877/de290r-14312> |
 | qrouting | Boyan & Littman, *Packet Routing in Dynamically Changing Networks: A Reinforcement Learning Approach*, Advances in Neural Information Processing Systems, 1993 | <https://papers.nips.cc/paper_files/paper/1993/hash/4ea06fbc83cdd0a06020c35d50e1e89a-Abstract.html> |
