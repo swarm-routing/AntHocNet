@@ -539,6 +539,15 @@ in all.
 
 _Each dot is the mean over 20 paired seeds with its 95 % paired t-CI; filled = the CI excludes 0. Drawn by [`ns3/tools/family-charts.py`](https://github.com/swarm-routing/AntHocNet/blob/main/ns3/tools/family-charts.py) from the committed v2.4.0 cells; the numbers come from [`ns3_tool.native_view` (ns3-tools)](https://github.com/swarm-routing/ns3-tools/blob/v0.1.0/python/ns3_tool/native_view.py)._
 
+> **The OPSPF rows are too low; rerun pending.** After an ISL outage of a few
+> milliseconds, the notice of the failure could reach a node after the notice
+> of the repair, and OPSPF then avoided a working link
+> ([#1447](https://github.com/swarm-routing/AntHocNet/issues/1447)). The harness is
+> fixed; the LEO and SAGIN rows below and in the chart were measured before
+> the fix.
+> AntHocNet still trails OPSPF, by more than shown. No number here has been
+> changed.
+
 | family | best native baseline | AntHocNet − best native, PDR | AntHocNet − oracle, PDR |
 |---|---|---|---|
 | MANET grid (6 cells) | OLSR (AODV on Gauss-Markov/two-ray) | **+5.8 … +11.3 pp**, every cell | +0.5 … +0.6 pp on two-ray; −4.2 … −8.0 pp on Nakagami |
