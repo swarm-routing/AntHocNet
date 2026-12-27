@@ -274,6 +274,96 @@ private:
     uint32_t m_ttlOne = 0;
 };
 
+// Issue #1038 — a deferred packet whose route appeared before its loopback
+// reception. RouteOutput found no route and bounced the packet through
+// loopback; ns-3 delivers it there as a zero-delay event, and a hello received
+// in between gives the node its route. The core then answers onDataPacket with
+// a data Unicast, which carries no ant. The adapter sent a default-constructed
+// ant to the next hop for it and left the packet queued. It must forward the
+// packet at once and send no ant.
+class DeferredDataWithRouteTestCase : public TestCase {
+public:
+    DeferredDataWithRouteTestCase()
+        : TestCase("A deferred packet that has a route is forwarded, with no ant (#1038)") {}
+
+    void DoRun() override {
+        RngSeedManager::SetSeed(1);
+        RngSeedManager::SetRun(1);
+        NodeContainer nodes;
+        nodes.Create(2);
+        Ptr<SimpleChannel> channel = CreateObject<SimpleChannel>();
+        SimpleNetDeviceHelper devHelper;
+        NetDeviceContainer devices = devHelper.Install(nodes, channel);
+        AntHocNetHelper anthocnet;
+        InternetStackHelper internet;
+        internet.SetRoutingHelper(anthocnet);
+        internet.Install(nodes);
+        Ipv4AddressHelper address;
+        address.SetBase("10.1.0.0", "255.255.255.0");
+        Ipv4InterfaceContainer ifs = address.Assign(devices);
+        nodes.Get(0)->GetObject<Ipv4L3Protocol>()->TraceConnectWithoutContext(
+            "SendOutgoing", MakeCallback(&DeferredDataWithRouteTestCase::Out, this));
+        const Ipv4Address dst = ifs.GetAddress(1);
+        // At 10 s the hellos have made node 1 a neighbour of node 0.
+        Simulator::Schedule(Seconds(10.0), &DeferredDataWithRouteTestCase::LoopbackReception, this,
+                            nodes.Get(0), ifs.GetAddress(0), dst);
+        Simulator::Stop(Seconds(11.0));
+        Simulator::Run();
+        Simulator::Destroy();
+
+        NS_TEST_ASSERT_MSG_EQ(m_hadRoute, true, "node 0 had no route: the case was not set up");
+        NS_TEST_EXPECT_MSG_EQ(m_unicastAnts, 0u, "an ant was sent for a decision without one");
+        NS_TEST_EXPECT_MSG_EQ(m_forwarded, 1u, "the deferred packet was not forwarded at once");
+        NS_TEST_EXPECT_MSG_EQ(m_gateway, dst, "forwarded to the wrong next hop");
+    }
+
+private:
+    // What Ipv4L3Protocol does with a packet RouteOutput sent to loopback.
+    void LoopbackReception(Ptr<Node> node, Ipv4Address src, Ipv4Address dst) {
+        Ptr<Ipv4> ipv4 = node->GetObject<Ipv4>();
+        Ptr<Ipv4RoutingProtocol> routing = ipv4->GetRoutingProtocol();
+        Ptr<Packet> p = Create<Packet>(64);
+        UdpHeader udp;
+        udp.SetSourcePort(1000);
+        udp.SetDestinationPort(9);
+        p->AddHeader(udp);
+        Ipv4Header header;
+        header.SetSource(src);
+        header.SetDestination(dst);
+        header.SetProtocol(UdpL4Protocol::PROT_NUMBER);
+        header.SetPayloadSize(p->GetSize());
+        header.SetTtl(64);
+
+        Socket::SocketErrno err;
+        Ptr<Ipv4Route> route = routing->RouteOutput(p, header, nullptr, err);
+        m_hadRoute = route && route->GetOutputDevice() != ipv4->GetNetDevice(0);
+
+        m_watching = true;
+        routing->RouteInput(p, header, ipv4->GetNetDevice(0),
+                            MakeCallback(&DeferredDataWithRouteTestCase::Forward, this),
+                            Ipv4RoutingProtocol::MulticastForwardCallback(),
+                            Ipv4RoutingProtocol::LocalDeliverCallback(),
+                            Ipv4RoutingProtocol::ErrorCallback());
+        m_watching = false;
+    }
+    void Forward(Ptr<Ipv4Route> route, Ptr<const Packet>, const Ipv4Header&) {
+        if (!m_watching) return;  // a later flush is not "at once"
+        ++m_forwarded;
+        m_gateway = route->GetGateway();
+    }
+    void Out(const Ipv4Header& h, Ptr<const Packet> p, uint32_t) {
+        if (!m_watching || h.GetProtocol() != UdpL4Protocol::PROT_NUMBER) return;
+        UdpHeader udp;
+        p->PeekHeader(udp);
+        if (udp.GetDestinationPort() == ns3::anthocnet::RoutingProtocol::ANT_PORT) ++m_unicastAnts;
+    }
+    bool m_hadRoute = false;
+    bool m_watching = false;
+    uint32_t m_unicastAnts = 0;
+    uint32_t m_forwarded = 0;
+    Ipv4Address m_gateway;
+};
+
 // Issue #203 — delivery across a node with MORE THAN ONE interface.
 //
 // Same 3-node line as above, but built from two separate channels on two
@@ -1169,6 +1259,7 @@ public:
         AddTestCase(new AddressMappingTestCase(), AHN_TEST_QUICK);
         AddTestCase(new AntHocNetDeliveryTestCase(), AHN_TEST_QUICK);
         AddTestCase(new UnicastAntTtlTestCase(), AHN_TEST_QUICK);
+        AddTestCase(new DeferredDataWithRouteTestCase(), AHN_TEST_QUICK);
         AddTestCase(new MultiInterfaceDeliveryTestCase(), AHN_TEST_QUICK);
         AddTestCase(new DeviceOrderBroadcastTestCase(), AHN_TEST_QUICK);
         AddTestCase(new P2pHelloThrottleTestCase(), AHN_TEST_QUICK);

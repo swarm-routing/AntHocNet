@@ -1247,7 +1247,7 @@ void RoutingProtocol::StartDiscovery(Ipv4Address dst) {
     std::vector<RouteDecision> decisions;
     decisions.swap(m_dataDecisions);
     m_logic->onDataPacket(ToCore(dst), kInvalidAddress, decisions);
-    ExecuteDecisions(decisions, kInvalidAddress);
+    ExecuteDecisions(decisions, ToCore(dst));
     decisions.clear();
     m_dataDecisions.swap(decisions);
 }
@@ -1302,24 +1302,22 @@ void RoutingProtocol::SendAnt(const AntMessage& msg, Ipv4Address dest) {
 }
 
 void RoutingProtocol::ExecuteDecisions(const std::vector<RouteDecision>& decisions,
-                                       NodeAddress /*flushDest*/) {
-    // The ant a decision carries. A data Unicast (onDataPacket with a route,
-    // from DeferredRouteOutput) carries none; before swarm-core's RouteDecision
-    // (S3 of swarm-routing/ns3-swarm-core#14) its `message` was a
-    // default-constructed AntMessage, and this sent that, so `noAnt` is sent
-    // there still (#1038 tracks sending the data instead). A local, not a
-    // function-local static: a static's first-use registration can allocate
-    // mid-run, and the leo-walker gate's later aodv arm reads heap order
-    // (#1039); an empty AntMessage allocates nothing.
-    const AntMessage noAnt{};
+                                       NodeAddress flushDest) {
     for (const RouteDecision& d : decisions) {
-        const AntMessage& ant = d.message ? *d.message : noAnt;
         switch (d.action) {
             case RouteAction::Unicast:
-                SendAnt(ant, ToIpv4(d.nextHop));
+                // Without an ant it is a data Unicast: onDataPacket found a
+                // route to `flushDest`, whose packets StartDiscovery's caller
+                // has just queued. Forward them; never send an ant (#1038).
+                // A guard: 0 occurrences in 160 runs of the standard cells.
+                if (d.message) {
+                    SendAnt(*d.message, ToIpv4(d.nextHop));
+                } else {
+                    FlushQueue(flushDest);
+                }
                 break;
             case RouteAction::Broadcast:
-                SendAnt(ant, Ipv4Address("255.255.255.255"));
+                if (d.message) SendAnt(*d.message, Ipv4Address("255.255.255.255"));
                 break;
             case RouteAction::Deliver:
                 // handled by caller (FlushQueue), nothing to send
