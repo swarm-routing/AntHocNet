@@ -728,6 +728,38 @@ private:
   }
 };
 
+/// Each break raises the destination's number, so a node can ask for one well above
+/// the destination's own. The reply must carry it, or that node refuses the reply.
+class RaisedNumberTest : public BreakTest
+{
+public:
+  RaisedNumberTest (uint32_t run)
+    : BreakTest ("a destination catches up with the number asked for", run)
+  {
+  }
+
+private:
+  void DoRun () override
+  {
+    Watch (2, {{0, 1}}, 1);
+    const Ipv4Address origin = m_ifs.GetAddress (0), dst = m_ifs.GetAddress (1);
+    Ptr<Socket> socket = Socket::CreateSocket (m_nodes.Get (0), UdpSocketFactory::GetTypeId ());
+    socket->Bind ();
+    socket->Connect (InetSocketAddress (dst, RoutingProtocol::AOMDV_PORT));
+    Simulator::Schedule (Seconds (2), [socket, origin, dst] {
+      Ptr<Packet> packet = Create<Packet> ();
+      packet->AddHeader (RreqHeader (0, 0, 0, 1000, dst, 50, origin, 1000, origin));
+      packet->AddHeader (TypeHeader (AOMDVTYPE_RREQ));
+      socket->Send (packet);
+    });
+    Simulator::Stop (Seconds (2.5));
+    Simulator::Run ();
+    const uint32_t replied = Replied (1);
+    Simulator::Destroy ();
+    NS_TEST_EXPECT_MSG_EQ (replied, 50, "the reply carries the number asked for");
+  }
+};
+
 /// S - M - R - D. The link M-R breaks while data runs both ways, so R loses its
 /// route to S and counts S's number up. S's next request carries just that number.
 class SameNumberRequestTest : public BreakTest
@@ -901,6 +933,7 @@ public:
         AddTestCase (new PentagonTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new ReverseLifetimeTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new RelayAnswerTest (run), AOMDV_TEST_QUICK);
+        AddTestCase (new RaisedNumberTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new FailoverTest (run, true), AOMDV_TEST_QUICK);
         AddTestCase (new FailoverTest (run, false), AOMDV_TEST_QUICK);
         AddTestCase (new RouteErrorTest (run, true), AOMDV_TEST_QUICK);

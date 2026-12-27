@@ -1659,13 +1659,14 @@ RoutingProtocol::SendReply (RreqHeader const & rreqHeader, RoutingTableEntry & t
     {
       return;
     }
-  /*
-   * Destination node MUST increment its own sequence number by one if the sequence number in the RREQ packet is equal to that
-   * incremented value. Otherwise, the destination does not change its sequence number before generating the  RREP message.
-   */
-  if (!rreqHeader.GetUnknownSeqno () && (rreqHeader.GetDstSeqno () == m_seqNo + 1))
+  // Vendoring fix (sim-tools#310): the destination raises its number to the one
+  // asked for (RFC 3561, 6.1). The fork, like stock aodv, did so only when it was
+  // one behind; further behind, every node that knew the higher number refused the
+  // reply. Each break raises the number, so the gap does occur.
+  if (!rreqHeader.GetUnknownSeqno ()
+      && int32_t (rreqHeader.GetDstSeqno ()) - int32_t (m_seqNo) > 0)
     {
-      m_seqNo++;
+      m_seqNo = rreqHeader.GetDstSeqno ();
     }
   RrepHeader rrepHeader ( /*prefixSize=*/ 0, /*hops=*/ 0, /*dst=*/ rreqHeader.GetDst (),
                           /*dstSeqNo=*/ m_seqNo, /*origin=*/ toOrigin.GetDestination (), 
