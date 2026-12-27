@@ -39,25 +39,6 @@
 #   6. BUDGET: 300 runner-minutes (estimate on #1447: 200 to 300). Checked by hand:
 #      after leo-walker16, sagin-walker16 and leo-starlink1, re-estimate, and stop
 #      and report on #1447 if the whole would exceed it.
-generation:
-#   leo-walker16-anthocnet-v240leo-c349, leo-starlink1-anthocnet-v240leo-c349,
-#   leo-starlink1-storm-anthocnet-v240leo-c349-c6b05bff,
-#   sagin-walker16-anthocnet-v240sagin-c349, sagin-starlink1-anthocnet-v240sagin-c349,
-#   sagin-starlink1-storm-anthocnet-v240sagin-c349-cd90798f.
-# Same ns-3 release and seeds, but another image: the fix is not in theirs.
-#
-# Reading, fixed before dispatch:
-#   1. scenario_check.py results on each cell.
-#   2. Pairing check. For every seed and flow, the `# account` offered count and,
-#      for every seed, the `# handover` islFailures count equal the paired
-#      anthocnet cell's. If one differs, nothing is paired: stop and report.
-#   3. PDR, delay99 and NRL as means of 20 seeds with 95 % t intervals, and
-#      AntHocNet minus OPSPF paired by seed. They replace the opspf rows of
-#      leo-walker.md and sagin.md, whatever their direction. The old cells stay.
-#   4. No old-minus-new opspf delta is quoted as an effect of ns-3 or of the image.
-#   5. BUDGET: 300 runner-minutes (estimate on #1447: 200 to 300). Checked by hand:
-#      dispatch the two walker16 cells and leo-starlink1 first, re-estimate, and
-#      stop and report on #1447 if the whole would exceed it.
 generation: v240opspf-fix
 ref: main
 repo: swarm-routing/AntHocNet
