@@ -2,7 +2,7 @@ name: Quality
 
 # SonarQube Cloud analysis and Codecov coverage of AntHocNet's own C++: the
 # core and the ns-3 module (sonar-project.properties lists them; ns3/baselines/
-# is out, and the routing-bench harness is measured in swarm-routing/ns3-tools,
+# is out, and the routing-bench harness is measured in swarm-routing/sim-tools,
 # where it lives: ns3-tools#29). Report-only: ci.yml's `CI gate` does not
 # wait for this workflow, and neither service's status is a required check, so
 # an outage at either one never blocks a merge.

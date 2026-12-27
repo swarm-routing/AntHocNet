@@ -13,7 +13,7 @@
   The source is the release's drop-in module tarball. It also carries the
   comparison modules (aomdv, gpsr, oracle, adaptive, routing-bench);
   extract_directory keeps only contrib/anthocnet and contrib/swarm-core, the
-  module it links (swarm-routing/ns3-swarm-core, at the release
+  module it links (swarm-routing/swarm-core, at the release
   swarm-core.lock names; #1019): the build its README calls "AntHocNet alone".
   Enable swarm-core by name too (-e swarm-core, before anthocnet): bake puts a
   contrib module under the ns-3 tree it is enabled with, and does so for a

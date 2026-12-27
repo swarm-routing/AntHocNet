@@ -49,7 +49,7 @@ the adapter derives from and whose `core/` the algorithm core's headers
 include (swarm-routing/ns3-swarm-core#14). `make install-ns3` installs it as
 `contrib/swarm-core` at the release `swarm-core.lock` names: it downloads it
 (`tools/swarm_core.py`), or copies a local checkout with
-`SWARM_CORE_DIR=/path/to/ns3-swarm-core/core` (its parent is the module). A
+`SWARM_CORE_DIR=/path/to/swarm-core/core` (its parent is the module). A
 `contrib/swarm-core` it did not install (another protocol's) is kept, with a
 warning when its version differs from the lock's; `make uninstall-ns3` keeps it
 too.
@@ -321,7 +321,7 @@ ns3/
 
 The protocol-agnostic comparison harness, `routing-bench` (ADR-0027:
 `routing-compare` and its alias `anthocnet-compare`, the arm registry, the
-stock arms), is not in this tree: it is swarm-routing/ns3-tools'
+stock arms), is not in this tree: it is swarm-routing/sim-tools'
 `ns3/routing-bench/`. `make install-ns3` fetches the release
 `../ns3-tools.lock` pins (`tools/ns3_tools.py`, sha256-checked) and installs it
 as `contrib/routing-bench` (ns3-tools#29).

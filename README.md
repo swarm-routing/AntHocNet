@@ -122,11 +122,11 @@ make test
 
 (Builds `core/` with CMake and runs the ctest suite — no simulator needed. The
 core is C++23: it needs CMake 3.20+ and a C++23 compiler, GCC 11+ or Clang 14+.
-It builds on [swarm-core](https://github.com/swarm-routing/ns3-swarm-core)'s
+It builds on [swarm-core](https://github.com/swarm-routing/swarm-core)'s
 `core/`, at the release `swarm-core.lock` names: its vcpkg port with
 `make test VCPKG_ROOT=/path/to/vcpkg`, as CI, or else that release's tarball,
 checked by its SHA256; offline, pass a local checkout:
-`make test SWARM_CORE_DIR=/path/to/ns3-swarm-core/core`.)
+`make test SWARM_CORE_DIR=/path/to/swarm-core/core`.)
 
 ### Install on NS-3
 

@@ -36,7 +36,7 @@ for f in tools/bench/scenario_check.py tools/ns3_tools.py ns3-tools.lock swarm-c
          LICENSE LICENSE-MIT LICENSING.md core/LICENSE; do
   [ -e "$f" ] || bad "bundle is missing $f"
 done
-# The readers and the harness are ns3-tools' now: the bundle must not carry
+# The readers and the harness are sim-tools' now: the bundle must not carry
 # copies that could drift from the pin.
 for f in tools/bench/bench_parse.py tools/bench/stats_util.py tools/bench/pool_runs.py ns3/routing-bench; do
   [ -e "$f" ] && bad "bundle ships $f, which ns3-tools provides (ns3-tools.lock)"
@@ -44,7 +44,7 @@ done
 # The lock names a full commit, so the bundle records what it was built with.
 grep -Eq '^NS3_TOOLS_COMMIT=[0-9a-f]{40}$' ns3-tools.lock || bad "ns3-tools.lock names no 40-hex commit"
 cd - >/dev/null
-# The standalone package (#770; routing-bench's is ns3-tools' release asset
+# The standalone package (#770; routing-bench's is sim-tools' release asset
 # now): it holds exactly its own contrib directory,
 # with its README, the licence and an install note. check-packages.sh builds
 # them on ns-3 in CI; this is the fast static half.

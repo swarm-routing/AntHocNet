@@ -1,4 +1,4 @@
-# The swarm-routing/ns3-tools release AntHocNet builds and reads its benchmarks
+# The swarm-routing/sim-tools release AntHocNet builds and reads its benchmarks
 # with (swarm-routing/ns3-tools#29): the routing-bench harness (ns-3 module) and
 # the ns3_tool readers (bench_parse, stats_util, native_view, comparator_view,
 # pool_runs, sweep_summary). tools/ns3_tools.py fetches both release assets,
