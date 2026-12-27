@@ -52,6 +52,8 @@ namespace {
     X(adaptiveEvapMax)             \
     X(adaptiveEvapTau)             \
     X(reactiveRetryInterval)       \
+    X(enableRetryBudget)           \
+    X(retryInitialInterval)        \
     X(enableProactive)             \
     X(enableDiffusion)             \
     X(maxHelloAdverts)             \

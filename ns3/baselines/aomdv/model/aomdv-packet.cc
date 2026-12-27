@@ -645,7 +645,12 @@ RerrHeader::AddUnDestination (Ipv4Address dst, uint32_t seqNo )
       return true;
     }
 
-  NS_ASSERT (GetDestCount () < 255); // can't support more than 255 destinations in single RERR
+  // Vendoring fix (sim-tools#310): the count is one byte. The fork, like stock
+  // aodv, asserted here, so the caller's split into several RERRs never ran.
+  if (m_unreachableDstSeqNo.size () >= 255)
+    {
+      return false;
+    }
   m_unreachableDstSeqNo.insert (std::make_pair (dst, seqNo));
   return true;
 }

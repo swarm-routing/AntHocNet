@@ -98,6 +98,14 @@ jobs:
           python3 tools/checks/check-site.py web/build-site
       - name: Tuning bench -- ghost lockstep and the copied ns-3 line (#638)
         run: node web/test/bench.test.mjs web/build-site
+      - name: Experiment mode and the inspect view on this core (#990)
+        # The site's own pages.yml runs both; here they catch a core/ change
+        # that breaks the experiment's numbers or what a node reports, before
+        # the site's next pin bump does.
+        timeout-minutes: 10
+        run: |
+          node web/test/experiment.test.mjs web/build-site
+          node web/test/inspect.test.mjs web/build-site
       - name: Export an ns-3 kit per world (#640)
         # web/tools/export-kit.mjs runs the game's own export code (kit.js) on
         # the WASM core; the ns3-kits job runs each kit in the ns-3 image. The
@@ -145,6 +153,12 @@ jobs:
         # Chromium from Playwright's own CDN; installed in the step before.
         working-directory: ${{ runner.temp }}/pw
         run: node "$GITHUB_WORKSPACE/web/test/smoke.mjs" "$GITHUB_WORKSPACE/web/build-site"
+      - name: The map draws the ants the core logs (#990)
+        # In the smoke's Chromium: the ants drawn, by kind, equal the event
+        # log's counts on a fixed seed.
+        timeout-minutes: 10
+        working-directory: ${{ runner.temp }}/pw
+        run: node "$GITHUB_WORKSPACE/web/test/ants.test.mjs" "$GITHUB_WORKSPACE/web/build-site"
 
   # The learn site's "Export to ns-3" kits (#640), as the pages job exported
   # them, run in the ns-3 image: every world's kit must deliver. Wi-Fi worlds

@@ -1,54 +1,35 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 # Copyright (C) 2026 Daniel Henrique Joppi
-"""Legacy-build campaigns from a plan file (#662, #905): plan, dispatch,
-status, collect, verdicts.
+"""Read a committed campaign plan (#662, #905): plan, status, collect, verdicts.
 
 Campaigns run through `ns3-campaign` (swarm-routing/ns3-tools, its
-change_plan.py, ported from this file) on benchmark-cell.yml's image path:
-the org's reusable cell, every cell on a campaign image by digest and one
-pinned commit (swarm-routing/.github#156). This tool is kept for the one thing
-the reusable cell cannot do: the legacy in-job build, where a cell installs
-and builds AntHocNet from the checkout inside a frozen ns-3 image (#867's old
-arm, re-running published cells in the image their ##PROV## names).
-`ns3-campaign` refuses those arms; this tool dispatches only those arms.
+change_plan.py, ported from this file). This tool dispatches nothing. It
+dispatched the legacy in-job build, where a cell built AntHocNet from the
+checkout inside a frozen ns-3 image (#867's old arm), until #907 retired that
+path. It stays to read the plans run that way: `plan` lists their jobs and
+`verdicts` prints the comparisons the results pages quote. Dispatching such a
+plan again needs a tag before that removal, v2.10.0 or older.
 
 A campaign is cells x arms. The plan (YAML, committed in the PR that
 pre-registers the campaign) names each cell's harness command line,
 each arm's extra attributes, and which arm runs on which cells. Every job gets
 a label, `<arm>/<cell>`, or `<arm>/<cell>-s<firstRun>` for a cell split into
-seed blocks; the run-name is `<generation>/<label>`, which is how a dispatch
-finds its run.
-
-Why a tool: the v2.2.0 control arm dispatched 36 jobs at once and held every
-runner, so PR CI queued for hours (#662). `dispatch` keeps at most `cap`
-benchmark-cell.yml runs queued or in progress (12 of the account's 20 leaves 8
-for PR CI); `ns3-campaign` counts the same workflow, so the two legs of a
-control share the cap. It needs no long-lived process: each call dispatches
-until the cap is reached and exits, and the label -> run id log makes it
-resumable.
+seed blocks; the run-name is `<generation>/<label>`.
 
 Usage:
-    campaign.py plan     PLAN [--offline]       # list the jobs; dispatches nothing
-    campaign.py dispatch PLAN --log RUNS.tsv --arm ARM [--cap 12] [--wait]
+    campaign.py plan     PLAN [--offline]       # list the jobs
     campaign.py status   PLAN --log RUNS.tsv [--arm ARM]
     campaign.py collect  PLAN --log RUNS.tsv --out results/cells [--from DIR] [--arm ARM]
     campaign.py verdicts PLAN --dir results/cells [--arm ARM]
 
-Every cell runs one commit (#867, #905). `source_sha` (40 hex; per arm in
-`pins.<arm>.source_sha`, as ns3-campaign reads it) is passed to every cell,
-which checks it out whatever ref it was dispatched at and fails unless HEAD is
-that commit. `dispatch` refuses a plan without it, and the log's first line
-(`#source_sha<TAB><sha>`) refuses a resumed dispatch on another commit.
-`collect` rejects a cell whose ##PROV## commit= or image= is not its pin.
+Every cell runs one commit (#867, #905): `source_sha` (40 hex; per arm in
+`pins.<arm>.source_sha`, as ns3-campaign reads it). `collect` rejects a cell
+whose ##PROV## commit= or image= is not its pin.
 
 Legacy images, by digest: `legacy_arms` maps an arm to {version -> image}
-(only those arms are legacy, so ns3-campaign can run the plan's other arms);
-a plan-wide `legacy_images` map makes every arm legacy (ns3-campaign then
-refuses the whole plan). Each job passes its version's image as
-benchmark-cell.yml's `legacy_image`; a version the map lacks is refused, so no
-cell falls back to ns3:<version>. An arm with no legacy image is refused:
-dispatch it with ns3-campaign.
+(only those arms were built in the job); a plan-wide `legacy_images` map makes
+every arm legacy.
 
 `collect` writes one file per (cell, arm), `<cell>-<generation>.txt` for the
 control arm and `<cell>-<generation>-<arm>.txt` for the others, with a `#`
@@ -78,7 +59,7 @@ Plan format:
     control: control              # the arm whose files carry no arm suffix
     pins:                         # per arm (ns3-campaign's format)
       dev: {image: ghcr.io/...@sha256:...}
-    legacy_arms:                  # the arms this tool runs, by version
+    legacy_arms:                  # the arms built in the job, by version
       old: {3.42-opt: ghcr.io/danieljoppi/ns3@sha256:...}
     arms:
       old: ""
@@ -100,10 +81,10 @@ A job entry's `inputs` override the cell's. An arm's attributes are appended to
 the cell's `extraArgs`, then the cell's `armArgs` for that arm, if any (an arm
 whose value depends on the cell, such as a radio range).
 
-Every job is dispatched to benchmark-cell.yml (#746). A cell naming
+Every job ran on benchmark-cell.yml (#746). A cell naming
 paper-benchmark.yml or satellite-benchmark.yml (the committed v2.2.0-v2.4.0
 plans) is translated into the command line that workflow built from the same
-inputs, flag for flag, so an old plan re-runs the same cells.
+inputs, flag for flag.
 
 `plan` prints one line per job: the label, the ns-3 release it runs, its
 image, its source_sha and its command line (swarm-routing/ns3-tools#89, #155;
@@ -124,17 +105,14 @@ import re
 import subprocess
 import sys
 import tempfile
-import time
 import urllib.request
 import zipfile
 
 REPO = os.environ.get("AHN_REPO", "swarm-routing/AntHocNet")
 # Every job runs on benchmark-cell.yml (#612, #746). A cell written for the
 # retired paper-benchmark / satellite-benchmark workflows is translated into
-# the harness command line that workflow built (legacy_command), so the
-# committed v2.2.0-v2.4.0 plans re-run unchanged.
+# the harness command line that workflow built (legacy_command).
 WORKFLOW = "benchmark-cell.yml"
-SHA_KEY = "#source_sha"        # the log line pinning the arm's commit
 ARTIFACT = "benchmark-cell"   # what a cell uploads
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 IMAGE_RE = re.compile(r"ghcr\.io/[a-z0-9._-]+/[a-z0-9._/-]+@sha256:[0-9a-f]{64}")
@@ -253,15 +231,6 @@ def legacy_images(plan, arm):
     return (plan.get("legacy_arms") or {}).get(arm) or plan.get("legacy_images") or {}
 
 
-def legacy_image(plan, arm, version):
-    """The image a legacy job of this arm and version runs in."""
-    images = legacy_images(plan, arm)
-    if version not in images:
-        sys.exit(f"arm {arm}: no legacy image for version {version}; add it, "
-                 "so no cell falls back to ns3:<version>")
-    return images[version]
-
-
 def selected(plan, a):
     """jobs(plan), limited to --arm when it is given."""
     arm = getattr(a, "arm", None)
@@ -318,23 +287,6 @@ def gh(*args, stdin=None, binary=False):
         err = p.stderr if not binary else p.stderr.decode(errors="replace")
         raise RuntimeError(f"gh api {args[0]}: {err.strip()}")
     return p.stdout
-
-
-def active_runs():
-    """benchmark-cell.yml runs holding or waiting for a runner (both paths,
-    so ns3-campaign's cells count against the same cap)."""
-    n = 0
-    for status in ("queued", "in_progress"):
-        n += int(gh(f"repos/{REPO}/actions/workflows/{WORKFLOW}/runs?status={status}"
-                    "&per_page=1", "--jq", ".total_count").strip() or 0)
-    return n
-
-
-def runs_titled(title):
-    """Ids of benchmark-cell.yml's dispatched runs whose run-name is `title`."""
-    data = json.loads(gh(f"repos/{REPO}/actions/workflows/{WORKFLOW}/runs"
-                         "?event=workflow_dispatch&per_page=100"))
-    return {r["id"] for r in data["workflow_runs"] if r.get("display_title") == title}
 
 
 NS3_LABEL = "io.github.swarm-routing.ns3-dev.tag"
@@ -418,62 +370,6 @@ def cmd_plan(plan, a):
             unread = " (? = not read)" if "?" in values.values() else ""
             print(f"warning: {cell}: the arms run different ns-3 releases ({shown}){unread}; "
                   "a comparison of them also measures the release", file=sys.stderr)
-
-
-def cmd_dispatch(plan, a):
-    cap = a.cap or plan["cap"]
-    mine = selected(plan, a)
-    for arm in sorted({j[2] for j in mine}):
-        if not legacy_images(plan, arm):
-            sys.exit(f"arm {arm} has no legacy images (legacy_arms.{arm} or "
-                     "legacy_images): this tool runs only the legacy in-job build; "
-                     "dispatch the arm with ns3-campaign (swarm-routing/ns3-tools)")
-    shas = {source_sha(plan, arm) for _l, _c, arm, _w, _i in mine}
-    if len(shas) != 1 or "" in shas:
-        sys.exit("every cell is pinned to one commit: set the plan's source_sha "
-                 "(or pins.<arm>.source_sha), and dispatch one arm per log (--arm)")
-    sha = shas.pop()
-    logged = read_log(a.log).get(SHA_KEY)
-    if logged and logged != sha:
-        sys.exit(f"{a.log} pins this campaign to {logged}; refusing {sha} "
-                 "(one campaign, one commit)")
-    if not logged:
-        with open(a.log, "a") as f:
-            f.write(f"{SHA_KEY}\t{sha}\n")
-    done = read_log(a.log)
-    todo = [j for j in mine if j[0] not in done]
-    for label, cell, arm, wf, inp in todo:
-        harness, args, version = legacy_command(wf, inp, plan.get("program", PROGRAM))
-        legacy = legacy_image(plan, arm, version)
-        while active_runs() >= cap:
-            if not a.wait:
-                print(f"cap {cap} reached; {len(read_log(a.log)) - 1} of "
-                      f"{len(mine)} dispatched, run again later",
-                      file=sys.stderr)
-                return
-            time.sleep(120)
-        title = f"{plan['generation']}/{label}"
-        before = runs_titled(title)
-        body = {"ref": plan["ref"],
-                "inputs": {"source_sha": sha, "harness": harness, "args": args,
-                           "version": version, "legacy_image": legacy,
-                           "cell": cell, "label": title}}
-        gh("-X", "POST", f"repos/{REPO}/actions/workflows/{WORKFLOW}/dispatches",
-           "--input", "-", stdin=json.dumps(body))
-        # The dispatch API returns no run id: find the new run by its run-name.
-        for _ in range(30):
-            new = runs_titled(title) - before
-            if new:
-                break
-            time.sleep(4)
-        else:
-            sys.exit(f"{label}: dispatched, but no run named '{title}' appeared; "
-                     f"find its id and append '{label}<TAB><id>' to {a.log}")
-        rid = max(new)
-        with open(a.log, "a") as f:
-            f.write(f"{label}\t{rid}\n")
-        print(f"{label}\t{rid}")
-    print(f"all {len(mine)} job(s) dispatched", file=sys.stderr)
 
 
 def cmd_status(plan, a):
@@ -644,10 +540,10 @@ def cmd_verdicts(plan, a):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("plan", "dispatch", "status", "collect", "verdicts"):
+    for name in ("plan", "status", "collect", "verdicts"):
         s = sub.add_parser(name)
         s.add_argument("plan")
-        if name in ("dispatch", "status", "collect"):
+        if name in ("status", "collect"):
             s.add_argument("--log", required=True)
             s.add_argument("--arm", help="only this arm's jobs (one log per arm)")
         if name == "plan":
@@ -657,10 +553,6 @@ def main(argv=None):
         if name == "status":
             s.add_argument("--brief", action="store_true",
                            help="list only the labels not yet successful")
-        if name == "dispatch":
-            s.add_argument("--cap", type=int)
-            s.add_argument("--wait", action="store_true",
-                           help="sleep at the cap instead of exiting")
         if name == "collect":
             s.add_argument("--out", required=True)
             s.add_argument("--from", dest="src")
@@ -670,8 +562,8 @@ def main(argv=None):
             s.add_argument("--arm")
     a = p.parse_args(argv)
     plan = load_plan(a.plan)
-    {"plan": cmd_plan, "dispatch": cmd_dispatch, "status": cmd_status,
-     "collect": cmd_collect, "verdicts": cmd_verdicts}[a.cmd](plan, a)
+    {"plan": cmd_plan, "status": cmd_status, "collect": cmd_collect,
+     "verdicts": cmd_verdicts}[a.cmd](plan, a)
 
 
 if __name__ == "__main__":

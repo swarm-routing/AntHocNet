@@ -178,6 +178,11 @@ OLSR, DSDV and AOMDV are MANET migrants. Their rows below stay as the dated
 record of their campaigns, and they leave the plan from the v2.4.0 control
 campaign.
 
+> **Every AOMDV row on this page was measured before the multipath fix** ([sim-tools#309](https://github.com/swarm-routing/sim-tools/issues/309)) **and the link-break fix** ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)). The arm stored one reverse
+> path per discovery and gave up a route at the first broken link, so these rows
+> are not AOMDV's. How far they are off is open: they stay as measured until a
+> rerun is decided.
+
 `--protocols=gpcr` is Greedy Perimeter Coordinator Routing (Lochert, Mauve,
 Füßler & Hartenstein, ACM MC2R 2005). It runs as a mode of the vendored GPSR
 module, with the same beacons, headers and GOD positions. Its rules:
@@ -487,6 +492,10 @@ If you run urban vehicular networks, these are measured settings to start from:
 | `RepairHoldCap=200ms` | PDR **+1.1 pp**, delay99 **−1.1 s**, NRL −11 | PDR −0.2 pp, delay99 −340 ms | grid two-ray, sparse FANET: PDR −0.3 to −1.0 pp |
 | `LinkMetric=sinr` | **avoid**: PDR −1.6 pp, delay99 +1 s, NRL +13 | PDR +0.4 pp, delay99 +1.5 s | — |
 
+The `LinkMetric=sinr` row, its "avoid" included, rests on numbers that are due to be
+re-measured: that arm ran with a repair wait in the wrong unit
+([#1408](https://github.com/swarm-routing/AntHocNet/issues/1408)).
+
 The ns-3 attribute prefix is `--ns3::anthocnet::RoutingProtocol::`.
 
 **The knobs were measured one at a time, never combined.** The pre-registered
@@ -534,6 +543,15 @@ in all.
 ![AntHocNet against each family's own yardsticks: its paired PDR gap to the oracle and to the best native baseline, in every cell of eight families](../charts/families-native.png)
 
 _Each dot is the mean over 20 paired seeds with its 95 % paired t-CI; filled = the CI excludes 0. Drawn by [`ns3/tools/family-charts.py`](https://github.com/swarm-routing/AntHocNet/blob/main/ns3/tools/family-charts.py) from the committed v2.4.0 cells; the numbers come from [`ns3_tool.native_view` (ns3-tools)](https://github.com/swarm-routing/ns3-tools/blob/v0.1.0/python/ns3_tool/native_view.py)._
+
+> **The OPSPF rows are too low; rerun pending.** After an ISL outage of a few
+> milliseconds, the notice of the failure could reach a node after the notice
+> of the repair, and OPSPF then avoided a working link
+> ([#1447](https://github.com/swarm-routing/AntHocNet/issues/1447)). The harness is
+> fixed; the LEO and SAGIN rows below and in the chart were measured before
+> the fix.
+> AntHocNet still trails OPSPF, by more than shown. No number here has been
+> changed.
 
 | family | best native baseline | AntHocNet − best native, PDR | AntHocNet − oracle, PDR |
 |---|---|---|---|

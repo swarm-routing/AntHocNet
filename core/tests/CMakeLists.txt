@@ -14,6 +14,7 @@ set(ANTHOCNET_TESTS
   test_diffusion
   test_proactive
   test_link_failure
+  test_repair_window
   test_evaporation_backoff
   test_data_routing
   test_link_metric
@@ -33,6 +34,7 @@ set(ANTHOCNET_TESTS
   test_kinematics
   test_link_lifetime
   test_quiet_mode
+  test_retry_budget
   test_adaptive_evaporation
   test_deterministic_math
   test_swarm_contract

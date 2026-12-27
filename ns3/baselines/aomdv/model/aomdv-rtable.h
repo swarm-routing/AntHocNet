@@ -247,6 +247,8 @@ public:
   void Print (Ptr<OutputStreamWrapper> stream, Time::Unit unit = Time::S) const;
 
 private:
+  template <typename Pred> void RemovePaths (Pred pred);
+
   //Destination IP Address
   Ipv4Address m_dst;
   /// Valid Destination Sequence Number flag
@@ -364,21 +366,23 @@ public:
    */
   bool SetEntryState (Ipv4Address dst, RouteFlags state);
   /**
-   * Lookup routing entries with next hop Address dst and not empty list of precursors.
-   *
+   * Drop every path over a next hop. A route that loses its last path is
+   * invalidated; the others go on over the paths they have left.
    * \param nextHop the next hop IP address
-   * \param unreachable
+   * \param reported only these destinations, with the sequence numbers a RERR
+   *        gives for them; NULL for all, when the link itself broke
+   * \param lost filled with the routes invalidated, and their sequence numbers
    */
-  void GetListOfDestinationWithNextHop (Ipv4Address nextHop, std::map<Ipv4Address, uint32_t> & unreachable);
+  void RemovePathsOver (Ipv4Address nextHop, const std::map<Ipv4Address, uint32_t> * reported,
+                        std::map<Ipv4Address, uint32_t> & lost);
   /**
-   *   Update routing entries with this destination as follows:
-   *  1. The destination sequence number of this routing entry, if it
-   *     exists and is valid, is incremented.
-   *  2. The entry is invalidated by marking the route entry as invalid
-   *  3. The Lifetime field is updated to current time plus DELETE_PERIOD.
-   *  \param unreachable routes to invalidate
+   * A packet takes the path over \p nextHop: keep it, and the route, alive
+   * \param dst destination address
+   * \param nextHop the path's next hop
+   * \param lifetime at least this long from now
+   * \return true if there is a valid route
    */
-  void InvalidateRoutesWithDst (std::map<Ipv4Address, uint32_t> const & unreachable);
+  bool UsePath (Ipv4Address dst, Ipv4Address nextHop, Time lifetime);
   /**
    * Delete all route from interface with address iface
    * \param iface the interface IP address

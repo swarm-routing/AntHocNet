@@ -42,4 +42,9 @@ tool means adding its `.in`, generating its `.txt` and naming it in the job.
   change your release numbering, and no PR CI exercises `release.yml`.
 - **matplotlib:** `charts.yml` commits the PNGs it renders, so a release that
   moves a pixel would recommit every chart on `main`.
+- **clang-format, clang-tidy:** `.clang-format` and `.clang-tidy` are calibrated
+  with LLVM 18, and another major version reformats or flags untouched files.
+  Pinned here, they no longer follow the runner image
+  ([#848](https://github.com/swarm-routing/AntHocNet/issues/848)). Dependabot
+  skips their major versions: that move is a change of its own.
 - **pyyaml:** the lint job self-tests `tools/bench/campaign.py` and its siblings, which read their YAML plans with it.

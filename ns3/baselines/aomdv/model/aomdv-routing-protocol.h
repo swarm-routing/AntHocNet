@@ -337,13 +337,6 @@ private:
   void ScheduleRreqRetry (Ipv4Address dst);
   /**
    * Set lifetime field in routing table entry to the maximum of existing lifetime and lt, if the entry exists
-   * \param addr - destination address
-   * \param lt - proposed time for lifetime field in routing table entry for destination with address addr.
-   * \return true if route to destination address addr exist
-   */
-  bool UpdateRouteLifeTime (Ipv4Address addr, Time lt);
-  /**
-   * Set lifetime field in routing table entry to the maximum of existing lifetime and lt, if the entry exists
    * and update the expire time of all paths of that entry
    * \param addr - destination address
    * \param lt - proposed time for lifetime field in routing table entry for destination with address addr.
@@ -443,9 +436,11 @@ private:
   /** Send RREP (AOMDV: per-path, carries the first hop back to the origin)
    * \param rreqHeader route request header
    * \param toOrigin routing table entry to originator
-   * \param firstHop the RREQ's first hop from the originator
+   * \param firstHop the neighbour the RREQ copy came from; the RREP goes back to it
+   * \param receiver address of the interface the RREQ copy was received on
    */
-  void SendReply (RreqHeader const & rreqHeader, RoutingTableEntry & toOrigin, Ipv4Address firstHop);
+  void SendReply (RreqHeader const & rreqHeader, RoutingTableEntry & toOrigin, Ipv4Address firstHop,
+                  Ipv4Address receiver);
   /** Send RREP by intermediate node
    * \param toDst routing table entry to destination
    * \param toOrigin routing table entry to originator
@@ -461,6 +456,10 @@ private:
    * \param nextHop next hop address
    */
   void SendRerrWhenBreaksLinkToNextHop (Ipv4Address nextHop);
+  /** Tell the precursors of the routes that have no path left
+   * \param lost destinations and sequence numbers
+   */
+  void SendRerrForLostRoutes (const std::map<Ipv4Address, uint32_t> & lost);
   /** Forward RERR
    * \param packet packet
    * \param precursors list of addresses of the visited nodes

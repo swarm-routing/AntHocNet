@@ -132,6 +132,23 @@ struct Config {
     /// ([1] §4.2).
     double reactiveRetryInterval = 1.0;
 
+    /// #760/#919 retry budget for data already held without a route. An
+    /// adapter asks onPendingData on its own retry timer (issue #21), and
+    /// without this gate every ask floods a reactive ant, beside the limit
+    /// above; at 500 nodes that flood is the collapse #740 measured. With it a
+    /// retry and a data packet spend one budget per destination: a retry waits
+    /// retryInitialInterval after this node's last reactive ant for the
+    /// destination, doubling up to reactiveRetryInterval while no route forms,
+    /// and also waits while another node's reactive ant for the same
+    /// destination was heard within that wait. Once reactiveRetryInterval has
+    /// passed, the adapter's next ask retries whatever was heard. Meant for
+    /// large fields: it costs delivery in a field that splits
+    /// (docs/configuration.md). Default off: byte-identical when off.
+    bool enableRetryBudget = false;
+    /// First wait of the retry budget (s). `repo choice`: the ns-3 adapter's
+    /// retry period, so an isolated node's first retry is as fast as without.
+    double retryInitialInterval = 0.25;
+
     /// Proactive / diffusion subsystem (ADR-0007), config-gated so the
     /// benchmark ablation (item 08) can justify the shipped default.
     bool enableProactive = true;  ///< master: proactive ants + diffusion.
@@ -432,7 +449,10 @@ struct Config {
     /// repairWaitFactor × the estimated end-to-end delay of the lost path for a
     /// backward repair ant; if none arrives, discard the buffered packets for
     /// that destination and send a link-failure notification (spec D6). The
-    /// paper sets the factor empirically to 5.
+    /// paper sets the factor empirically to 5. The delay is 1 / pheromone under
+    /// the classic metric; the SINR and energy metrics' 1 / pheromone is a cost
+    /// in hops, taken as hopTimeSec each (#1408). The wait is a deadline, checked
+    /// on the maintenance tick, so the discard comes at the first tick after it.
     double repairWaitFactor = 5.0;
     /// Flat repair wait (seconds) used when the lost path has no usable delay
     /// estimate (e.g. its pheromone was already gone).

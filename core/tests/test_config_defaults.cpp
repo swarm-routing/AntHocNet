@@ -36,6 +36,8 @@ int main() {
     CHECK_EQ(c.enableEvaporation, true);        // ADR-0012
     CHECK_EQ(c.evaporationInterval, 1.0);       // ADR-0012
     CHECK_EQ(c.reactiveRetryInterval, 1.0);     // mechanism [1] §4.2 cite (thesis §4.1.2)
+    CHECK(!c.enableRetryBudget);                // #760/#919: gated, default off
+    CHECK_EQ(c.retryInitialInterval, 0.25);     // repo choice (the ns-3 retry period)
     CHECK_EQ(c.enableProactive, true);          // ADR-0007
     CHECK_EQ(c.enableDiffusion, true);          // ADR-0007
     CHECK_EQ(c.enableReactive, true);           // ant-type ablation gate

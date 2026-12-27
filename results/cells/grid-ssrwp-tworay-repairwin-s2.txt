@@ -1,0 +1,355 @@
+# repairwin-s2 campaign grid-ssrwp-tworay-repairwin-s2: 2 run(s): 51977532964 (control/grid-ssrwp-tworay-s1) / 51977576005 (control/grid-ssrwp-tworay-s11); ref main; source_sha e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c
+##CONFIG## scenario=paper nNodes=50 time=900 runs=10 firstRun=1 areaX=1500 areaY=300 speed=20 pause=30 range=300 propagation=tworay mobility=ssrwp transport=udp flows=20 cbrBps=512 offTime=0 rateManager=constant2 protocols=anthocnet isolateArms=1
+##CONFIG## attr HelloInterval=+1e+09ns
+##CONFIG## attr ProactiveInterval=+1e+10ns
+##CONFIG## attr TimerJitter=0.05
+##CONFIG## attr Alpha=0.7
+##CONFIG## attr BetaAnts=20
+##CONFIG## attr BetaData=20
+##CONFIG## attr Gamma=0.7
+##CONFIG## attr HopCountAlpha=0
+##CONFIG## attr EnableProactive=true
+##CONFIG## attr EnableDiffusion=true
+##CONFIG## attr EnableReactive=true
+##CONFIG## attr EnableRepair=true
+##CONFIG## attr EnableLinkFail=true
+##CONFIG## attr P2pHelloEvery=1
+##CONFIG## attr EnableDirectedReactive=false
+##CONFIG## attr ShareKinematics=false
+##CONFIG## attr EnableLinkLifetime=false
+##CONFIG## attr LinkLifetimeRange=250
+##CONFIG## attr LinkLifetimeHorizon=3
+##CONFIG## attr LinkLifetimeFloor=0.05
+##CONFIG## attr EnableQuietMode=true
+##CONFIG## attr QuietTolerance=0.2
+##CONFIG## attr QuietBackoffFactor=2
+##CONFIG## attr QuietMaxBackoff=8
+##CONFIG## attr EnableAdaptiveEvaporation=false
+##CONFIG## attr AdaptiveEvapRefChurn=0.1
+##CONFIG## attr AdaptiveEvapMin=0.25
+##CONFIG## attr AdaptiveEvapMax=4
+##CONFIG## attr AdaptiveEvapTau=10
+##CONFIG## attr DeterministicMath=true
+##CONFIG## attr ProactiveBroadcastProb=0.1
+##CONFIG## attr ProactiveVirtualMargin=0
+##CONFIG## attr MaxHelloAdverts=10
+##CONFIG## attr SessionTtl=5
+##CONFIG## attr TxFailureThreshold=3
+##CONFIG## attr EnableMacFailureDetector=true
+##CONFIG## attr MaxReinjectPerPacket=0
+##CONFIG## attr RepairWaitFactor=5
+##CONFIG## attr RepairTimeout=1
+##CONFIG## attr HopTime=0.003
+##CONFIG## attr EnableMultipath=true
+##CONFIG## attr AntAcceptanceFactor=0.9
+##CONFIG## attr AntAcceptanceFactorNewHop=2
+##CONFIG## attr LinkfailNotifyInterval=5
+##CONFIG## attr QueueTimeout=+3e+09ns
+##CONFIG## attr ReconvHoldCap=+2e+08ns
+##CONFIG## attr RepairHoldCap=+0ns
+##CONFIG## attr ReactiveRetryInterval=+2.5e+08ns
+##CONFIG## attr MacServiceAlpha=0.7
+##CONFIG## attr EnableMacMetric=false
+##CONFIG## attr LinkMetric=classic
+##CONFIG## attr SinrCriticalDb=17
+##CONFIG## attr SinrPenaltyCost=3
+##DROPID## 1 anthocnet hopTx=26211 hopRx=25079 ackedHops=25079 macDrops=1047 reinjected=1040 macTerminal=7 macLost=1047 queue=0 hopLoss=1132 overlap=-85 unackedRx=0 hopsMean=1.6844 hopsN=15430 hopsDup=0 delivered=15430 termMac=7 termRoute=105 termTtl=0 termOther=0 termTx=85 termAtNode=0 unseen=0
+##REINJ## 1 anthocnet events=1040 parsed=1040 unparsedIcmp=0 unparsedOther=0 ofDelivered=0 pkts=353 pktsDelivBefore=0 pktsDelivAfterOnly=326 pktsNever=27 pktsDupDeliv=0 dupRx=0 postTx=1404 postRx=708 l3DropRoute=18 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 1 anthocnet 98.7 8.5 196.5 12.62 6.33 12.54 1.5 5.5 9.3659
+##HOLD## 1 anthocnet 9 171.88 1064.30 118 30.14 146.04 1022 20.98 1112.47
+##AIR## 1 anthocnet 189.681 3539.219 1072.345 10.6694
+##ENERGY## 1 anthocnet 37340.151 2.419971 4.7265e-03 0.645
+##GOODPUT## 1 anthocnet 8.778
+##ROUTE## 1 anthocnet 1.0117 2.0825 0 0.07807 4.000 1203 1.6844 1.6844
+##PERF## paper anthocnet 1 106.972 106.981 51011835 107216
+##DROPID## 2 anthocnet hopTx=26117 hopRx=24886 ackedHops=24886 macDrops=1193 reinjected=1189 macTerminal=4 macLost=1193 queue=0 hopLoss=1231 overlap=-38 unackedRx=0 hopsMean=1.6604 hopsN=15636 hopsDup=0 delivered=15636 termMac=4 termRoute=155 termTtl=0 termOther=0 termTx=38 termAtNode=0 unseen=0
+##REINJ## 2 anthocnet events=1189 parsed=1189 unparsedIcmp=0 unparsedOther=0 ofDelivered=0 pkts=407 pktsDelivBefore=0 pktsDelivAfterOnly=391 pktsNever=16 pktsDupDeliv=0 dupRx=0 postTx=1650 postRx=864 l3DropRoute=12 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 2 anthocnet 98.8 9.7 219.5 12.79 6.82 15.08 0.5 4.5 9.8343
+##HOLD## 2 anthocnet 1 230.37 230.37 135 30.42 198.17 1177 24.70 1430.74
+##AIR## 2 anthocnet 202.884 3741.171 1174.557 11.3747
+##ENERGY## 2 anthocnet 37368.103 2.389876 4.6677e-03 0.692
+##GOODPUT## 2 anthocnet 8.895
+##ROUTE## 2 anthocnet 1.0097 1.2429 0 0.08325 3.000 1300 1.6604 1.6604
+##PERF## paper anthocnet 2 122.138 122.147 55408383 112208
+##DROPID## 3 anthocnet hopTx=27755 hopRx=26442 ackedHops=26442 macDrops=1242 reinjected=1232 macTerminal=10 macLost=1242 queue=0 hopLoss=1313 overlap=-71 unackedRx=0 hopsMean=1.6946 hopsN=16244 hopsDup=0 delivered=16244 termMac=10 termRoute=141 termTtl=0 termOther=0 termTx=71 termAtNode=0 unseen=0
+##REINJ## 3 anthocnet events=1232 parsed=1232 unparsedIcmp=0 unparsedOther=0 ofDelivered=0 pkts=426 pktsDelivBefore=0 pktsDelivAfterOnly=391 pktsNever=35 pktsDupDeliv=0 dupRx=0 postTx=1690 postRx=869 l3DropRoute=20 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 3 anthocnet 98.7 9.8 211.5 13.28 6.76 14.68 1.5 4.5 9.6764
+##HOLD## 3 anthocnet 8 249.22 884.33 142 38.41 196.57 1212 23.31 1221.84
+##AIR## 3 anthocnet 208.206 3659.635 1162.088 11.1776
+##ENERGY## 3 anthocnet 37360.496 2.299957 4.4921e-03 0.569
+##GOODPUT## 3 anthocnet 9.241
+##ROUTE## 3 anthocnet 1.0337 7.0018 0 0.08081 3.000 1311 1.6946 1.6946
+##PERF## paper anthocnet 3 124.719 124.725 55764209 115792
+##DROPID## 4 anthocnet hopTx=27096 hopRx=25901 ackedHops=25900 macDrops=1097 reinjected=1092 macTerminal=5 macLost=1096 queue=0 hopLoss=1195 overlap=-99 unackedRx=1 hopsMean=1.6998 hopsN=15816 hopsDup=1 delivered=15815 termMac=5 termRoute=98 termTtl=0 termOther=0 termTx=99 termAtNode=0 unseen=0
+##REINJ## 4 anthocnet events=1092 parsed=1092 unparsedIcmp=0 unparsedOther=0 ofDelivered=1 pkts=373 pktsDelivBefore=0 pktsDelivAfterOnly=349 pktsNever=24 pktsDupDeliv=1 dupRx=1 postTx=1503 postRx=780 l3DropRoute=19 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 4 anthocnet 98.7 10.5 216.5 12.93 6.77 15.35 1.5 4.5 9.7489
+##HOLD## 4 anthocnet 12 539.13 2024.67 141 31.71 193.75 1073 28.58 2092.47
+##AIR## 4 anthocnet 203.309 3760.474 1177.434 11.4249
+##ENERGY## 4 anthocnet 37371.200 2.363022 4.6150e-03 0.759
+##GOODPUT## 4 anthocnet 8.998
+##ROUTE## 4 anthocnet 1.0126 4.0334 0 0.07813 3.000 1234 1.6995 1.6998
+##PERF## paper anthocnet 4 126.481 126.493 55340657 117328
+##DROPID## 5 anthocnet hopTx=27878 hopRx=26654 ackedHops=26654 macDrops=1188 reinjected=1182 macTerminal=6 macLost=1188 queue=0 hopLoss=1224 overlap=-36 unackedRx=0 hopsMean=1.7052 hopsN=16263 hopsDup=0 delivered=16263 termMac=9 termRoute=93 termTtl=0 termOther=0 termTx=36 termAtNode=0 unseen=0
+##REINJ## 5 anthocnet events=1182 parsed=1179 unparsedIcmp=3 unparsedOther=0 ofDelivered=0 pkts=400 pktsDelivBefore=0 pktsDelivAfterOnly=374 pktsNever=26 pktsDupDeliv=0 dupRx=0 postTx=1618 postRx=829 l3DropRoute=16 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 5 anthocnet 99.2 9.4 215.5 13.30 6.55 14.06 1.5 5.5 9.4229
+##HOLD## 5 anthocnet 9 104.86 527.16 144 30.98 198.81 1166 23.73 2878.50
+##AIR## 5 anthocnet 204.333 3701.922 1182.143 11.3076
+##ENERGY## 5 anthocnet 37364.205 2.297498 4.4873e-03 0.816
+##GOODPUT## 5 anthocnet 9.252
+##ROUTE## 5 anthocnet 1.0114 3.0018 0 0.08010 3.000 1301 1.7052 1.7052
+##PERF## paper anthocnet 5 128.033 128.042 56318809 118864
+##DROPID## 6 anthocnet hopTx=28067 hopRx=26584 ackedHops=26584 macDrops=1365 reinjected=1353 macTerminal=12 macLost=1365 queue=0 hopLoss=1483 overlap=-118 unackedRx=0 hopsMean=1.7441 hopsN=15929 hopsDup=0 delivered=15929 termMac=12 termRoute=95 termTtl=0 termOther=0 termTx=118 termAtNode=0 unseen=0
+##REINJ## 6 anthocnet events=1353 parsed=1353 unparsedIcmp=0 unparsedOther=0 ofDelivered=0 pkts=464 pktsDelivBefore=0 pktsDelivAfterOnly=434 pktsNever=30 pktsDupDeliv=0 dupRx=0 postTx=1866 postRx=966 l3DropRoute=19 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 6 anthocnet 98.6 10.8 233.5 13.03 6.89 16.14 1.5 5.5 9.8505
+##HOLD## 6 anthocnet 11 551.75 1818.54 160 33.97 178.87 1334 26.60 2833.64
+##AIR## 6 anthocnet 210.343 3734.306 1207.813 11.4499
+##ENERGY## 6 anthocnet 37369.903 2.346029 4.5821e-03 0.672
+##GOODPUT## 6 anthocnet 9.062
+##ROUTE## 6 anthocnet 1.0077 2.8333 0 0.09309 3.000 1481 1.7441 1.7441
+##PERF## paper anthocnet 6 130.929 130.940 57740269 122704
+##DROPID## 7 anthocnet hopTx=26434 hopRx=25350 ackedHops=25350 macDrops=1019 reinjected=1014 macTerminal=5 macLost=1019 queue=0 hopLoss=1084 overlap=-65 unackedRx=0 hopsMean=1.6157 hopsN=16213 hopsDup=0 delivered=16213 termMac=5 termRoute=89 termTtl=0 termOther=0 termTx=65 termAtNode=0 unseen=0
+##REINJ## 7 anthocnet events=1014 parsed=1014 unparsedIcmp=0 unparsedOther=0 ofDelivered=0 pkts=344 pktsDelivBefore=0 pktsDelivAfterOnly=319 pktsNever=25 pktsDupDeliv=0 dupRx=0 postTx=1393 postRx=714 l3DropRoute=16 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 7 anthocnet 99.0 8.4 197.5 13.26 6.35 12.73 0.5 4.5 9.2252
+##HOLD## 7 anthocnet 9 195.81 1244.38 123 32.11 185.50 998 31.05 2381.95
+##AIR## 7 anthocnet 196.921 3729.838 1143.189 11.2665
+##ENERGY## 7 anthocnet 37365.565 2.304667 4.5013e-03 0.750
+##GOODPUT## 7 anthocnet 9.223
+##ROUTE## 7 anthocnet 1.0123 2.2700 0 0.07127 4.000 1154 1.6157 1.6157
+##PERF## paper anthocnet 7 125.597 125.607 53888037 122704
+##DROPID## 8 anthocnet hopTx=28516 hopRx=27084 ackedHops=27082 macDrops=1348 reinjected=1342 macTerminal=6 macLost=1346 queue=0 hopLoss=1432 overlap=-86 unackedRx=2 hopsMean=1.7841 hopsN=15847 hopsDup=2 delivered=15845 termMac=6 termRoute=149 termTtl=0 termOther=0 termTx=86 termAtNode=0 unseen=0
+##REINJ## 8 anthocnet events=1342 parsed=1342 unparsedIcmp=0 unparsedOther=0 ofDelivered=6 pkts=454 pktsDelivBefore=1 pktsDelivAfterOnly=421 pktsNever=32 pktsDupDeliv=2 dupRx=2 postTx=1870 postRx=972 l3DropRoute=21 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 8 anthocnet 98.5 10.2 208.5 12.96 6.89 15.94 1.5 5.5 9.8880
+##HOLD## 8 anthocnet 6 34.01 50.91 154 32.72 192.20 1321 30.56 2199.99
+##AIR## 8 anthocnet 208.311 3656.154 1169.114 11.1857
+##ENERGY## 8 anthocnet 37360.073 2.357846 4.6046e-03 0.684
+##GOODPUT## 8 anthocnet 9.015
+##ROUTE## 8 anthocnet 1.0083 5.0018 0 0.08815 3.000 1395 1.7832 1.7841
+##PERF## paper anthocnet 8 128.013 128.024 55994434 124880
+##DROPID## 9 anthocnet hopTx=31191 hopRx=29462 ackedHops=29461 macDrops=1486 reinjected=1476 macTerminal=10 macLost=1485 queue=0 hopLoss=1729 overlap=-244 unackedRx=1 hopsMean=1.8934 hopsN=16198 hopsDup=1 delivered=16197 termMac=10 termRoute=137 termTtl=0 termOther=0 termTx=244 termAtNode=0 unseen=0
+##REINJ## 9 anthocnet events=1476 parsed=1476 unparsedIcmp=0 unparsedOther=0 ofDelivered=3 pkts=498 pktsDelivBefore=1 pktsDelivAfterOnly=457 pktsNever=40 pktsDupDeliv=1 dupRx=1 postTx=2060 postRx=1063 l3DropRoute=21 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 9 anthocnet 97.6 12.2 223.5 13.25 7.30 18.63 1.5 7.5 10.2383
+##HOLD## 9 anthocnet 13 143.71 1183.39 198 31.82 199.72 1455 25.16 1644.34
+##AIR## 9 anthocnet 225.139 3916.583 1313.022 12.1217
+##ENERGY## 9 anthocnet 37397.184 2.308896 4.5093e-03 0.772
+##GOODPUT## 9 anthocnet 9.215
+##ROUTE## 9 anthocnet 1.0346 3.0027 0 0.09996 3.000 1617 1.8931 1.8934
+##PERF## paper anthocnet 9 140.634 140.646 62854433 129872
+##DROPID## 10 anthocnet hopTx=27089 hopRx=25901 ackedHops=25901 macDrops=1119 reinjected=1112 macTerminal=7 macLost=1119 queue=0 hopLoss=1188 overlap=-69 unackedRx=0 hopsMean=1.7334 hopsN=15523 hopsDup=0 delivered=15523 termMac=7 termRoute=74 termTtl=0 termOther=0 termTx=69 termAtNode=0 unseen=0
+##REINJ## 10 anthocnet events=1112 parsed=1112 unparsedIcmp=0 unparsedOther=0 ofDelivered=0 pkts=382 pktsDelivBefore=0 pktsDelivAfterOnly=363 pktsNever=19 pktsDupDeliv=0 dupRx=0 postTx=1547 postRx=810 l3DropRoute=12 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 10 anthocnet 99.0 9.5 220.5 12.69 6.77 14.04 1.5 4.5 9.8050
+##HOLD## 10 anthocnet 11 468.18 2240.29 144 31.29 195.71 1100 28.01 2361.13
+##AIR## 10 anthocnet 201.182 3636.533 1142.674 11.0675
+##ENERGY## 10 anthocnet 37355.040 2.406432 4.7001e-03 0.625
+##GOODPUT## 10 anthocnet 8.831
+##ROUTE## 10 anthocnet 1.0116 3.2487 0 0.08308 3.000 1288 1.7334 1.7334
+##PERF## paper anthocnet 10 126.438 126.447 54717936 129872
+##MATCH## 1 anthocnet 15430 15430 196.5 196.5
+##MATCH## 2 anthocnet 15636 15636 219.5 219.5
+##MATCH## 3 anthocnet 16244 16244 211.5 211.5
+##MATCH## 4 anthocnet 15815 15815 216.5 216.5
+##MATCH## 5 anthocnet 16263 16263 215.5 215.5
+##MATCH## 6 anthocnet 15929 15929 233.5 233.5
+##MATCH## 7 anthocnet 16213 16213 197.5 197.5
+##MATCH## 8 anthocnet 15845 15845 208.5 208.5
+##MATCH## 9 anthocnet 16197 16197 223.5 223.5
+##MATCH## 10 anthocnet 15523 15523 220.5 220.5
+##COMMON## 1 anthocnet 15430 15430 196.9 8.5 na 1.684 na
+##COMMON## 2 anthocnet 15636 15636 219.8 9.7 na 1.660 na
+##COMMON## 3 anthocnet 16244 16244 211.5 9.8 na 1.695 na
+##COMMON## 4 anthocnet 15815 15815 216.8 10.5 na 1.700 na
+##COMMON## 5 anthocnet 16263 16263 216.1 9.4 na 1.705 na
+##COMMON## 6 anthocnet 15929 15929 233.3 10.8 na 1.744 na
+##COMMON## 7 anthocnet 16213 16213 198.2 8.4 na 1.616 na
+##COMMON## 8 anthocnet 15845 15845 208.4 10.3 na 1.784 na
+##COMMON## 9 anthocnet 16197 16197 224.1 12.2 na 1.893 na
+##COMMON## 10 anthocnet 15523 15523 222.1 9.5 na 1.733 na
+AntHocNet protocol comparison (mean of 10 run(s))
+  nodes=50 time=900.000s area=1500.000x300.000m maxSpeed=20.000m/s pause=30.000s flows=20
+
+protocol        PDR%  delay(ms)  delay99(ms) thrput(kbps)     NRL  jitter(ms)  dOff50(ms)  dOff90(ms)    nrlBytes   energy(J)       J/pkt        hops        jain   jitterEq51
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+anthocnet       98.7        9.9        214.3        13.01    6.74       14.92         1.3         5.2       9.706     37365.2      2.3494        1.72      0.9957        51.34
+# paths anthocnet divUsed=1.252 divMax=5.3 entropyBits=0.187 windowS=10.0 hopsMean=1.72 hopsMax=10.9
+# energy anthocnet initJ=5000.0 resMinJ=4251.3 resMeanJ=4252.7 resSdJ=0.699 firstDeathS=-1.0
+# drops anthocnet pdr=98.69 route=0.70 queue=0.00 mac=0.04 chan=0.56 ttl=0.00 sum=100.00 other=0.00 [route: setup=0.00 reconv=0.59 repair=0.12]
+# stddev anthocnet pdr=0.42 delay=1.1 delay99=11.4 nrl=0.285 nrl_bytes=0.297
+# reorder anthocnet ratio=0.0003 ratioWorstFlow=0.0022 extentMean=1.05 extentMax=1.50 bufMax=213.70
+##ARGS## routing-compare --scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --transport=udp --protocols=anthocnet --pause=30 --propagation=tworay --mobility=ssrwp --firstRun=1
+##PROV## commit=e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c ref=campaign/repairwin-s2 run_id=51977532964 attempt=1 image=ghcr.io/swarm-routing/anthocnet-dev@sha256:decc4720569f0928a6e35a24267c735f9f23c45804dd91f08d453e7bd9d58bf2 profile=release harness=routing-compare base=ghcr.io/swarm-routing/ns3-dev:3.49-optimized-eec083e@sha256:87bdb0acc156af7e0622415801ec091d0cdcb8bc7fc3070bfe6897e3b63d96b9 base_tag=ghcr.io/swarm-routing/ns3-dev:3.49-optimized build_profile=optimized modules=swarm-core@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,routing-bench@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,oracle@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,aomdv@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,gpsr@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,adaptive@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,anthocnet@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c key=827177ad29e3017b2c6b944ab8b0310b7c3e9b8c463f516c7e24dcb8b57538d8
+##CONFIG## scenario=paper nNodes=50 time=900 runs=10 firstRun=11 areaX=1500 areaY=300 speed=20 pause=30 range=300 propagation=tworay mobility=ssrwp transport=udp flows=20 cbrBps=512 offTime=0 rateManager=constant2 protocols=anthocnet isolateArms=1
+##CONFIG## attr HelloInterval=+1e+09ns
+##CONFIG## attr ProactiveInterval=+1e+10ns
+##CONFIG## attr TimerJitter=0.05
+##CONFIG## attr Alpha=0.7
+##CONFIG## attr BetaAnts=20
+##CONFIG## attr BetaData=20
+##CONFIG## attr Gamma=0.7
+##CONFIG## attr HopCountAlpha=0
+##CONFIG## attr EnableProactive=true
+##CONFIG## attr EnableDiffusion=true
+##CONFIG## attr EnableReactive=true
+##CONFIG## attr EnableRepair=true
+##CONFIG## attr EnableLinkFail=true
+##CONFIG## attr P2pHelloEvery=1
+##CONFIG## attr EnableDirectedReactive=false
+##CONFIG## attr ShareKinematics=false
+##CONFIG## attr EnableLinkLifetime=false
+##CONFIG## attr LinkLifetimeRange=250
+##CONFIG## attr LinkLifetimeHorizon=3
+##CONFIG## attr LinkLifetimeFloor=0.05
+##CONFIG## attr EnableQuietMode=true
+##CONFIG## attr QuietTolerance=0.2
+##CONFIG## attr QuietBackoffFactor=2
+##CONFIG## attr QuietMaxBackoff=8
+##CONFIG## attr EnableAdaptiveEvaporation=false
+##CONFIG## attr AdaptiveEvapRefChurn=0.1
+##CONFIG## attr AdaptiveEvapMin=0.25
+##CONFIG## attr AdaptiveEvapMax=4
+##CONFIG## attr AdaptiveEvapTau=10
+##CONFIG## attr DeterministicMath=true
+##CONFIG## attr ProactiveBroadcastProb=0.1
+##CONFIG## attr ProactiveVirtualMargin=0
+##CONFIG## attr MaxHelloAdverts=10
+##CONFIG## attr SessionTtl=5
+##CONFIG## attr TxFailureThreshold=3
+##CONFIG## attr EnableMacFailureDetector=true
+##CONFIG## attr MaxReinjectPerPacket=0
+##CONFIG## attr RepairWaitFactor=5
+##CONFIG## attr RepairTimeout=1
+##CONFIG## attr HopTime=0.003
+##CONFIG## attr EnableMultipath=true
+##CONFIG## attr AntAcceptanceFactor=0.9
+##CONFIG## attr AntAcceptanceFactorNewHop=2
+##CONFIG## attr LinkfailNotifyInterval=5
+##CONFIG## attr QueueTimeout=+3e+09ns
+##CONFIG## attr ReconvHoldCap=+2e+08ns
+##CONFIG## attr RepairHoldCap=+0ns
+##CONFIG## attr ReactiveRetryInterval=+2.5e+08ns
+##CONFIG## attr MacServiceAlpha=0.7
+##CONFIG## attr EnableMacMetric=false
+##CONFIG## attr LinkMetric=classic
+##CONFIG## attr SinrCriticalDb=17
+##CONFIG## attr SinrPenaltyCost=3
+##DROPID## 11 anthocnet hopTx=26197 hopRx=25005 ackedHops=25005 macDrops=1002 reinjected=996 macTerminal=6 macLost=1002 queue=0 hopLoss=1192 overlap=-190 unackedRx=0 hopsMean=1.6319 hopsN=15851 hopsDup=0 delivered=15851 termMac=6 termRoute=63 termTtl=0 termOther=0 termTx=190 termAtNode=0 unseen=0
+##REINJ## 11 anthocnet events=996 parsed=996 unparsedIcmp=0 unparsedOther=0 ofDelivered=0 pkts=344 pktsDelivBefore=0 pktsDelivAfterOnly=324 pktsNever=20 pktsDupDeliv=0 dupRx=0 postTx=1374 postRx=715 l3DropRoute=13 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 11 anthocnet 98.4 8.2 202.5 12.96 6.14 11.83 1.5 4.5 9.0960
+##HOLD## 11 anthocnet 8 178.44 1040.31 107 35.20 198.79 983 18.53 632.32
+##AIR## 11 anthocnet 189.675 3723.680 1134.150 11.2167
+##ENERGY## 11 anthocnet 37360.877 2.357004 4.6035e-03 0.864
+##GOODPUT## 11 anthocnet 9.017
+##ROUTE## 11 anthocnet 1.0117 104.0052 0 0.07308 3.000 1157 1.6319 1.6319
+##PERF## paper anthocnet 11 105.556 105.568 52556977 108156
+##DROPID## 12 anthocnet hopTx=30559 hopRx=29045 ackedHops=29044 macDrops=1486 reinjected=1478 macTerminal=8 macLost=1485 queue=0 hopLoss=1514 overlap=-29 unackedRx=1 hopsMean=1.8722 hopsN=16215 hopsDup=1 delivered=16214 termMac=8 termRoute=183 termTtl=0 termOther=0 termTx=29 termAtNode=0 unseen=0
+##REINJ## 12 anthocnet events=1478 parsed=1478 unparsedIcmp=0 unparsedOther=0 ofDelivered=4 pkts=502 pktsDelivBefore=1 pktsDelivAfterOnly=464 pktsNever=37 pktsDupDeliv=1 dupRx=1 postTx=2050 postRx=1062 l3DropRoute=25 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 12 anthocnet 98.7 12.1 227.5 13.26 7.47 17.64 1.5 8.5 10.4207
+##HOLD## 12 anthocnet 15 496.66 2632.31 208 36.56 195.07 1453 23.92 1170.55
+##AIR## 12 anthocnet 229.032 3917.071 1318.444 12.1434
+##ENERGY## 12 anthocnet 37397.762 2.306511 4.5046e-03 0.747
+##GOODPUT## 12 anthocnet 9.225
+##ROUTE## 12 anthocnet 1.0799 6.6379 0 0.09868 3.000 1598 1.8720 1.8722
+##PERF## paper anthocnet 12 131.113 131.122 63013870 115836
+##DROPID## 13 anthocnet hopTx=28010 hopRx=26744 ackedHops=26744 macDrops=1216 reinjected=1213 macTerminal=3 macLost=1216 queue=0 hopLoss=1266 overlap=-50 unackedRx=0 hopsMean=1.7865 hopsN=15581 hopsDup=0 delivered=15581 termMac=3 termRoute=166 termTtl=0 termOther=0 termTx=50 termAtNode=0 unseen=0
+##REINJ## 13 anthocnet events=1213 parsed=1213 unparsedIcmp=0 unparsedOther=0 ofDelivered=0 pkts=418 pktsDelivBefore=0 pktsDelivAfterOnly=394 pktsNever=24 pktsDupDeliv=0 dupRx=0 postTx=1668 postRx=865 l3DropRoute=16 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 13 anthocnet 98.6 10.4 221.5 12.74 7.28 15.41 1.5 5.5 10.3075
+##HOLD## 13 anthocnet 11 662.19 2039.34 148 37.19 199.34 1197 25.45 2836.52
+##AIR## 13 anthocnet 213.624 3771.735 1240.767 11.6136
+##ENERGY## 13 anthocnet 37373.816 2.398679 4.6849e-03 0.734
+##GOODPUT## 13 anthocnet 8.864
+##ROUTE## 13 anthocnet 1.0097 9.0474 0 0.08650 4.000 1346 1.7865 1.7865
+##PERF## paper anthocnet 13 125.464 125.472 59051963 115836
+##DROPID## 14 anthocnet hopTx=28077 hopRx=26643 ackedHops=26643 macDrops=1288 reinjected=1279 macTerminal=9 macLost=1288 queue=0 hopLoss=1434 overlap=-146 unackedRx=0 hopsMean=1.7496 hopsN=15836 hopsDup=0 delivered=15836 termMac=12 termRoute=107 termTtl=0 termOther=0 termTx=146 termAtNode=0 unseen=0
+##REINJ## 14 anthocnet events=1279 parsed=1276 unparsedIcmp=3 unparsedOther=0 ofDelivered=0 pkts=436 pktsDelivBefore=0 pktsDelivAfterOnly=407 pktsNever=29 pktsDupDeliv=0 dupRx=0 postTx=1763 postRx=910 l3DropRoute=16 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 14 anthocnet 98.4 11.8 222.5 12.95 7.18 18.01 1.5 6.5 10.1718
+##HOLD## 14 anthocnet 8 327.72 1121.80 162 32.13 199.70 1263 30.99 2103.63
+##AIR## 14 anthocnet 215.096 3907.514 1282.374 12.0111
+##ENERGY## 14 anthocnet 37390.646 2.361117 4.6116e-03 0.746
+##GOODPUT## 14 anthocnet 9.009
+##ROUTE## 14 anthocnet 1.0114 9.0510 0 0.08902 3.000 1408 1.7496 1.7496
+##PERF## paper anthocnet 14 129.253 129.260 60004413 118652
+##DROPID## 15 anthocnet hopTx=25782 hopRx=24624 ackedHops=24624 macDrops=1116 reinjected=1110 macTerminal=6 macLost=1116 queue=0 hopLoss=1158 overlap=-42 unackedRx=0 hopsMean=1.6119 hopsN=15902 hopsDup=0 delivered=15902 termMac=6 termRoute=65 termTtl=0 termOther=0 termTx=42 termAtNode=0 unseen=0
+##REINJ## 15 anthocnet events=1110 parsed=1110 unparsedIcmp=0 unparsedOther=0 ofDelivered=0 pkts=388 pktsDelivBefore=0 pktsDelivAfterOnly=366 pktsNever=22 pktsDupDeliv=0 dupRx=0 postTx=1516 postRx=785 l3DropRoute=13 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 15 anthocnet 99.3 9.3 206.5 13.00 6.35 13.35 1.5 4.5 9.2794
+##HOLD## 15 anthocnet 10 662.74 2068.31 130 24.25 140.50 1097 18.44 1896.32
+##AIR## 15 anthocnet 194.379 3702.461 1131.599 11.1743
+##ENERGY## 15 anthocnet 37360.803 2.349441 4.5888e-03 0.645
+##GOODPUT## 15 anthocnet 9.046
+##ROUTE## 15 anthocnet 1.0096 12.0248 0 0.08148 3.000 1294 1.6119 1.6119
+##PERF## paper anthocnet 15 117.396 117.403 53049901 118652
+##DROPID## 16 anthocnet hopTx=27334 hopRx=26103 ackedHops=26103 macDrops=1116 reinjected=1109 macTerminal=7 macLost=1116 queue=0 hopLoss=1231 overlap=-115 unackedRx=0 hopsMean=1.7210 hopsN=15717 hopsDup=0 delivered=15717 termMac=7 termRoute=167 termTtl=0 termOther=0 termTx=115 termAtNode=0 unseen=0
+##REINJ## 16 anthocnet events=1109 parsed=1109 unparsedIcmp=0 unparsedOther=0 ofDelivered=0 pkts=379 pktsDelivBefore=0 pktsDelivAfterOnly=347 pktsNever=32 pktsDupDeliv=0 dupRx=0 postTx=1529 postRx=789 l3DropRoute=22 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 16 anthocnet 98.2 9.1 209.5 12.85 6.86 13.38 1.5 5.5 9.8587
+##HOLD## 16 anthocnet 11 440.89 2281.21 133 41.25 192.71 1087 24.44 2201.39
+##AIR## 16 anthocnet 204.769 3669.428 1165.348 11.1990
+##ENERGY## 16 anthocnet 37360.798 2.377095 4.6428e-03 0.858
+##GOODPUT## 16 anthocnet 8.941
+##ROUTE## 16 anthocnet 1.0119 8.0018 0 0.07880 3.000 1237 1.7210 1.7210
+##PERF## paper anthocnet 16 121.172 121.181 55728682 119932
+##DROPID## 17 anthocnet hopTx=28427 hopRx=26920 ackedHops=26920 macDrops=1416 reinjected=1404 macTerminal=12 macLost=1416 queue=0 hopLoss=1507 overlap=-91 unackedRx=0 hopsMean=1.7391 hopsN=16125 hopsDup=0 delivered=16125 termMac=12 termRoute=145 termTtl=0 termOther=0 termTx=91 termAtNode=0 unseen=0
+##REINJ## 17 anthocnet events=1404 parsed=1404 unparsedIcmp=0 unparsedOther=0 ofDelivered=0 pkts=484 pktsDelivBefore=0 pktsDelivAfterOnly=446 pktsNever=38 pktsDupDeliv=0 dupRx=0 postTx=1917 postRx=978 l3DropRoute=19 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 17 anthocnet 98.5 10.5 223.5 13.19 7.21 15.94 1.5 5.5 10.1400
+##HOLD## 17 anthocnet 10 396.24 2140.08 175 37.31 186.67 1385 22.45 1621.18
+##AIR## 17 anthocnet 219.149 3830.235 1259.259 11.7970
+##ENERGY## 17 anthocnet 37384.045 2.318390 4.5281e-03 0.755
+##GOODPUT## 17 anthocnet 9.173
+##ROUTE## 17 anthocnet 1.0106 4.1546 0 0.09221 3.000 1485 1.7391 1.7391
+##PERF## paper anthocnet 17 129.296 129.303 59973998 124924
+##DROPID## 18 anthocnet hopTx=30211 hopRx=28474 ackedHops=28473 macDrops=1548 reinjected=1536 macTerminal=12 macLost=1547 queue=0 hopLoss=1737 overlap=-190 unackedRx=1 hopsMean=1.8820 hopsN=15812 hopsDup=1 delivered=15811 termMac=12 termRoute=159 termTtl=0 termOther=0 termTx=190 termAtNode=0 unseen=0
+##REINJ## 18 anthocnet events=1536 parsed=1536 unparsedIcmp=0 unparsedOther=0 ofDelivered=3 pkts=528 pktsDelivBefore=1 pktsDelivAfterOnly=487 pktsNever=40 pktsDupDeliv=1 dupRx=1 postTx=2162 postRx=1135 l3DropRoute=21 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 18 anthocnet 97.8 12.8 228.5 12.93 7.49 19.46 1.5 8.5 10.5246
+##HOLD## 18 anthocnet 10 448.54 1624.31 184 38.14 179.50 1515 28.48 2718.43
+##AIR## 18 anthocnet 224.651 3731.619 1248.533 11.5662
+##ENERGY## 18 anthocnet 37372.292 2.363689 4.6163e-03 0.668
+##GOODPUT## 18 anthocnet 8.995
+##ROUTE## 18 anthocnet 1.0103 90.0028 0 0.10240 3.000 1617 1.8816 1.8820
+##PERF## paper anthocnet 18 129.448 129.460 60515162 125180
+##DROPID## 19 anthocnet hopTx=31177 hopRx=29542 ackedHops=29540 macDrops=1546 reinjected=1534 macTerminal=12 macLost=1544 queue=0 hopLoss=1635 overlap=-91 unackedRx=2 hopsMean=1.9536 hopsN=15785 hopsDup=2 delivered=15783 termMac=12 termRoute=226 termTtl=0 termOther=0 termTx=91 termAtNode=0 unseen=0
+##REINJ## 19 anthocnet events=1534 parsed=1534 unparsedIcmp=0 unparsedOther=0 ofDelivered=6 pkts=527 pktsDelivBefore=2 pktsDelivAfterOnly=487 pktsNever=38 pktsDupDeliv=2 dupRx=2 postTx=2161 postRx=1138 l3DropRoute=22 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 19 anthocnet 98.0 11.8 229.5 12.91 7.66 17.81 1.5 9.5 10.6888
+##HOLD## 19 anthocnet 14 247.57 1963.12 182 34.15 199.49 1512 23.98 1297.24
+##AIR## 19 anthocnet 229.433 3797.069 1315.321 11.8707
+##ENERGY## 19 anthocnet 37383.632 2.368601 4.6256e-03 0.845
+##GOODPUT## 19 anthocnet 8.980
+##ROUTE## 19 anthocnet 1.0376 5.0192 0 0.10645 3.000 1678 1.9532 1.9536
+##PERF## paper anthocnet 19 134.961 134.970 63525477 128252
+##DROPID## 20 anthocnet hopTx=27095 hopRx=25982 ackedHops=25982 macDrops=1094 reinjected=1089 macTerminal=5 macLost=1094 queue=0 hopLoss=1113 overlap=-19 unackedRx=0 hopsMean=1.7185 hopsN=15679 hopsDup=0 delivered=15679 termMac=5 termRoute=114 termTtl=0 termOther=0 termTx=19 termAtNode=0 unseen=0
+##REINJ## 20 anthocnet events=1089 parsed=1089 unparsedIcmp=0 unparsedOther=0 ofDelivered=0 pkts=374 pktsDelivBefore=0 pktsDelivAfterOnly=355 pktsNever=19 pktsDupDeliv=0 dupRx=0 postTx=1508 postRx=789 l3DropRoute=15 l3DropTtl=0 l3DropOther=0 skips=0 skipsPkts=0 skipsDelivBefore=0 skipsDelivAfterOnly=0 skipsNever=0
+##RUN## 20 anthocnet 99.1 9.1 200.5 12.82 6.53 13.43 1.5 4.5 9.5366
+##HOLD## 20 anthocnet 14 322.99 2128.95 122 32.93 193.21 1075 24.59 2453.83
+##AIR## 20 anthocnet 197.344 3639.460 1127.647 11.0321
+##ENERGY## 20 anthocnet 37353.117 2.382366 4.6531e-03 0.781
+##GOODPUT## 20 anthocnet 8.920
+##ROUTE## 20 anthocnet 1.0400 7.1823 0 0.07989 3.000 1251 1.7185 1.7185
+##PERF## paper anthocnet 20 119.764 119.771 53643052 128252
+##MATCH## 11 anthocnet 15851 15851 202.5 202.5
+##MATCH## 12 anthocnet 16214 16214 227.5 227.5
+##MATCH## 13 anthocnet 15581 15581 221.5 221.5
+##MATCH## 14 anthocnet 15836 15836 222.5 222.5
+##MATCH## 15 anthocnet 15902 15902 206.5 206.5
+##MATCH## 16 anthocnet 15717 15717 209.5 209.5
+##MATCH## 17 anthocnet 16125 16125 223.5 223.5
+##MATCH## 18 anthocnet 15811 15811 228.5 228.5
+##MATCH## 19 anthocnet 15783 15783 229.5 229.5
+##MATCH## 20 anthocnet 15679 15679 200.5 200.5
+##COMMON## 11 anthocnet 15851 15851 202.5 8.2 na 1.632 na
+##COMMON## 12 anthocnet 16214 16214 229.0 12.1 na 1.872 na
+##COMMON## 13 anthocnet 15581 15581 222.1 10.4 na 1.786 na
+##COMMON## 14 anthocnet 15836 15836 223.5 11.8 na 1.750 na
+##COMMON## 15 anthocnet 15902 15902 206.1 9.3 na 1.612 na
+##COMMON## 16 anthocnet 15717 15717 210.1 9.1 na 1.721 na
+##COMMON## 17 anthocnet 16125 16125 223.6 10.5 na 1.739 na
+##COMMON## 18 anthocnet 15811 15811 229.3 12.8 na 1.882 na
+##COMMON## 19 anthocnet 15783 15783 230.2 11.8 na 1.954 na
+##COMMON## 20 anthocnet 15679 15679 200.5 9.1 na 1.719 na
+AntHocNet protocol comparison (mean of 10 run(s))
+  nodes=50 time=900.000s area=1500.000x300.000m maxSpeed=20.000m/s pause=30.000s flows=20
+
+protocol        PDR%  delay(ms)  delay99(ms) thrput(kbps)     NRL  jitter(ms)  dOff50(ms)  dOff90(ms)    nrlBytes   energy(J)       J/pkt        hops        jain   jitterEq51
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+anthocnet       98.5       10.5        217.2        12.96    7.02       15.63         1.5         6.3      10.002     37373.8      2.3583        1.77      0.9956        53.14
+# paths anthocnet divUsed=1.260 divMax=5.8 entropyBits=0.191 windowS=10.0 hopsMean=1.77 hopsMax=11.7
+# energy anthocnet initJ=5000.0 resMinJ=4250.9 resMeanJ=4252.5 resSdJ=0.764 firstDeathS=-1.0
+# drops anthocnet pdr=98.48 route=0.87 queue=0.00 mac=0.05 chan=0.60 ttl=0.00 sum=100.00 other=0.00 [route: setup=0.01 reconv=0.74 repair=0.12]
+# stddev anthocnet pdr=0.47 delay=1.6 delay99=11.3 nrl=0.522 nrl_bytes=0.542
+# reorder anthocnet ratio=0.0004 ratioWorstFlow=0.0023 extentMean=1.05 extentMax=1.50 bufMax=110.30
+##ARGS## routing-compare --scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --transport=udp --protocols=anthocnet --pause=30 --propagation=tworay --mobility=ssrwp --firstRun=11
+##PROV## commit=e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c ref=campaign/repairwin-s2 run_id=51977576005 attempt=1 image=ghcr.io/swarm-routing/anthocnet-dev@sha256:decc4720569f0928a6e35a24267c735f9f23c45804dd91f08d453e7bd9d58bf2 profile=release harness=routing-compare base=ghcr.io/swarm-routing/ns3-dev:3.49-optimized-eec083e@sha256:87bdb0acc156af7e0622415801ec091d0cdcb8bc7fc3070bfe6897e3b63d96b9 base_tag=ghcr.io/swarm-routing/ns3-dev:3.49-optimized build_profile=optimized modules=swarm-core@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,routing-bench@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,oracle@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,aomdv@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,gpsr@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,adaptive@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c,anthocnet@e4f4a4feb6b0fb583abcf7c308be8781fa9adf1c key=79acca6b680abb4bc9934e0593a39a646a6bc37d227e955b638dfcd349f93803
