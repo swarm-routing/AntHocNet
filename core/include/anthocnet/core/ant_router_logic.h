@@ -263,6 +263,11 @@ private:
     /// Observer (#917): onStateSize when the table's entry count changed since
     /// the last report.
     void reportStateSize();
+    /// reportNeighborLoss, with the note for `repairing` left to the outcome of
+    /// its repair when no other path to it is left (Config::deferRepairNote);
+    /// kInvalidAddress: advertise everything now.
+    std::vector<RouteDecision> reportNeighborLoss(NodeAddress n, NodeAddress repairing);
+
     /// Calls reportStateSize() when an entry point returns, by any path.
     class StateReport {
     public:

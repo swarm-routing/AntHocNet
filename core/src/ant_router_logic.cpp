@@ -240,6 +240,11 @@ std::uint64_t AntRouterLogic::controlPacketsSent() const {
 }
 
 std::vector<RouteDecision> AntRouterLogic::reportNeighborLoss(NodeAddress n) {
+    return reportNeighborLoss(n, kInvalidAddress);
+}
+
+std::vector<RouteDecision> AntRouterLogic::reportNeighborLoss(NodeAddress n,
+                                                              NodeAddress repairing) {
     // Snapshot the destinations whose best path ran through n (pre-removal).
     std::vector<std::pair<NodeAddress, double>> affected;  // (dest, best-before)
     for (NodeAddress d : table_.regularDestinations()) {
@@ -270,6 +275,10 @@ std::vector<RouteDecision> AntRouterLogic::reportNeighborLoss(NodeAddress n) {
             ++linkfailOriginsSuppressed_;
             continue;
         }
+        // #1465: a repair for this destination starts now; onMaintenanceTick
+        // sends the note if it fails. Before the cooldown, which must not start
+        // for a note that was not sent.
+        if (pr.first == repairing && after <= config_.minPheromone) continue;
         // Origin cooldown (issue #20): under link flapping, re-advertising the
         // same destination every evict/re-learn cycle is what turns breaks into
         // a notification storm; neighbours already applied the first note.
@@ -324,30 +333,33 @@ std::vector<RouteDecision> AntRouterLogic::reportTxFailure(NodeAddress next, Nod
         }
     }
 
+    // Rate-limit per destination so a burst of failures to one dest can't spawn a
+    // stream of repair ants.
+    const double now = clock_.now();
+    const auto last = lastRepair_.find(dataDest);
+    const bool repairAllowed =
+        config_.enableRepair && dataDest != kInvalidAddress && dataDest != address_ &&
+        (last == lastRepair_.end() || now - last->second >= config_.reactiveRetryInterval);
+
     // Real break: prune `next` and emit any LinkFail notifications (detector A
     // and D converge on this path).
-    std::vector<RouteDecision> out = reportNeighborLoss(next);
+    std::vector<RouteDecision> out = reportNeighborLoss(
+        next, config_.deferRepairNote && repairAllowed ? dataDest : kInvalidAddress);
 
     // Bounded local repair ([1] §3.5): only "if there is no other path
     // available" — after the loss, if a route to dataDest survives via another
-    // neighbour, skip the repair ant. Rate-limit per destination so a burst of
-    // failures to one dest can't spawn a stream of repair ants. broadcastForward
-    // counts the ant (--diag repair>0) and caps re-broadcasts (repairMaxBroadcasts).
-    if (config_.enableRepair && dataDest != kInvalidAddress && dataDest != address_ &&
-        table_.bestRegular(dataDest) <= config_.minPheromone) {
-        const double now = clock_.now();
-        auto it = lastRepair_.find(dataDest);
-        if (it == lastRepair_.end() || now - it->second >= config_.reactiveRetryInterval) {
-            lastRepair_[dataDest] = now;
-            AntMessage rrfa = createForwardAnt(AntType::Repair, dataDest);
-            rrfa.lifeAnt = config_.lifeAnt;
-            out.push_back(broadcastForward(std::move(rrfa)));
-            // Arm the wait/discard window (D6): a backward ant from dataDest
-            // cancels it; onMaintenanceTick fires it.
-            const double wait = lostPathDelay > 0.0 ? config_.repairWaitFactor * lostPathDelay
-                                                    : config_.repairTimeout;
-            repairDeadline_[dataDest] = now + wait;
-        }
+    // neighbour, skip the repair ant. broadcastForward counts the ant
+    // (--diag repair>0) and caps re-broadcasts (repairMaxBroadcasts).
+    if (repairAllowed && table_.bestRegular(dataDest) <= config_.minPheromone) {
+        lastRepair_[dataDest] = now;
+        AntMessage rrfa = createForwardAnt(AntType::Repair, dataDest);
+        rrfa.lifeAnt = config_.lifeAnt;
+        out.push_back(broadcastForward(std::move(rrfa)));
+        // Arm the wait/discard window (D6): a backward ant from dataDest
+        // cancels it; onMaintenanceTick fires it.
+        const double wait =
+            lostPathDelay > 0.0 ? config_.repairWaitFactor * lostPathDelay : config_.repairTimeout;
+        repairDeadline_[dataDest] = now + wait;
     }
     return out;
 }

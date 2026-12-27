@@ -65,6 +65,7 @@ RoutingProtocol::RoutingProtocol()
       m_enableReactive(true),
       m_enableRepair(true),
       m_enableLinkFail(true),
+      m_deferRepairNote(false),
       m_enableDirectedReactive(false),
       m_shareKinematics(false),
       m_enableLinkLifetime(false),
@@ -181,6 +182,13 @@ TypeId RoutingProtocol::GetTypeId() {
                           "queue release still run.",
                           BooleanValue(true),
                           MakeBooleanAccessor(&RoutingProtocol::m_enableLinkFail),
+                          MakeBooleanChecker())
+            .AddAttribute("DeferRepairNote",
+                          "Hold back the link-failure note for a destination under "
+                          "local repair until the repair has failed ([1] §3.4, #1465). "
+                          "Default off: the note goes out with the repair ant.",
+                          BooleanValue(false),
+                          MakeBooleanAccessor(&RoutingProtocol::m_deferRepairNote),
                           MakeBooleanChecker())
             .AddAttribute("P2pHelloEvery",
                           "On point-to-point interfaces (ISLs), send a hello only every "
@@ -739,6 +747,7 @@ void RoutingProtocol::DoInitialize() {
     m_config.enableReactive = m_enableReactive;
     m_config.enableRepair = m_enableRepair;
     m_config.enableLinkFail = m_enableLinkFail;
+    m_config.deferRepairNote = m_deferRepairNote;
     m_config.enableDirectedReactive = m_enableDirectedReactive;
     m_config.shareKinematics = m_shareKinematics;
     m_config.enableLinkLifetime = m_enableLinkLifetime;
@@ -909,6 +918,7 @@ void RoutingProtocol::NotifyInterfaceUp(uint32_t interface) {
         m_config.enableReactive = m_enableReactive;
         m_config.enableRepair = m_enableRepair;
         m_config.enableLinkFail = m_enableLinkFail;
+        m_config.deferRepairNote = m_deferRepairNote;
         m_config.enableDirectedReactive = m_enableDirectedReactive;
         m_config.shareKinematics = m_shareKinematics;
         m_config.enableLinkLifetime = m_enableLinkLifetime;

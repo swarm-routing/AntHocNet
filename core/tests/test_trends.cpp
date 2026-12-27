@@ -47,17 +47,21 @@ void grid(Testbench& tb, int width, int height) {
 
 /// Reactive ants the network sends in the 6 s after link 5-6 of a line 0..7
 /// breaks, with a one-node detour (8) beside it, and the packets delivered in
-/// that time. Link-failure notes are off: they take the upstream routes away at
-/// once, and the source then floods whatever the repair does.
+/// that time. By default the link-failure note goes out with the repair ant and
+/// takes the upstream routes away, and the source then floods whatever the
+/// repair does; without notes, or with the note held back for the repair
+/// (deferRepairNote, #1465), it does not.
 struct AfterBreak {
     std::uint64_t reactive;
     std::uint64_t repair;
     int delivered;
 };
-AfterBreak breakWithDetour(bool enableRepair) {
+AfterBreak breakWithDetour(bool enableRepair, bool enableLinkFail = false,
+                           bool deferRepairNote = false) {
     Config cfg;
     cfg.enableRepair = enableRepair;
-    cfg.enableLinkFail = false;
+    cfg.enableLinkFail = enableLinkFail;
+    cfg.deferRepairNote = deferRepairNote;
     constexpr int kNodes = 9;
     Testbench tb(kNodes, cfg);
     for (int i = 0; i < 7; ++i) tb.linkUp(i, i + 1);
@@ -90,6 +94,18 @@ void testRepairReplacesFlood() {
     // txFailureThreshold of them may be lost finding the break.
     CHECK(with.delivered >= 20);
     CHECK(without.delivered >= 20);
+}
+
+/// Notes on: the repair spares the network the flood only if the note waits for
+/// its outcome ([1] §3.4, #1465).
+void testNoteWaitsForRepair() {
+    const AfterBreak now = breakWithDetour(true, true, false);
+    const AfterBreak deferred = breakWithDetour(true, true, true);
+    CHECK(now.repair > 0);
+    CHECK(deferred.repair > 0);
+    CHECK(now.reactive > 0);
+    CHECK_EQ(deferred.reactive, static_cast<std::uint64_t>(0));
+    CHECK(deferred.delivered >= now.delivered);
 }
 
 /// The default configuration, a break where the source already knows a second
@@ -245,6 +261,7 @@ void testNoEvaporationStaysSane() {
 
 int main() {
     testRepairReplacesFlood();
+    testNoteWaitsForRepair();
     testKnownAlternateNeedsNoFlood();
     testPartitionStaysBounded();
     testDiffusionExtendsReach();

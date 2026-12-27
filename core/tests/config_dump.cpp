@@ -60,6 +60,7 @@ namespace {
     X(enableReactive)              \
     X(enableRepair)                \
     X(enableLinkFail)              \
+    X(deferRepairNote)             \
     X(enableDirectedReactive)      \
     X(shareKinematics)             \
     X(enableLinkLifetime)          \
