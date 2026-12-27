@@ -53,7 +53,7 @@
 # 8. Order independence (#352): AntHocNet's row run alone equals its row
 #    when it ran after oracle-delay in one process. The unpinned CSMA backoff
 #    on the GSL segments broke exactly this before it was pinned. AntHocNet
-#    only: stock AODV keys its socket maps on heap addresses (#362), the same
+#    only: stock AODV keys its socket maps on heap addresses (#362, NS3-002), the same
 #    exemption check-seed-independence.py makes; it runs alone (item 5).
 # 9. The opspf anchor (#707): with no unpredicted failure, OPSPF-style link
 #    state on the predicted schedule IS the hop oracle -- it differs only in

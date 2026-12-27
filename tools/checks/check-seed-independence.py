@@ -58,7 +58,7 @@ those maps hold one entry and the order cannot vary; isl-grid gives satellites
 several ISLs, so it did vary — with whatever the allocator did earlier in the
 process. #362 re-keyed our maps on the bound device's index. The aodv arm is
 excluded from the comparison, not from the runs: ns-3's AODV still carries the
-pointer-keyed maps and is not ours to patch, so its rows may differ by order
+pointer-keyed maps (NS3-002) and is not ours to patch, so its rows may differ by order
 and that is a documented threat to validity for multi-interface baseline
 comparisons (docs/benchmarks/methodology.md). It still runs in both orders,
 because running it first is what perturbs the heap before anthocnet does.
@@ -94,7 +94,7 @@ BASELINE_PROTOCOLS = ["aodv", "dsdv"]
 # one ISL, which is what makes socket-map order a degree of freedom at all.
 ISL_SCENARIO = "--rows=3 --cols=3 --flows=2"
 ISL_PROTOCOLS = ["anthocnet", "aodv"]
-# Arms whose rows are compared. aodv is upstream ns-3 and still pointer-keyed.
+# Arms whose rows are compared. aodv is upstream ns-3 and still pointer-keyed (NS3-002).
 ISL_GATED = {"anthocnet"}
 
 # manet-baselines prints per-seed diagnostics rather than ##RUN## rows:

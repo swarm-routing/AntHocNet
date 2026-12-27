@@ -109,7 +109,7 @@ jobs:
   # built once FROM the org's shared ns-3.49 image by digest (campaign-image.yml's
   # default base-digest, maintainer decision 2026-12-08; the taxonomy's AODV
   # runs behind routing-bench's ICMP no-route guard, so ns-3.49's livelock
-  # #843 does not hang it), reused when it already exists.
+  # (#843, NS3-001) does not hang it), reused when it already exists.
   # A table from another ns-3 release than the last one is not compared with
   # it (the cross-image rule, docs/benchmarks/methodology.md). The job builds nothing, and the numbers are measured in
   # ns-3's release profile, as every campaign's (bit-identical metrics, #124).
