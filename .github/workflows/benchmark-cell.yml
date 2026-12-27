@@ -150,7 +150,7 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: swarm-routing/.github/.github/workflows/reusable-benchmark-cell.yml@273527dfa3b8ff656da30ca8a5dc2c51919d55b1 # main@2026-12-26
+    uses: swarm-routing/.github/.github/workflows/reusable-benchmark-cell.yml@5c6a5823748cf26a953e8239f4094c5cd997d274 # main@2026-12-27
     with:
       image: ${{ inputs.image }}
       source_sha: ${{ inputs.source_sha }}
@@ -173,7 +173,7 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: swarm-routing/.github/.github/workflows/reusable-benchmark-cell.yml@273527dfa3b8ff656da30ca8a5dc2c51919d55b1 # main@2026-12-26
+    uses: swarm-routing/.github/.github/workflows/reusable-benchmark-cell.yml@5c6a5823748cf26a953e8239f4094c5cd997d274 # main@2026-12-27
     with:
       image: ${{ inputs.image }}
       source_sha: ${{ inputs.source_sha }}
