@@ -33,10 +33,13 @@ endif()
 # still build alone.
 set(aomdv_bench_sources)
 set(aomdv_bench_libs)
+set(aomdv_bench_tests)
 set(aomdv_bench_module routing-bench)
 if(EXISTS ${PROJECT_SOURCE_DIR}/contrib/${aomdv_bench_module}/CMakeLists.txt
    AND aomdv_bench_module IN_LIST ns3-all-enabled-modules)
   set(aomdv_bench_sources helper/aomdv-bench-arms.cc)
+  # Installs the protocol behind routing-bench's ICMP error guard.
+  set(aomdv_bench_tests test/aomdv-route-update-test-suite.cc)
   set(aomdv_bench_lib lib${aomdv_bench_module})
   set(aomdv_bench_libs ${${aomdv_bench_lib}})
 endif()
@@ -70,4 +73,5 @@ build_lib(
     ${libwifi}
   TEST_SOURCES
     test/aomdv-id-cache-test-suite.cc
+    ${aomdv_bench_tests}
 )
