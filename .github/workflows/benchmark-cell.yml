@@ -16,7 +16,7 @@ run-name: ${{ inputs.label || inputs.cell || 'benchmark cell' }}
 # uploads the artifact `benchmark-cell` (results.txt with ##ARGS##/##PROV##,
 # kept 7 days; `benchmark-cell-<key>` when `key` is given). `verdict` adds
 # the scenario_check verdict. Campaigns go through `ns3-campaign`
-# (swarm-routing/ns3-tools), which dispatches this workflow with image,
+# (swarm-routing/sim-tools), which dispatches this workflow with image,
 # source_sha, harness, args, cell, label and `key`, the cell key over every
 # pinned input, so a re-dispatched campaign reuses a cell already run
 # (swarm-routing/ns3-tools#155).

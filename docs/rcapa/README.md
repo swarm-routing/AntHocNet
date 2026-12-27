@@ -23,8 +23,8 @@ project; a defect there is an ordinary `bug` issue.
 
 AntHocNet is the org's main **consumer**: when one of its lock bumps breaks
 it (`swarm-core.lock`, `ns3-tools.lock`), the RCAPA belongs to that library,
-an `SWC-NNN` in swarm-routing/ns3-swarm-core or an `NST-NNN` in
-swarm-routing/ns3-tools, opened from AntHocNet's finding and verified with
+an `SWC-NNN` in swarm-routing/swarm-core or an `NST-NNN` in
+swarm-routing/sim-tools, opened from AntHocNet's finding and verified with
 AntHocNet's failing check.
 
 | | |

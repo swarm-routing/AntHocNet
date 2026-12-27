@@ -20,7 +20,7 @@
 # installed. It is no longer a release asset (#1010; v2.7.0 was the only one
 # to ship it): tools/checks/check-packages.sh builds it to check that the
 # module stands alone, until it moves to swarm-routing/ns3-tools#34. The harness itself,
-# routing-bench, is swarm-routing/ns3-tools' release asset
+# routing-bench, is swarm-routing/sim-tools' release asset
 # (routing-bench-<ver>.tar.gz; ns3-tools#29): the drop-in tarball carries the
 # version ns3-tools.lock pins, as `make install-ns3` lays it out.
 #
@@ -81,7 +81,7 @@ $pkg $ver (from AntHocNet $ver): $what.
   $check
 
 Needs only stock ns-3 (3.36 to 3.48). Install it beside routing-bench, the
-comparison harness from swarm-routing/ns3-tools (its routing-bench-<ver>.tar.gz
+comparison harness from swarm-routing/sim-tools (its routing-bench-<ver>.tar.gz
 release asset; this release was built with $(python3 "$repo/tools/ns3_tools.py" pin)):
 with both present, routing-compare also offers the adaptive arms.
 The version follows AntHocNet's release line. Licence: GPL-2.0-only (LICENSE).

@@ -2,7 +2,7 @@ name: Campaign tag
 run-name: campaign/${{ inputs.generation }} at ${{ inputs.ref }}
 
 # Tags the commit a frozen campaign ran (#1321). A campaign plan with
-# `freeze: true` (ns3-campaign, swarm-routing/ns3-tools) is pinned by a
+# `freeze: true` (ns3-campaign, swarm-routing/sim-tools) is pinned by a
 # `campaign/<generation>` tag on the commit its cells ran, so the numbers it
 # produced can always be traced back to that commit, even after the branch
 # it ran from is gone. Agent sessions cannot create tags (their git proxy

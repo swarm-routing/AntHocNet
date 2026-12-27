@@ -62,7 +62,7 @@ if(ANTHOCNET_COVERAGE)
   link_libraries(--coverage)
 endif()
 
-# swarm-core's dual-licensed core/ (swarm-routing/ns3-swarm-core), the shared
+# swarm-core's dual-licensed core/ (swarm-routing/swarm-core), the shared
 # primitives every protocol builds on (org golden rule 4): its installed CMake
 # package (the vcpkg port, or any install on CMAKE_PREFIX_PATH;
 # swarm-routing/ns3-swarm-core#137), which defines the imported target

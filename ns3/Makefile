@@ -44,7 +44,7 @@ ORACLEDEST = $(NS3DIR)/contrib/oracle
 ADAPTIVEDEST = $(NS3DIR)/contrib/adaptive
 # v2.6.0 (ADR-0027, #766): routing-bench, the protocol-agnostic comparison
 # harness module (arm contract, registry, stock arms). Links only stock ns-3.
-# It lives in swarm-routing/ns3-tools (ns3-tools#29): install-baselines copies
+# It lives in swarm-routing/sim-tools (ns3-tools#29): install-baselines copies
 # the release pinned in ../ns3-tools.lock, which tools/ns3_tools.py fetches and
 # checks against its sha256 (NS3_TOOLS_DIR=<checkout> uses a local one).
 NS3_TOOLS = python3 $(ROOT)/tools/ns3_tools.py
