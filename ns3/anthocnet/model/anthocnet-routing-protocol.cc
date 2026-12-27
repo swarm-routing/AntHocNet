@@ -483,7 +483,8 @@ TypeId RoutingProtocol::GetTypeId() {
                           MakeBooleanAccessor(&RoutingProtocol::m_enableRetryBudget),
                           MakeBooleanChecker())
             .AddAttribute(
-                "RetryInitialInterval", "First wait (s) of the retry budget (EnableRetryBudget).",
+                "RetryInitialInterval",
+                "First wait (s) of the retry budget (EnableRetryBudget); 0: every tick retries.",
                 DoubleValue(0.25), MakeDoubleAccessor(&RoutingProtocol::m_retryInitialInterval),
                 MakeDoubleChecker<double>(0.0))
             .AddAttribute("MacServiceAlpha",

@@ -896,7 +896,7 @@ std::vector<RouteDecision> AntRouterLogic::onReceiveAnt(AntMessage&& incoming,
     // #760: another node is already discovering this destination.
     if (config_.enableRetryBudget && ant.isForward() && ant.type == AntType::Reactive &&
         ant.src != address_ && ant.dst != address_) {
-        retry_[ant.dst].heard = clock_.now();
+        noteHeardReactive(ant.dst);
     }
 
     if (ant.isForward()) {
@@ -986,6 +986,7 @@ std::vector<RouteDecision> AntRouterLogic::onReceiveAnt(AntMessage&& incoming,
     // A backward ant from `src` just restored a route to it, so any local
     // repair waiting on that destination has succeeded ([1] §3.5, D6).
     repairDeadline_.erase(ant.src);
+    retry_.erase(ant.src);  // #760: this outage's back-off is over
 
     if (ant.dst == address_) {
         // Back at the origin: the adapter should flush any pending data for
@@ -1032,6 +1033,7 @@ void AntRouterLogic::onDataPacket(NodeAddress dest, NodeAddress prevHop,
 
 RouteDecision AntRouterLogic::launchReactive(NodeAddress dest) {
     lastReactive_[dest] = clock_.now();
+    if (config_.enableRetryBudget) retryState(dest).launched = true;
     AntMessage refa = createForwardAnt(AntType::Reactive, dest);
     // Directed discovery applies at the origin too, and this is the
     // most valuable place for it: this broadcast is generation 0, the
@@ -1043,6 +1045,27 @@ RouteDecision AntRouterLogic::launchReactive(NodeAddress dest) {
         return sendAnt(RouteAction::Unicast, steer, std::move(refa));
     }
     return sendAnt(RouteAction::Broadcast, kInvalidAddress, std::move(refa));
+}
+
+AntRouterLogic::RetryState& AntRouterLogic::retryState(NodeAddress dest) {
+    const auto [it, isNew] = retry_.try_emplace(dest);
+    if (isNew) {
+        it->second.wait = std::min(config_.retryInitialInterval, config_.reactiveRetryInterval);
+    }
+    return it->second;
+}
+
+void AntRouterLogic::noteHeardReactive(NodeAddress dest) {
+    const double now = clock_.now();
+    const std::size_t cap = dedupCapacity(config_.maxHistory);
+    if (heardReactive_.size() >= cap && heardReactive_.count(dest) == 0) {
+        // No wait is longer than reactiveRetryInterval, so older ones are spent.
+        std::erase_if(heardReactive_, [&](const auto& kv) {
+            return now - kv.second >= config_.reactiveRetryInterval;
+        });
+        if (heardReactive_.size() >= cap) return;  // unheard: only holds nothing back
+    }
+    heardReactive_[dest] = now;
 }
 
 void AntRouterLogic::onPendingData(NodeAddress dest, std::vector<RouteDecision>& out) {
@@ -1062,20 +1085,22 @@ void AntRouterLogic::onPendingData(NodeAddress dest, std::vector<RouteDecision>&
     }
     if (!config_.enableReactive) return;  // ablation gate: hold, never discover
 
-    RetryState& r = retry_[dest];
-    if (r.wait <= 0.0) r.wait = config_.retryInitialInterval;
+    RetryState& r = retryState(dest);
     // A timer period equal to the wait must not miss it by a rounding error.
     constexpr double kSlack = 1e-9;
     const double now = clock_.now();
     auto own = lastReactive_.find(dest);
     if (own != lastReactive_.end()) {
         const double sinceOwn = now - own->second + kSlack;
-        const bool heardRecently = r.heard >= 0.0 && now - r.heard + kSlack < r.wait;
+        const auto heard = heardReactive_.find(dest);
+        const bool heardRecently =
+            heard != heardReactive_.end() && now - heard->second + kSlack < r.wait;
         if (sinceOwn < config_.reactiveRetryInterval && (sinceOwn < r.wait || heardRecently)) {
             return;
         }
-        r.wait = std::min(2.0 * r.wait, config_.reactiveRetryInterval);
     }
+    // The outage's first ant waits retryInitialInterval for its answer.
+    if (r.launched) r.wait = std::min(2.0 * r.wait, config_.reactiveRetryInterval);
     out.push_back(launchReactive(dest));
 }
 

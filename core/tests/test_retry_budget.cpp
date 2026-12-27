@@ -1,5 +1,5 @@
+// Copyright (c) 2026 Daniel Joppi (https://github.com/swarm-routing)
 // SPDX-License-Identifier: MIT OR GPL-2.0-only
-// Copyright (C) 2026 Daniel Henrique Joppi
 
 // #760/#919 — the retry for data held without a route (onPendingData). Off, it
 // is issue #21's flood on every call; on, a budget per destination shared with
@@ -149,6 +149,80 @@ int main() {
             CHECK_EQ(reactiveAnts(router.onDataPacket(kDest)), 1);
             CHECK(ticks(router, clock, 3) == "101");
         }
+    }
+
+    // A backward ant that restores the route ends the back-off too: the adapter
+    // then flushes without asking onPendingData.
+    {
+        FakeClock clock;
+        ScriptedRng rng({0.5});
+        AntRouterLogic router(0, budgetOn(), clock, rng);
+        router.onDataPacket(kDest);
+        CHECK(ticks(router, clock, 7) == "1010001");  // the wait is now 1 s
+        AntMessage back;
+        back.type = AntType::Reactive;
+        back.direction = AntDirection::Down;
+        back.src = kDest;
+        back.dst = 0;
+        back.seqNum = 1;
+        back.history.push(0, 0.0);
+        back.history.push(kDest, 0.01);
+        router.onReceiveAnt(back, kDest);
+        CHECK(router.nextHopForData(kDest) != kInvalidAddress);
+        router.table().setPheromoneRegular(kDest, kDest, 0.0);
+        clock.advance(1.0);
+        CHECK_EQ(reactiveAnts(router.onDataPacket(kDest)), 1);
+        CHECK(ticks(router, clock, 3) == "101");
+    }
+
+    // An ant of an earlier outage does not advance the back-off of a new one
+    // that the retry timer starts.
+    {
+        FakeClock clock;
+        ScriptedRng rng({0.5});
+        AntRouterLogic router(0, budgetOn(), clock, rng);
+        router.onDataPacket(kDest);
+        CHECK(ticks(router, clock, 3) == "101");
+        router.table().setPheromoneRegular(kDest, 5, 0.8);
+        CHECK_EQ(pending(router), 0);
+        router.table().setPheromoneRegular(kDest, 5, 0.0);
+        clock.advance(1.5);
+        CHECK_EQ(pending(router), 1);
+        CHECK(ticks(router, clock, 3) == "101");
+    }
+
+    // Ants heard are remembered for at most maxHistory destinations (golden
+    // rule 5); one that is not remembered only holds nothing back.
+    {
+        FakeClock clock;
+        ScriptedRng rng({0.5});
+        Config cfg = budgetOn();
+        cfg.maxHistory = 2;
+        AntRouterLogic router(0, cfg, clock, rng);
+        CHECK_EQ(reactiveAnts(router.onDataPacket(kDest)), 1);
+        clock.advance(kTick / 2);
+        router.onReceiveAnt(foreignReactive(5, 1, 100), 5);
+        router.onReceiveAnt(foreignReactive(5, 2, 101), 5);
+        router.onReceiveAnt(foreignReactive(5, 3, kDest), 5);  // full
+        clock.advance(kTick / 2);
+        CHECK_EQ(pending(router), 1);
+        clock.advance(1.0);  // the two are too old to matter: room again
+        CHECK_EQ(reactiveAnts(router.onDataPacket(kDest)), 1);
+        clock.advance(kTick);
+        router.onReceiveAnt(foreignReactive(5, 4, kDest), 5);
+        clock.advance(kTick);  // the wait is 0.5 s: due by this node's own ant
+        CHECK_EQ(pending(router), 0);
+    }
+
+    // A first wait of 0 is no budget: every call retries.
+    {
+        FakeClock clock;
+        ScriptedRng rng({0.5});
+        Config cfg = budgetOn();
+        cfg.retryInitialInterval = 0.0;
+        AntRouterLogic router(0, cfg, clock, rng);
+        CHECK_EQ(reactiveAnts(router.onDataPacket(kDest)), 1);
+        CHECK(ticks(router, clock, 4) == "1111");
     }
 
     // The reactive ablation gate holds with the budget on.

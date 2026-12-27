@@ -240,6 +240,13 @@ private:
     /// decision, steered when directed discovery is on.
     RouteDecision launchReactive(NodeAddress dest);
 
+    struct RetryState;
+    /// #760: the back-off state for `dest`, started at the first wait.
+    RetryState& retryState(NodeAddress dest);
+
+    /// #760: remember another node's reactive ant for `dest`.
+    void noteHeardReactive(NodeAddress dest);
+
     /// Turn a forward/notification ant into a Broadcast decision, honouring its
     /// broadcastBudget: an untracked ant (-1) always broadcasts; a budgeted ant
     /// decrements and broadcasts while >0, and is Dropped once exhausted.
@@ -318,13 +325,18 @@ private:
     std::map<std::pair<NodeAddress, NodeAddress>, double> hopEstimate_;
     std::map<NodeAddress, double> lastReactive_;  ///< dest -> last reactive-ant time
     std::map<NodeAddress, double> lastRepair_;    ///< dest -> last repair-ant time
-    /// #760: the retry budget per destination without a route. Filled only
-    /// when Config::enableRetryBudget; erased when a route forms.
+    /// #760: the back-off of one outage, for a destination this node has data
+    /// for. Filled only when Config::enableRetryBudget; erased when a route
+    /// forms.
     struct RetryState {
-        double wait = 0.0;    ///< current wait (s); 0 = retryInitialInterval
-        double heard = -1.0;  ///< last reactive ant heard from another node (-1 = none)
+        double wait = 0.0;      ///< current wait (s)
+        bool launched = false;  ///< an ant went out in this outage
     };
     std::map<NodeAddress, RetryState> retry_;
+    /// #760: dest -> last reactive ant heard from another node. Filled only
+    /// when Config::enableRetryBudget, by any ant received, so it holds at
+    /// most maxHistory destinations (golden rule 5).
+    std::map<NodeAddress, double> heardReactive_;
     std::map<NodeAddress, double> repairDeadline_;  ///< dest -> repair wait expiry (D6)
     std::map<NodeAddress, int>
         txFailures_;  ///< next hop -> consecutive MAC tx-failures (detector D debounce)

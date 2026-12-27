@@ -140,10 +140,10 @@ struct Config {
     /// retryInitialInterval after this node's last reactive ant for the
     /// destination, doubling up to reactiveRetryInterval while no route forms,
     /// and also waits while another node's reactive ant for the same
-    /// destination was heard within that wait. A node still retries once per
-    /// reactiveRetryInterval whatever it hears. Meant for large fields: it
-    /// costs delivery in a field that splits (docs/configuration.md). Default
-    /// off: byte-identical when off.
+    /// destination was heard within that wait. Once reactiveRetryInterval has
+    /// passed, the adapter's next ask retries whatever was heard. Meant for
+    /// large fields: it costs delivery in a field that splits
+    /// (docs/configuration.md). Default off: byte-identical when off.
     bool enableRetryBudget = false;
     /// First wait of the retry budget (s). `repo choice`: the ns-3 adapter's
     /// retry period, so an isolated node's first retry is as fast as without.
