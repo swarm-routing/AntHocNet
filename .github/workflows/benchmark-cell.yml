@@ -26,7 +26,7 @@ run-name: ${{ inputs.label || inputs.cell || 'benchmark cell' }}
 #
 # With an ns3-dev image instead (no module in it), the job `cell-build` runs the
 # same reusable cell in build mode: a change test, never a published number, so
-# `open_pr` does not apply.
+# `open_pr` is refused.
 #
 # The in-job build in a frozen ns-3 image (`legacy_image`: #867's old arm) was
 # retired by #907. Re-running such a cell needs a tag before that removal,
@@ -132,10 +132,13 @@ jobs:
           fi
           [ -z "$PUBLISHED" ] || [ -n "$REPLAY" ] \
             || { echo "::error::published names the cell a replay must match; give replay"; exit 1; }
-          case "$IMAGE" in
+          # Lower case: the jobs' startsWith() ignores case.
+          case "${IMAGE,,}" in
             ghcr.io/swarm-routing/ns3-dev@*|ghcr.io/swarm-routing/ns3@*)
               [ -z "$REPLAY" ] \
-                || { echo "::error::replay needs a campaign image; an ns3-dev image has no module to run"; exit 1; } ;;
+                || { echo "::error::replay needs a campaign image; an ns3-dev image has no module to run"; exit 1; }
+              [ "$OPEN_PR" != true ] \
+                || { echo "::error::open_pr needs a campaign image; a cell built in the job is a change test, not a published number"; exit 1; } ;;
           esac
           # The reusable cell checks the image itself.
           echo "$IMAGE at $SOURCE_SHA"
@@ -147,7 +150,7 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: swarm-routing/.github/.github/workflows/reusable-benchmark-cell.yml@82837f289c22324a05ad818dc51d396b59f4de7d # main@2026-12-26
+    uses: swarm-routing/.github/.github/workflows/reusable-benchmark-cell.yml@273527dfa3b8ff656da30ca8a5dc2c51919d55b1 # main@2026-12-26
     with:
       image: ${{ inputs.image }}
       source_sha: ${{ inputs.source_sha }}
@@ -170,7 +173,7 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: swarm-routing/.github/.github/workflows/reusable-benchmark-cell.yml@367942d357cb6c5f51ef96b1ca30b2f0dc2b2859 # main@2026-12-25
+    uses: swarm-routing/.github/.github/workflows/reusable-benchmark-cell.yml@273527dfa3b8ff656da30ca8a5dc2c51919d55b1 # main@2026-12-26
     with:
       image: ${{ inputs.image }}
       source_sha: ${{ inputs.source_sha }}

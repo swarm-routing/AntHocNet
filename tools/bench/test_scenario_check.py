@@ -1247,6 +1247,26 @@ def _isl_clean():
            f"CSV row not parsed\n{out}")
 
 
+@case("#1081 delay99 below the mean is a heavy tail: WARN, not FAIL")
+def _delay99_below_mean_warns():
+    # Static-mesh seed 4 (42868755636): fewer than 1 % of the packets, up to
+    # 2.8 s late, lift the mean past the 99th percentile.
+    levels, out = run_results(delay_ms="2.6", delay99_ms="1.5")
+    expect(levels == ["WARN"], "delay99-below-mean",
+           f"expected one WARN, got {levels}\n{out}")
+    expect("#1081" in out, "delay99-below-mean", f"no reason given\n{out}")
+
+
+@case("#1081 a delay99 the mean cannot support FAILs, its edge does not")
+def _delay99_beyond_mean_fails():
+    levels, out = run_results(delay_ms="1.0", delay99_ms="106.5")
+    expect(levels == ["FAIL"], "delay99-beyond-mean",
+           f"expected one FAIL, got {levels}\n{out}")
+    levels, out = run_results(delay_ms="1.0", delay99_ms="100.5")
+    expect(levels == [], "delay99-at-bound",
+           f"expected no reports, got {levels}\n{out}")
+
+
 @case("#259 mean delay below the one-ISL propagation floor FAILs")
 def _isl_floor_fires():
     levels, out = run_isl(delay_ms="3.2", delay99_ms="3.4")
