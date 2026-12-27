@@ -17,6 +17,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 
@@ -439,6 +440,19 @@ def _plan_releases():
     expect("\tns-3 ?\t" + image in off.getvalue()
            and "(control 3.42, quiet ?) (? = not read)" in offerr.getvalue(), "plan-offline",
            offerr.getvalue())
+
+
+@case("no plan has a top-level key twice (#1454)")
+def _plan_keys():
+    # PyYAML keeps the last one without a word, so an edit that leaves a plan's
+    # header twice would pass every other check.
+    plans = os.path.join(HERE, "campaigns")
+    for name in sorted(os.listdir(plans)):
+        if name.endswith(".yaml"):
+            with open(os.path.join(plans, name), encoding="utf-8") as f:
+                keys = re.findall(r"^([A-Za-z_][\w-]*):", f.read(), re.MULTILINE)
+            twice = sorted({k for k in keys if keys.count(k) > 1})
+            assert not twice, f"{name}: {twice}"
 
 
 def main():

@@ -1,0 +1,109 @@
+# swarm-routing/AntHocNet#1447: rerun of the six `opspf` satellite cells with the
+# flood-order fix. Not to be dispatched before the maintainer has decided the
+# rerun on #1447.
+#
+# The published opspf rows are too low: after a short outage, a late failure
+# flood undid the repair at some nodes. Only the opspf arm reads those floods,
+# so only its cells run. Flags and seeds 1-20 are v2.4.0's.
+#
+# source_sha is the merge of #1451, the flood-order fix; image is
+# campaign-image.yml's build of it (run 52105339416).
+#
+# BASE IMAGE: ns3-dev@sha256:87bdb0acc156af7e0622415801ec091d0cdcb8bc7fc3070bfe6897e3b63d96b9,
+# campaign-image.yml's default and the org-wide image of methodology.md. The paired
+# cells ran on another ns-3.49 base (sha256:adf4c856), so the cross-image rule
+# ("same ns-3 release, different build") asks for a byte-identity control, one
+# cell per family: leo-walker16-anthocnet and sagin-walker16-anthocnet, 20 seeds.
+#
+# KNOWN BEFORE DISPATCH: the paired cells also ran on older source, and that moves
+# one row. On a local ns-3.49 build, the anthocnet arm at this plan's core and
+# adapter gives the committed rows of both cells byte for byte, except seed 17 of
+# leo-walker16, whose last overhead columns are 106.33 193.39 instead of 106.32
+# 193.38. The same local build with the paired cell's own source (2fc688ce) gives
+# all 20 committed rows. So the source moves that row, not the build. The rule
+# asks for one source on both sides, and no image has the old source on the new
+# base. The local build links the two instead: it equals the old image at the old
+# source, and the control below asks the new image to equal it at the new one.
+#
+# PAIRING. The published claim is AntHocNet minus OPSPF, paired by seed. The new
+# rows pair with the committed anthocnet cells of the ns-3.49 generation:
+#   leo-walker16-anthocnet-v240leo-c349, leo-starlink1-anthocnet-v240leo-c349,
+#   leo-starlink1-storm-anthocnet-v240leo-c349-c6b05bff,
+#   sagin-walker16-anthocnet-v240sagin-c349, sagin-starlink1-anthocnet-v240sagin-c349,
+#   sagin-starlink1-storm-anthocnet-v240sagin-c349-cd90798f.
+# Same ns-3 release and seeds, but another image: the fix is not in theirs.
+#
+# Reading, fixed before dispatch:
+#   1. scenario_check.py results on each cell.
+#   2. Pairing check. For every seed and flow, the `# account` offered count and,
+#      for every seed, the `# handover` islFailures count equal the paired
+#      anthocnet cell's. If one differs, nothing is paired: stop and report.
+#      Image control: the `##RUN##` rows of the two anthocnet cells equal the
+#      committed ones byte for byte, but for leo-walker16 seed 17, which must read
+#      `##RUN## 17 anthocnet 91.98 68.03 193.00 10.69 106.33 193.39 2.51`.
+#      Any other difference: nothing is paired; stop, report on #1447, and ask for
+#      the anthocnet arm in the four starlink1 cells too.
+#   3. PDR, delay99 and NRL as means of 20 seeds with 95 % intervals, and AntHocNet
+#      minus OPSPF paired by seed, also with 95 % intervals: Student t for PDR and
+#      NRL, percentile bootstrap over the seeds for delay99 (10,000 resamples, fixed
+#      seed), as methodology.md asks. They replace the opspf rows of leo-walker.md
+#      and sagin.md, whatever their direction. The old cells stay.
+#   4. No old-minus-new opspf delta is quoted as an effect of ns-3 or of the image.
+#   5. ORDER. leo-walker16-opspf goes first, alone: it is the cheapest cell, the
+#      check of benchmark-cell.yml as #1427 changed it, and the one with a
+#      known answer (points 1 and 2 must pass; sim-tools measured 99.96 % with the
+#      same fix). Then the two anthocnet controls. The rest follows only if all
+#      three validate.
+#   6. BUDGET: 310 runner-minutes (estimate on #1447: 200 to 300 for opspf, about 10
+#      for the controls). Checked by hand: after the walker16 cells and
+#      leo-starlink1, re-estimate, and stop and report on #1447 if the whole would
+#      exceed it. If the image control fails, the four starlink1 anthocnet cells
+#      would add about 240 minutes; they are not in this plan and need a new yes.
+generation: v240opspf-fix
+ref: main
+repo: swarm-routing/AntHocNet
+source_sha: 33409a6bbc6ce9781549ff8eedd6c4d69379bb93
+image: ghcr.io/swarm-routing/anthocnet-dev@sha256:0cbdf02c8bcf2d9392c71d015135f2f4328c8ea84a45900398ce5031d458ee36
+program: leo-walker
+freeze: true
+cap: 4
+control: control
+arms:
+  control: ""
+
+cells:
+  leo-walker16-anthocnet:
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=anthocnet --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  sagin-walker16-anthocnet:
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=anthocnet --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  leo-walker16-opspf:
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  leo-starlink1-opspf:
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  leo-starlink1-storm-opspf:
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --massFailAt=150 --inclination=53 --minElevation=25 --islDown=0.01"}
+    blocks: [1]
+  sagin-walker16-opspf:
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=16 --sats=16 --phasing=1 --altitude=1150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  sagin-starlink1-opspf:
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+  sagin-starlink1-storm-opspf:
+    workflow: benchmark-cell.yml
+    inputs: {harness: leo-walker, args: "--time=300 --runs=20 --flows=4 --cbrBps=2048 --islRate=10Mbps --protocols=opspf --planes=72 --sats=22 --phasing=39 --altitude=550 --oracleInterval=1 --massFailAt=150 --inclination=53 --minElevation=25 --islDown=0.01 --sagin"}
+    blocks: [1]
+
+jobs:
+  - {arms: [control], cells: "*"}
