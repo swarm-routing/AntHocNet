@@ -157,6 +157,25 @@ All original copyright headers are preserved in the vendored files.
      `PathFind ()->` sites are audited but unguarded — the full site-by-site
      verdict table lives in
      [#416](https://github.com/swarm-routing/AntHocNet/issues/416) (#416).
+- **The route update rules restored** ([sim-tools#309](https://github.com/swarm-routing/sim-tools/issues/309)), read against Fig. 9 and
+  section 3.2 of [Marina & Das 2006](https://doi.org/10.1002/wcm.432). Until this the arm ran as single-path AODV. Each item has
+  a test in `test/aomdv-route-update-test-suite.cc` that fails without it.
+  15. `RecvRequest` tested `GetValidSeqNo ()` around the sequence-number
+     branches. Every reverse route is valid, so the multipath branch was never
+     reached and no second reverse path was ever stored. It now branches on the
+     sequence number alone; a request that forms no path is dropped.
+  16. `SendReply` sent every reply over the first reverse path, whose relay
+     forwards one reply per request. The destination now answers each copy
+     over the neighbour it came from.
+  17. The advertised hop count was set on a local copy only, in `RecvRequest`
+     and `RecvReply`, and stayed infinite in the table. With item 15 alone, two
+     neighbours could route to the originator over each other.
+  18. `SendReplyByIntermediateNode` advertised the first path's hop count, not
+     the advertised one.
+  19. `RecvRequest` marked the originator's own entry invalid when the
+     originator was the neighbour, so a destination replaced its direct path
+     with the next copy's.
+  20. An originator that heard its own request stored a route to itself.
 - **Fork semantics kept as-is** (faithful port, not a rewrite): the RREP
   forwarding path does not carry/decrement the `SocketIpTtlTag` (the fork
   dropped stock's TTL bookkeeping there), node-disjoint path computation is the
@@ -200,6 +219,13 @@ The full fix-by-fix ladder and per-site audit table are in #416.
 
 Still open:
 
+- **There is no failover yet** ([sim-tools#310](https://github.com/swarm-routing/sim-tools/issues/310)): a link break invalidates the whole
+  entry, so the arm carries the cost of finding several paths without the
+  benefit the paper reports. It is not a faithful AOMDV until that lands. In a
+  local check (4 paired seeds, `grid-rwp-tworay`; exploratory) items 15 to 20
+  took delivery from 70.9 to 68.7 %, NRL from 15.6 to 36.7 and `delay99` from
+  3.0 to 8.4 s.
+
 - The audited-but-unguarded `PathFind ()->` sites (verdict table in #416):
   most need an interface-down/address-removal event, which no current
   scenario scripts for aomdv, but they are one topology change away.
@@ -214,7 +240,5 @@ Still open:
   delay under mobility vs AODV), to be checked when the campaign measures it.
 - No attributes, traces or hooks beyond what the vendored delta needs; the
   harness measures this arm exactly as it measures the stock baselines.
-- No regression/chain test port (only the id-cache unit test came along;
-  run it manually with `./test.py -s aomdv-routing-id-cache` on ns-3.42+ —
-  note CI's `--filter-module-examples-and-tests=anthocnet` deliberately skips
-  aomdv tests).
+- Tests: `./test.py -s aomdv-route-update` and `-s aomdv-routing-id-cache`,
+  both run by CI.
