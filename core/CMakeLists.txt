@@ -47,7 +47,7 @@ endif()
 add_compile_options(-Wall -Wextra)
 
 # Optional gcov instrumentation for coverage reporting (#162). Off by default so
-# the normal build/test is bit-for-bit unchanged; CI's `core-coverage` job turns
+# the normal build/test is bit-for-bit unchanged; CI's `quality.yml` turns
 # it on and post-processes the .gcda/.gcno with gcovr. Applies to the library and
 # to everything under tests/ (both need instrumenting to link):
 #   cmake -S core -B core/build-coverage -DANTHOCNET_COVERAGE=ON

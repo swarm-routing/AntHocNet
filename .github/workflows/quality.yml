@@ -9,8 +9,8 @@ name: Quality
 #
 # One container job measures coverage across both builds and runs the scanner
 # there, because Sonar's C++ analysis needs the ns-3 headers the compile
-# commands name. The core is built as ci-core.yml's core-coverage job builds it
-# (ANTHOCNET_COVERAGE); the module is built by the image's ns3-build-contrib
+# commands name. The core is built with gcov by its own CMake option
+# (ANTHOCNET_COVERAGE), as the site's README badge job does (#333, #850); the module is built by the image's ns3-build-contrib
 # with --coverage and --strict-warnings on anthocnet only (the harness from the ns3-tools pin is built,
 # not instrumented), and the anthocnet and routing-bench test.py suites
 # run as in ci-ns3.yml. The other gates (smokes, anchors, ASan) stay in ci.yml.
@@ -58,7 +58,7 @@ jobs:
           fetch-depth: 0  # Sonar reads git blame for new-code detection
           persist-credentials: false
       - name: Install gcovr (pinned), unzip and gnupg
-        # The same hash-pinned gcovr as ci-core.yml (requirements/gcovr.txt),
+        # The hash-pinned gcovr (requirements/gcovr.txt),
         # in a venv: the image's Python is externally managed and has no pip.
         # The Sonar action extracts its scanner with unzip and checks the
         # download's signature with gpg.
