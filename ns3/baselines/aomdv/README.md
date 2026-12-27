@@ -217,6 +217,15 @@ All original copyright headers are preserved in the vendored files.
   34. A relayed request leaves the entry of the neighbour it came from alone. The
      fork, like stock `aodv`, gave it the originator's sequence number, and
      route errors then spread that number.
+  35. A node that is known over others keeps those paths when it comes into range,
+     and the direct one joins them. The fork, like single-path `aodv`, replaced
+     the entry at the first packet heard from that node.
+  36. A hello follows the update rules of a reply. The fork took any number from
+     it, also a lower one, and kept the paths of an older number under a newer
+     one, which the loop-freedom argument (section 3.3.1) does not allow.
+  37. A packet extends the path in use only, as in ns-2. Items 25 to 36 alone
+     extended every path to its source, so traffic kept unused paths alive after
+     their links had gone.
 - **Fork semantics kept as-is** (faithful port, not a rewrite): the RREP
   forwarding path does not carry/decrement the `SocketIpTtlTag` (the fork
   dropped stock's TTL bookkeeping there), node-disjoint path computation is the
@@ -227,6 +236,55 @@ All original copyright headers are preserved in the vendored files.
   `requestID` + `firstHop` (19→27 bytes) — as in the fork; AOMDV RREQ/RREP are
   therefore **not** interoperable with stock aodv's (they are different
   protocols on the same UDP port 654).
+
+## AOMDV — fidelity sheet
+
+Source: M. K. Marina, S. R. Das, *Ad hoc on-demand multipath distance vector
+routing*, Wireless Communications and Mobile Computing 6(7), 2006,
+[doi:10.1002/wcm.432](https://doi.org/10.1002/wcm.432). Section numbers are the
+paper's. Where the paper is silent, the reference is the authors' line of code,
+`aomdv` in ns-2.35. "Affects rows" says whether the difference changes measured
+results; *unknown* means not measured.
+
+| Paper | This arm | Affects rows | Status |
+|---|---|---|---|
+| Fig. 9, §3.2.1 route update: a newer number replaces all paths, the same number adds one if its hop count is below the advertised one | the same, for requests, replies and hellos (items 15 to 22 and 36) | - | as written |
+| §3.2.1 the advertised hop count is the longest path's and stays fixed for a number | the same | - | as written |
+| §3.1.2, Fig. 9 next hops and last hops of a node's paths all differ | the same | - | as written |
+| §4.2 link-disjoint paths in the shown results; the node-disjoint version looked similar | node-disjoint (§3.3.2.1), as ns-2's default | unknown | **deviation**, one of the paper's two versions |
+| §4.2 at most 3 paths, at most 1 hop longer than the shortest | the same | - | as written |
+| §3.2.2 the destination answers every copy that gives a loop-free reverse path | the same (item 16) | - | as written |
+| §3.2.3 a route error when the last path breaks | the same, to the recorded precursors, at most 10 per second; ns-2 broadcasts | unknown | rate and receivers: RFC 3561, as stock `aodv` |
+| a lost route's sequence number goes up (RFC 3561, 6.11; ns-2 does the same) | the same (item 26). **Stock ns-3 `aodv` leaves it out**, so a part of this arm's lead over `aodv` can come from this and not from its paths. Without the step the local check below gives 91.1 % on two-ray and 78.7 % on Nakagami | yes, on Nakagami | as in RFC 3561; the comparison is uneven |
+| §3.2.3 a packet on a failed link is sent over another path (salvaging) | **not implemented**: the packet is lost. In one 900 s run per channel, 143 (two-ray) and 611 (Nakagami) lost packets had another path at that moment, of some 15,600 sent, so directly at most 0.9 and 3.9 points of delivery | probably yes, against this arm | **deviation**: the paper's experiments used it; stock `aodv` has none |
+| §4.1 link breaks seen by hellos and by the 802.11 layer | the same | - | as written |
+| §3.2.3 "a moderate setting of timeout values" | stock ns-3 `aodv`: active route 3 s, own route 11.2 s, 2 lost hellos; ns-2: 10 s, 10 s, 3 | yes | **not given**: the values of the arm it is compared with |
+| §4.1 expanding ring search switched off for both protocols | on, as in stock `aodv`: TTL 1, 3, 5, 7, then the whole network | yes | **deviation**, the same for both arms |
+| §3.2.4 a path is used until it fails, then the next in the order they were made | the same | - | as written |
+
+Differences from ns-2 where the paper says nothing, all as in stock `aodv` or
+RFC 3561. The counts are from one 900 s run each, two-ray / Nakagami:
+
+- a route error with an older number still removes the path (1 / 1 times), and a
+  relay without a route reports the number 0 (28 / 108 of some 12,000);
+- packets that wait for a route leave when a reply arrives, not when a request
+  from that node does (144 / 50 of some 450,000 requests);
+- a node that had no route entry, or only a lost one, gets an entry without a
+  number at the first packet heard from it (some 150,000 / 180,000 times);
+- a relay drops a request that comes from its own next hop to the destination
+  (3,000 / 1,900). Without that check the local result is the same within its
+  spread: 91.5 % and 83.8 %;
+- a node's own number does not change when it loses a neighbour. That happens
+  some 156,000 / 185,000 times, as often as in stock `aodv` (160,000 / 186,000),
+  because two missed hellos end a link. ns-2 waits for more, see the timeouts.
+
+Anchor (§4.1, §4.3.1): 100 nodes, 1000 m x 1000 m, 802.11 at 2 Mb/s, 250 m,
+random waypoint without pause, mean speed 1 to 10 m/s, 50 CBR connections of one
+512-byte packet per second, 1000 s with 250 s warm-up, 5 runs. Headline trend
+against AODV: up to 40 % fewer lost packets, about 40 % fewer route discoveries,
+less than half the delay, at least 30 % less routing overhead. **This arm has not
+been run against that anchor**; the gates are in
+[`docs/comparison-harness.md`](../../../docs/comparison-harness.md).
 
 ## Runtime status — multi-hop routing works; performance not yet at AODV parity
 
@@ -260,18 +318,18 @@ The full fix-by-fix ladder and per-site audit table are in #416.
 
 Still open:
 
-- **No campaign has measured the arm since items 15 to 34.** A local check
+- **No campaign has measured the arm since items 15 to 37.** A local check
   (4 seeds, AOMDV or AODV alone, ns-3.49; exploratory, not a published number):
 
   | cell | arm | PDR % | NRL | `delay99` s |
   |---|---|---|---|---|
   | grid-rwp-tworay | before item 15 | 70.9 | 15.6 | 3.01 |
   | | items 15 to 22 | 69.5 | 36.9 | 8.07 |
-  | | items 15 to 34 | 90.9 | 17.6 | 0.23 |
+  | | items 15 to 37 | 91.4 | 16.8 | 0.22 |
   | | stock `aodv` | 88.1 | 34.2 | 0.58 |
   | grid-rwp-nakagami | before item 15 | 65.7 | 24.0 | 4.01 |
   | | items 15 to 22 | 64.1 | 37.0 | 6.54 |
-  | | items 15 to 34 | 81.4 | 18.2 | 0.65 |
+  | | items 15 to 37 | 83.5 | 16.8 | 0.55 |
   | | stock `aodv` | 74.1 | 40.5 | 0.74 |
 
 - The audited-but-unguarded `PathFind ()->` sites (verdict table in #416):
@@ -279,8 +337,8 @@ Still open:
   scenario scripts for aomdv, but they are one topology change away.
 - Known-inert machinery, documented in #416: the RREP-ACK timer is armed but
   never scheduled (unidirectional-link blacklisting does nothing).
-- A packet that the MAC gave up on is lost, not sent over another path. The
-  paper calls that salvaging optional.
+- A packet that the MAC gave up on is lost, not sent over another path (see the
+  fidelity sheet).
 
 - No benchmark numbers — measurement is phase 3 of the
   [v1.5.0 campaign](../../../docs/benchmarks/v1.5.0-campaign.md); acceptance is

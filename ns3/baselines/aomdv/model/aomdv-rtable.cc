@@ -348,15 +348,6 @@ RoutingTableEntry::PathPurge (void)
   RemovePaths ([now] (const Path &path) { return path.m_expire < now; });
 }
 
-void
-RoutingTableEntry::ExtendPaths (Time lifetime)
-{
-  for (Path &path : m_pathList)
-    {
-      path.SetExpire (std::max (lifetime, path.GetExpire ()));
-    }
-}
-
 bool
 RoutingTableEntry::InsertPrecursor (Ipv4Address id)
 {

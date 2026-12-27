@@ -1209,19 +1209,15 @@ bool
 RoutingProtocol::UpdatePathsLifeTime (Ipv4Address addr, Time lifetime)
 {
   NS_LOG_FUNCTION (this << addr << lifetime);
+  // Vendoring fix (sim-tools#310): only the path in use, as ns-2 does. The fork
+  // extended copies; extending all of them kept unused paths alive after their
+  // links had gone. IP does not say over which neighbour a packet came, so for its
+  // source this is the path this node would answer over.
   RoutingTableEntry rt;
-  if (m_routingTable.LookupRoute (addr, rt))
+  if (m_routingTable.LookupValidRoute (addr, rt) && !rt.PathEmpty ())
     {
-      if (rt.GetFlag () == VALID)
-        {
-          NS_LOG_DEBUG ("Updating VALID route");
-          rt.SetRreqCnt (0);
-          rt.SetLifeTime (std::max (lifetime, rt.GetLifeTime ()));
-          // Vendoring fix (sim-tools#310): the fork extended copies of the paths.
-          rt.ExtendPaths (lifetime);
-          m_routingTable.Update (rt);
-          return true;
-        }
+      const Ipv4Address hop = rt.PathLookup (addr) ? addr : rt.PathFind ()->GetNextHop ();
+      return m_routingTable.UsePath (addr, hop, lifetime);
     }
   return false;
 }
@@ -1266,6 +1262,22 @@ RoutingProtocol::UpdateRouteToNeighbor (Ipv4Address sender, Ipv4Address receiver
         {
           // Vendoring fix (sim-tools#310): the fork extended a copy.
           m_routingTable.UsePath (sender, sender, m_activeRouteTimeout);
+        }
+      else if (toNeighbor.GetFlag () == VALID && toNeighbor.GetValidSeqNo ()
+               && !toNeighbor.PathEmpty ())
+        {
+          // Vendoring fix (sim-tools#310): a node known over others comes into range.
+          // The fork, like single-path aodv, replaced the entry and lost those paths
+          // and the sequence number. The direct path joins them, by the same rules
+          // as any other (Marina & Das 2006, 3.2.1); being the shortest, it is safe.
+          if (toNeighbor.PathNewDisjoint (sender, receiver)
+              && toNeighbor.GetNumberofPaths () < AOMDV_MAX_PATHS)
+            {
+              toNeighbor.PathInsert (dev, sender, 1, m_activeRouteTimeout, receiver,
+                                     m_ipv4->GetAddress (m_ipv4->GetInterfaceForAddress (receiver), 0));
+              toNeighbor.SetLifeTime (std::max (m_activeRouteTimeout, toNeighbor.GetLifeTime ()));
+              m_routingTable.Update (toNeighbor);
+            }
         }
       else
         {
@@ -2065,23 +2077,29 @@ RoutingProtocol::ProcessHello (RrepHeader const & rrepHeader, Ipv4Address receiv
     }
   else
     {
-      // Vendoring fix (sim-tools#309): look the direct path up; the fork took
-      // the first path and rewrote it.
-      RoutingTableEntry::Path *neighborPath = toNeighbor.PathLookup (rrepHeader.GetDst ());
-      if (neighborPath == NULL)
+      // Vendoring fix (sim-tools#310): a hello is a reply of zero hops, so the same
+      // rules hold (Marina & Das 2006, 3.2.1). The fork took any number, also a lower
+      // one, and kept the paths of the older number under a newer one.
+      const Time lifetime = std::max (Time (m_allowedHelloLoss * m_helloInterval), toNeighbor.GetLifeTime ());
+      const int32_t newer = int32_t (rrepHeader.GetDstSeqno ()) - int32_t (toNeighbor.GetSeqNo ());
+      if (!toNeighbor.GetValidSeqNo () || newer > 0 || (newer == 0 && toNeighbor.GetFlag () != VALID))
         {
-          return;  // RecvAomdv has just stored it (UpdateRouteToNeighbor)
+          toNeighbor.SetSeqNo (rrepHeader.GetDstSeqno ());
+          toNeighbor.SetValidSeqNo (true);
+          toNeighbor.SetAdvertisedHopCount (INFINITY2);
+          toNeighbor.PathAllDelete ();
+          toNeighbor.SetFlag (VALID);
+          toNeighbor.PathInsert (m_ipv4->GetNetDevice (m_ipv4->GetInterfaceForAddress (receiver)),
+                                 rrepHeader.GetDst (), 1, lifetime, receiver,
+                                 m_ipv4->GetAddress (m_ipv4->GetInterfaceForAddress (receiver), 0));
+          toNeighbor.SetLastHopCount (1);
+          toNeighbor.SetLifeTime (lifetime);
+          m_routingTable.Update (toNeighbor);
         }
-      toNeighbor.SetLifeTime (std::max (Time (m_allowedHelloLoss * m_helloInterval), toNeighbor.GetLifeTime ()));
-      toNeighbor.SetSeqNo (rrepHeader.GetDstSeqno ());
-      toNeighbor.SetValidSeqNo (true);
-      toNeighbor.SetFlag (VALID);
-      neighborPath->SetOutputDevice (m_ipv4->GetNetDevice (m_ipv4->GetInterfaceForAddress (receiver)));
-      neighborPath->SetInterface (m_ipv4->GetAddress (m_ipv4->GetInterfaceForAddress (receiver), 0));
-      neighborPath->SetHopCount (1);
-      neighborPath->SetNextHop (rrepHeader.GetDst ());
-      neighborPath->SetExpire (std::max (Time (m_allowedHelloLoss * m_helloInterval), toNeighbor.GetLifeTime ()));
-      m_routingTable.Update (toNeighbor);
+      else if (newer == 0)
+        {
+          m_routingTable.UsePath (rrepHeader.GetDst (), rrepHeader.GetDst (), lifetime);
+        }
     }
   if (m_enableHello)
     {

@@ -473,6 +473,45 @@ private:
   }
 };
 
+/// S and C are neighbours of M; M - X - D, with hellos. X's search gives M and X a route
+/// to S for 30 s, C's gives M one to D. S then searches for D itself, under a newer
+/// number, so M's path to S has some 5 s; M answers, and tells X of S unasked. X must
+/// get what the path has left, not the 30 s of the entry.
+class GratuitousReplyTest : public SceneTest
+{
+public:
+  GratuitousReplyTest (uint32_t run)
+    : SceneTest ("a gratuitous reply carries its path's lifetime", run)
+  {
+  }
+
+private:
+  enum { S, C, M, X, D };
+
+  void DoRun () override
+  {
+    Build (5, {{S, M}, {C, M}, {M, X}, {X, D}}, true);
+    Ptr<RoutingProtocol> source = m_nodes.Get (S)->GetObject<RoutingProtocol> ();
+    source->SetAttribute ("MyRouteTimeout", TimeValue (Seconds (30)));
+    source->SetAttribute ("GratuitousReply", BooleanValue (true));
+    m_nodes.Get (X)->GetObject<RoutingProtocol> ()->SetAttribute (
+        "DestinationOnly", BooleanValue (true));
+    Send (X, Seconds (2), m_ifs.GetAddress (S));
+    Send (C, Seconds (3), m_ifs.GetAddress (D));
+    Send (S, Seconds (4), m_ifs.GetAddress (D));
+    bool found = false;
+    Simulator::Schedule (Seconds (5), [this, &found] {
+      found = !NextHops (X, m_ifs.GetAddress (S)).empty ();
+    });
+    Simulator::Stop (Seconds (15));
+    Simulator::Run ();
+    const bool lost = NextHops (X, m_ifs.GetAddress (S)).empty ();
+    Simulator::Destroy ();
+    NS_TEST_ASSERT_MSG_EQ (found, true, "X knows S");
+    NS_TEST_EXPECT_MSG_EQ (lost, true, "but not for 30 s");
+  }
+};
+
 /// The diamond on Wi-Fi with hellos on: the relays know D and answer S
 /// themselves, for as long as they know it (2 to 3 s).
 /// S sends to D twice a second from 2 s on.
@@ -730,6 +769,100 @@ private:
     Simulator::Destroy ();
     NS_TEST_EXPECT_MSG_EQ ((hops == back), true, "S reaches D over B again");
     NS_TEST_EXPECT_MSG_GT (Received (Seconds (10)), 0, "packets arrive again");
+  }
+};
+
+/// S and D send to each other, S over one relay. The packets S receives must not keep
+/// its other path alive: nothing shows that it still works.
+class UnusedPathTest : public BreakTest
+{
+public:
+  UnusedPathTest (uint32_t run) : BreakTest ("an unused path times out under traffic", run)
+  {
+  }
+
+private:
+  void DoRun () override
+  {
+    StartDiamond (Seconds (18));
+    const Ipv4Address src = m_ifs.GetAddress (S), dst = m_ifs.GetAddress (D);
+    for (Time t = Seconds (2.25); t < Seconds (18); t += Seconds (0.5))
+      {
+        Send (D, t, src);
+      }
+    uint32_t before = 0;
+    Simulator::Schedule (Seconds (3), [this, &before, dst] { before = NextHops (S, dst).size (); });
+    Simulator::Run ();
+    const uint32_t after = NextHops (S, dst).size ();
+    Simulator::Destroy ();
+    NS_TEST_ASSERT_MSG_EQ (before, 2, "S holds both paths at first");
+    NS_TEST_EXPECT_MSG_EQ (after, 1, "and only the one it uses in the end");
+    NS_TEST_EXPECT_MSG_EQ (Received (Seconds (2)), 32, "every packet arrives");
+  }
+};
+
+/// S reaches D over A and over B; then D itself comes into range. Hearing it adds the
+/// direct path and must not cost S the other two.
+class ComesIntoRangeTest : public BreakTest
+{
+public:
+  ComesIntoRangeTest (uint32_t run)
+    : BreakTest ("a destination that comes into range keeps its other paths", run)
+  {
+  }
+
+private:
+  void DoRun () override
+  {
+    StartDiamond (Seconds (4));
+    const Ipv4Address dst = m_ifs.GetAddress (D);
+    uint32_t before = 0;
+    Simulator::Schedule (Seconds (2.3), [this, &before, dst] {
+      before = NextHops (S, dst).size ();
+      SetLink (S, D, true);
+    });
+    std::set<std::string> hops;
+    Simulator::Schedule (Seconds (3.7), [this, &hops, dst] { hops = NextHops (S, dst); });
+    Simulator::Run ();
+    const std::set<std::string> all = {Text (A), Text (B), Text (D)};
+    Simulator::Destroy ();
+    NS_TEST_ASSERT_MSG_EQ (before, 2, "S holds both paths before");
+    NS_TEST_EXPECT_MSG_EQ ((hops == all), true, "and three with the direct one");
+  }
+};
+
+/// As above, but D raised its number before S hears it: D asked for E, which only D
+/// hears. D's hello then carries the newer number, and the old paths must go.
+class NewerHelloTest : public BreakTest
+{
+public:
+  NewerHelloTest (uint32_t run)
+    : BreakTest ("a hello with a newer number replaces the older paths", run)
+  {
+  }
+
+private:
+  void DoRun () override
+  {
+    const uint32_t e = 4;
+    Start (Seconds (4), 5, {{S, A}, {S, B}, {A, D}, {B, D}}, D);
+    const Ipv4Address dst = m_ifs.GetAddress (D);
+    uint32_t before = 0;
+    Simulator::Schedule (Seconds (2.3), [this, e] { SetLink (D, e, true); });
+    Send (D, Seconds (2.3), m_ifs.GetAddress (e));
+    Simulator::Schedule (Seconds (2.45), [this, &before, dst] {
+      before = NextHops (S, dst).size ();
+      SetLink (S, D, true);
+    });
+    std::set<std::string> hops;
+    Simulator::Schedule (Seconds (3.7), [this, &hops, dst] { hops = NextHops (S, dst); });
+    Simulator::Run ();
+    const std::set<std::string> direct = {Text (D)};
+    const uint32_t asked = OwnRequests (D, Seconds (2.3));
+    Simulator::Destroy ();
+    NS_TEST_ASSERT_MSG_EQ (asked, 1, "D asks once, and raises its number");
+    NS_TEST_ASSERT_MSG_EQ (before, 2, "S holds both paths before");
+    NS_TEST_EXPECT_MSG_EQ ((hops == direct), true, "and the direct one alone after");
   }
 };
 
@@ -991,6 +1124,10 @@ public:
         AddTestCase (new RelayAnswerTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new RaisedNumberTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new RingSearchTest (run), AOMDV_TEST_QUICK);
+        AddTestCase (new GratuitousReplyTest (run), AOMDV_TEST_QUICK);
+        AddTestCase (new UnusedPathTest (run), AOMDV_TEST_QUICK);
+        AddTestCase (new ComesIntoRangeTest (run), AOMDV_TEST_QUICK);
+        AddTestCase (new NewerHelloTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new NeighbourNumberTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new FailoverTest (run, true), AOMDV_TEST_QUICK);
         AddTestCase (new FailoverTest (run, false), AOMDV_TEST_QUICK);

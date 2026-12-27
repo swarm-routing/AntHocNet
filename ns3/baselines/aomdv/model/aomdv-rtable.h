@@ -148,8 +148,6 @@ public:
   uint16_t PathGetMinHopCount (void);  
   Time PathGetMaxExpirationTime (void); 
   void PathPurge (void);
-  /// Let every path live for at least \p lifetime from now
-  void ExtendPaths (Time lifetime);
 
 
 
