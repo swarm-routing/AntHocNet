@@ -986,7 +986,7 @@ std::vector<RouteDecision> AntRouterLogic::onReceiveAnt(AntMessage&& incoming,
     // A backward ant from `src` just restored a route to it, so any local
     // repair waiting on that destination has succeeded ([1] §3.5, D6).
     repairDeadline_.erase(ant.src);
-    retry_.erase(ant.src);  // #760: this outage's back-off is over
+    if (config_.enableRetryBudget) endRetries(ant.src);
 
     if (ant.dst == address_) {
         // Back at the origin: the adapter should flush any pending data for
@@ -1026,7 +1026,7 @@ void AntRouterLogic::onDataPacket(NodeAddress dest, NodeAddress prevHop,
         }
         return;
     }
-    if (config_.enableRetryBudget) retry_.erase(dest);
+    if (config_.enableRetryBudget) endRetries(dest);
     if (observer_) observer_->onDataDecision(dest, RouteAction::Unicast);
     out.push_back({RouteAction::Unicast, next, std::nullopt});
 }
@@ -1055,6 +1055,11 @@ AntRouterLogic::RetryState& AntRouterLogic::retryState(NodeAddress dest) {
     return it->second;
 }
 
+void AntRouterLogic::endRetries(NodeAddress dest) {
+    retry_.erase(dest);
+    heardReactive_.erase(dest);
+}
+
 void AntRouterLogic::noteHeardReactive(NodeAddress dest) {
     const double now = clock_.now();
     const std::size_t cap = dedupCapacity(config_.maxHistory);
@@ -1072,7 +1077,7 @@ void AntRouterLogic::onPendingData(NodeAddress dest, std::vector<RouteDecision>&
     out.clear();
     const NodeAddress next = nextHopForData(dest);
     if (next != kInvalidAddress) {
-        if (config_.enableRetryBudget) retry_.erase(dest);
+        if (config_.enableRetryBudget) endRetries(dest);
         out.push_back({RouteAction::Unicast, next, std::nullopt});
         return;
     }

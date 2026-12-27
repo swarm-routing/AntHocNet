@@ -191,6 +191,21 @@ int main() {
         CHECK(ticks(router, clock, 3) == "101");
     }
 
+    // An ant heard in an earlier outage holds nothing back in a new one.
+    {
+        FakeClock clock;
+        ScriptedRng rng({0.5});
+        AntRouterLogic router(0, budgetOn(), clock, rng);
+        router.onDataPacket(kDest);
+        clock.advance(kTick / 2);
+        router.onReceiveAnt(foreignReactive(5, 1, kDest), 5);
+        router.table().setPheromoneRegular(kDest, 5, 0.8);
+        CHECK_EQ(pending(router), 0);
+        router.table().setPheromoneRegular(kDest, 5, 0.0);
+        clock.advance(kTick / 2);
+        CHECK_EQ(pending(router), 1);
+    }
+
     // Ants heard are remembered for at most maxHistory destinations (golden
     // rule 5); one that is not remembered only holds nothing back.
     {

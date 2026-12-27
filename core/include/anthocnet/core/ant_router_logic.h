@@ -244,6 +244,10 @@ private:
     /// #760: the back-off state for `dest`, started at the first wait.
     RetryState& retryState(NodeAddress dest);
 
+    /// #760: a route to `dest` formed: its back-off, and the ants other nodes
+    /// sent to find it, belong to the past outage.
+    void endRetries(NodeAddress dest);
+
     /// #760: remember another node's reactive ant for `dest`.
     void noteHeardReactive(NodeAddress dest);
 
@@ -335,7 +339,7 @@ private:
     std::map<NodeAddress, RetryState> retry_;
     /// #760: dest -> last reactive ant heard from another node. Filled only
     /// when Config::enableRetryBudget, by any ant received, so it holds at
-    /// most maxHistory destinations (golden rule 5).
+    /// most maxHistory destinations (golden rule 5); erased when a route forms.
     std::map<NodeAddress, double> heardReactive_;
     std::map<NodeAddress, double> repairDeadline_;  ///< dest -> repair wait expiry (D6)
     std::map<NodeAddress, int>
