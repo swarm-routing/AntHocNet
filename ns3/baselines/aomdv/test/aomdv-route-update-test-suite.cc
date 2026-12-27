@@ -392,6 +392,42 @@ private:
   }
 };
 
+/// S - M - R - X - D with hellos. X knows D and answers; R forwards the reply. S's
+/// packet has left its queue by then, so no data follows. The reply alone must keep
+/// R's route to S for ActiveRouteTimeout, 20 s here, not the 5.4 s of the request.
+class ReverseLifetimeTest : public SceneTest
+{
+public:
+  ReverseLifetimeTest (uint32_t run)
+    : SceneTest ("a forwarded reply extends the route back", run)
+  {
+  }
+
+private:
+  enum { S, M, R, X, D };
+
+  void DoRun () override
+  {
+    Build (5, {{S, M}, {M, R}, {R, X}, {X, D}}, true);
+    m_nodes.Get (S)->GetObject<RoutingProtocol> ()->SetAttribute (
+        "MaxQueueTime", TimeValue (MilliSeconds (1)));
+    m_nodes.Get (R)->GetObject<RoutingProtocol> ()->SetAttribute (
+        "ActiveRouteTimeout", TimeValue (Seconds (20)));
+    Send (S, Seconds (2), m_ifs.GetAddress (D));
+    bool found = false;
+    Simulator::Schedule (Seconds (4), [this, &found] {
+      found = !NextHops (S, m_ifs.GetAddress (D)).empty ();
+    });
+    Simulator::Stop (Seconds (10));
+    Simulator::Run ();
+    const std::set<std::string> hops = NextHops (R, m_ifs.GetAddress (S));
+    const std::set<std::string> back = {Text (M)};
+    Simulator::Destroy ();
+    NS_TEST_ASSERT_MSG_EQ (found, true, "the reply reached S");
+    NS_TEST_EXPECT_MSG_EQ ((hops == back), true, "R still reaches S over M");
+  }
+};
+
 /// The diamond on Wi-Fi with hellos on: the relays know D and answer S
 /// themselves, for as long as they know it (2 to 3 s).
 /// S sends to D twice a second from 2 s on.
@@ -821,6 +857,7 @@ public:
         AddTestCase (new NeighbourDestinationTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new RelayReplyTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new PentagonTest (run), AOMDV_TEST_QUICK);
+        AddTestCase (new ReverseLifetimeTest (run), AOMDV_TEST_QUICK);
         AddTestCase (new FailoverTest (run, true), AOMDV_TEST_QUICK);
         AddTestCase (new FailoverTest (run, false), AOMDV_TEST_QUICK);
         AddTestCase (new RouteErrorTest (run, true), AOMDV_TEST_QUICK);
