@@ -85,6 +85,10 @@ try:
 
 **Native set:** AntHocNet, AODV, OLSR, DSDV, AOMDV (the family these protocols were built for), the oracle. Nothing is retired here; AOMDV joins the grid from v2.4.0.
 
+> **The AOMDV rows below were measured before the multipath fix** ([sim-tools#309](https://github.com/swarm-routing/sim-tools/issues/309)). The arm stored one path
+> per discovery, so these rows are a single-path protocol's, not AOMDV's. They
+> stay as measured until a rerun is decided.
+
 #### rwp-tworay
 
 | protocol | PDR % ± 95 % CI | delay99 ms | NRL |

@@ -124,6 +124,14 @@ the 6 h runner limit
 split changed. The cells are `results/cells/sagin-*-v240.txt`.
 `scenario_check.py results`: OK, 0 FAIL, 0 WARN, per file and per cell.
 
+> **The OPSPF rows are too low; rerun pending.** After an ISL outage of a few
+> milliseconds, the notice of the failure could reach a node after the notice
+> of the repair, and OPSPF then avoided a working link
+> ([#1447](https://github.com/swarm-routing/AntHocNet/issues/1447)). The harness is
+> fixed; every OPSPF row on this page was measured before the fix.
+> AntHocNet still trails OPSPF, by more than shown. No number here has been
+> changed.
+
 Mean over 20 seeds, PDR with its 95 % t-interval:
 
 | arm | walker16 PDR % | delay99 ms | NRL | Starlink S1 PDR % | delay99 ms | NRL | S1 storm PDR % | delay99 ms | NRL |
