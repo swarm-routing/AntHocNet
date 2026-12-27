@@ -2673,7 +2673,7 @@ def cmd_results(a):
                                f"need 20). Diagnostic only, do not publish.")
             if pdr is None or not (0.0 <= pdr <= 100.0):
                 report("FAIL", f"{tag}: PDR {r.get('pdr')} outside [0,100]")
-            if delay is not None and d99 is not None and d99 < delay:
+            if delay is not None and d99 is not None and 0 <= d99 < delay:
                 # Legitimate (#1081, #913): when under 1 % of the packets carry
                 # long delays they lift the mean but not the 99th percentile.
                 # Static-mesh seed 4: 15802 of 15857 packets under 2 ms, 20
@@ -2687,7 +2687,8 @@ def cmd_results(a):
             if delay is not None and d99 is not None and d99 > 100 * delay + 6:
                 report("FAIL", f"{tag}: delay99 {d99} > 100 x mean delay "
                                f"{delay}: no delay distribution gives both")
-            for k, v in (("delay", delay), ("nrl", nrl), ("jitter", jit)):
+            for k, v in (("delay", delay), ("delay99", d99), ("nrl", nrl),
+                         ("jitter", jit)):
                 if v is not None and v < 0:
                     report("FAIL", f"{tag}: negative {k} ({v})")
             if pdr is not None and pdr == 0.0:
