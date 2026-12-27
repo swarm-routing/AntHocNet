@@ -443,9 +443,11 @@ private:
   /** Send RREP (AOMDV: per-path, carries the first hop back to the origin)
    * \param rreqHeader route request header
    * \param toOrigin routing table entry to originator
-   * \param firstHop the RREQ's first hop from the originator
+   * \param firstHop the neighbour the RREQ copy came from; the RREP goes back to it
+   * \param receiver address of the interface the RREQ copy was received on
    */
-  void SendReply (RreqHeader const & rreqHeader, RoutingTableEntry & toOrigin, Ipv4Address firstHop);
+  void SendReply (RreqHeader const & rreqHeader, RoutingTableEntry & toOrigin, Ipv4Address firstHop,
+                  Ipv4Address receiver);
   /** Send RREP by intermediate node
    * \param toDst routing table entry to destination
    * \param toOrigin routing table entry to originator

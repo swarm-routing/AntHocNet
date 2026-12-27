@@ -1262,9 +1262,13 @@ RoutingProtocol::UpdateRouteToNeighbor (Ipv4Address sender, Ipv4Address receiver
       RoutingTableEntry newEntry (/*dst=*/ sender, /*validSeqNo=*/ false, /*seqno=*/ 0, 
                                   /*lifeTime=*/ m_activeRouteTimeout);
       // Vendoring fix (#296): path before AddRoute (see SetIpv4 note).
+      // Vendoring fix (sim-tools#309): the last hop of a one-hop path is this
+      // node, not the neighbour (section 3.1). With the neighbour there, all
+      // relays next to a destination advertised the same last hop, and a source
+      // took their paths for one.
       newEntry.PathInsert (/*device=*/ dev, /*nextHop=*/ sender, /*hop=*/ 1, 
                            /*expireTime=*/ m_activeRouteTimeout, 
-                           /*lastHop=*/ sender, 
+                           /*lastHop=*/ receiver, 
                            /*iface=*/ m_ipv4->GetAddress (m_ipv4->GetInterfaceForAddress (receiver), 0));
       m_routingTable.AddRoute (newEntry);
     }
@@ -1294,7 +1298,7 @@ RoutingProtocol::UpdateRouteToNeighbor (Ipv4Address sender, Ipv4Address receiver
           // Vendoring fix (#296): path before Update (see SetIpv4 note).
           newEntry.PathInsert (/*device=*/ dev, /*nextHop=*/ sender, /*hop=*/ 1, 
                                /*expireTime=*/ std::max (m_activeRouteTimeout, toNeighbor.GetLifeTime ()), 
-                               /*lastHop=*/ sender, 
+                               /*lastHop=*/ receiver, 
                                /*iface=*/ m_ipv4->GetAddress (m_ipv4->GetInterfaceForAddress (receiver), 0));
           m_routingTable.Update (newEntry);
         }
@@ -1326,6 +1330,14 @@ RoutingProtocol::RecvRequest (Ptr<Packet> p, Ipv4Address receiver, Ipv4Address s
 
   uint32_t id = rreqHeader.GetId ();
   Ipv4Address origin = rreqHeader.GetOrigin ();
+
+  // Vendoring fix (sim-tools#309): the originator hears its own request when a
+  // neighbour rebroadcasts it, and stored a route to itself. The update rules
+  // are for i != d (Marina & Das 2006, Fig. 9).
+  if (IsMyOwnAddress (origin))
+    {
+      return;
+    }
 
   /*
    *  Node checks to determine whether it has received a RREQ with the same Originator IP Address and RREQ ID.
@@ -1384,21 +1396,25 @@ RoutingProtocol::RecvRequest (Ptr<Packet> p, Ipv4Address receiver, Ipv4Address s
     }
   else
     {
-      if (toOrigin.GetValidSeqNo ())
+      // Vendoring fix (sim-tools#309): branch on the sequence number alone
+      // (Marina & Das 2006, Fig. 9, lines 1 and 10). The fork tested
+      // GetValidSeqNo () around the first branch, so on a valid entry, which
+      // every reverse route is, the second one was never reached and no second
+      // reverse path was ever stored.
+      if ((!toOrigin.GetValidSeqNo ()) ||
+          (int32_t (rreqHeader.GetOriginSeqno ()) - int32_t (toOrigin.GetSeqNo ()) > 0))
         {
-          if (int32_t (rreqHeader.GetOriginSeqno ()) - int32_t (toOrigin.GetSeqNo ()) > 0)
-            {
-              toOrigin.SetSeqNo (rreqHeader.GetOriginSeqno ());
-              toOrigin.SetAdvertisedHopCount (INFINITY2);
-              toOrigin.PathAllDelete ();
-              toOrigin.SetFlag (VALID);
-              Ptr<NetDevice> dev = m_ipv4->GetNetDevice (m_ipv4->GetInterfaceForAddress (receiver));
-              reversePath = toOrigin.PathInsert (dev, src, rreqHeader.GetHopCount ()+1, 
-                                                 Time ((2 * m_netTraversalTime - 2 * hop * m_nodeTraversalTime)), 
-                                                 rreqHeader.GetFirstHop (), 
-                                                 m_ipv4->GetAddress (m_ipv4->GetInterfaceForAddress (receiver), 0));
-              toOrigin.SetLastHopCount (toOrigin.PathGetMaxHopCount ());           
-            }
+          toOrigin.SetSeqNo (rreqHeader.GetOriginSeqno ());
+          toOrigin.SetValidSeqNo (true);
+          toOrigin.SetAdvertisedHopCount (INFINITY2);
+          toOrigin.PathAllDelete ();
+          toOrigin.SetFlag (VALID);
+          Ptr<NetDevice> dev = m_ipv4->GetNetDevice (m_ipv4->GetInterfaceForAddress (receiver));
+          reversePath = toOrigin.PathInsert (dev, src, rreqHeader.GetHopCount ()+1, 
+                                             Time ((2 * m_netTraversalTime - 2 * hop * m_nodeTraversalTime)), 
+                                             rreqHeader.GetFirstHop (), 
+                                             m_ipv4->GetAddress (m_ipv4->GetInterfaceForAddress (receiver), 0));
+          toOrigin.SetLastHopCount (toOrigin.PathGetMaxHopCount ());           
         }
       else if ((int32_t (rreqHeader.GetOriginSeqno ()) == int32_t (toOrigin.GetSeqNo ())) &&
 				 (toOrigin.GetAdvertisedHopCount () > rreqHeader.GetHopCount ()))
@@ -1441,6 +1457,13 @@ RoutingProtocol::RecvRequest (Ptr<Packet> p, Ipv4Address receiver, Ipv4Address s
               return;
             } 
         }
+      else
+        {
+          // Vendoring fix (sim-tools#309): an older request, or a copy whose
+          // hop count this node has already advertised or bettered. It forms no
+          // reverse path, so it is neither answered nor sent on (section 3.2.2).
+          return;
+        }
       // Vendoring fix (#296): persist the reverse-path changes made on this
       // looked-up copy — the fork mutated the copy and dropped it, so the
       // table never learned any reverse path. See ns3/baselines/aomdv/README.md.
@@ -1456,11 +1479,14 @@ RoutingProtocol::RecvRequest (Ptr<Packet> p, Ipv4Address receiver, Ipv4Address s
                                   /*timeLife=*/ m_activeRouteTimeout);
       // Vendoring fix (#296): path before AddRoute (see SetIpv4 note).
       newEntry.PathInsert (dev, src, 1, 
-                           m_activeRouteTimeout, src, 
+                           m_activeRouteTimeout, receiver, 
                            m_ipv4->GetAddress (m_ipv4->GetInterfaceForAddress (receiver), 0));
       m_routingTable.AddRoute (newEntry);
     }
-  else
+  // Vendoring fix (sim-tools#309): when the neighbour is the originator, this
+  // entry is the reverse route stored above. Marking its sequence number
+  // invalid made a destination replace it with the path of the next copy.
+  else if (src != origin)
     {
       toNeighbor.SetLifeTime (m_activeRouteTimeout);
       toNeighbor.SetValidSeqNo (false);
@@ -1485,7 +1511,7 @@ RoutingProtocol::RecvRequest (Ptr<Packet> p, Ipv4Address receiver, Ipv4Address s
     {
       m_routingTable.LookupRoute (origin, toOrigin);
       NS_LOG_DEBUG ("Send reply since I am the destination");
-      SendReply (rreqHeader, toOrigin, src);
+      SendReply (rreqHeader, toOrigin, src, receiver);
       return;
     }
   
@@ -1590,6 +1616,11 @@ RoutingProtocol::RecvRequest (Ptr<Packet> p, Ipv4Address receiver, Ipv4Address s
       if (toOrigin.GetAdvertisedHopCount () == INFINITY2)
         {
           toOrigin.SetAdvertisedHopCount ( toOrigin.PathGetMaxHopCount ());
+          // Vendoring fix (sim-tools#309): keep it. The advertised hop count is
+          // fixed for the sequence number (section 3.2.1); set on this copy
+          // only, it stayed infinite in the table and the check above let a
+          // longer path from a neighbour in.
+          m_routingTable.Update (toOrigin);
         }
       rreqHeader.SetHopCount (toOrigin.GetAdvertisedHopCount ());
       #ifdef AOMDV_NODE_DISJOINT_PATHS
@@ -1633,7 +1664,7 @@ RoutingProtocol::RecvRequest (Ptr<Packet> p, Ipv4Address receiver, Ipv4Address s
 
 void
 RoutingProtocol::SendReply (RreqHeader const & rreqHeader, RoutingTableEntry & toOrigin,
-                            Ipv4Address firstHop)
+                            Ipv4Address firstHop, Ipv4Address receiver)
 {
   NS_LOG_FUNCTION (this << toOrigin.GetDestination ());
   // Vendoring fix (#416): toOrigin is the caller's unchecked re-lookup of the
@@ -1662,9 +1693,14 @@ RoutingProtocol::SendReply (RreqHeader const & rreqHeader, RoutingTableEntry & t
   packet->AddHeader (rrepHeader);
   TypeHeader tHeader (AOMDVTYPE_RREP);
   packet->AddHeader (tHeader);
-  Ptr<Socket> socket = FindSocketWithInterfaceAddress (toOrigin.PathFind ()->GetInterface ());
+  // Vendoring fix (sim-tools#309): answer each copy of the request over the
+  // neighbour it came from, whether or not that copy formed a disjoint reverse
+  // path (section 3.2.2). The fork answered every copy over the first path, and
+  // the relay there forwards one reply per request.
+  Ptr<Socket> socket = FindSocketWithInterfaceAddress (
+      m_ipv4->GetAddress (m_ipv4->GetInterfaceForAddress (receiver), 0));
   NS_ASSERT (socket);
-  socket->SendTo (packet, 0, InetSocketAddress (toOrigin.PathFind ()->GetNextHop (), AOMDV_PORT));
+  socket->SendTo (packet, 0, InetSocketAddress (firstHop, AOMDV_PORT));
 }
 
 void
@@ -1673,7 +1709,10 @@ RoutingProtocol::SendReplyByIntermediateNode (RoutingTableEntry & toDst, Routing
                                               Ipv4Address firstHop, uint32_t requestId)
 {
   NS_LOG_FUNCTION (this);
-  RrepHeader rrepHeader (/*prefix size=*/ 0, /*hops=*/ toDst.PathFind ()->GetHopCount (), /*dst=*/ toDst.GetDestination (), 
+  // Vendoring fix (sim-tools#309): advertise the advertised hop count, the
+  // longest path's, as RecvReply does; the fork gave the first path's, and a
+  // receiver then accepts paths the loop-freedom rule excludes (section 3.1).
+  RrepHeader rrepHeader (/*prefix size=*/ 0, /*hops=*/ toDst.GetAdvertisedHopCount (), /*dst=*/ toDst.GetDestination (), 
                          /*dst seqno=*/ toDst.GetSeqNo (), /*origin=*/ toOrigin.GetDestination (),
                          /*requestId=*/requestId, /*firstHop=*/ firstHop, /*lifetime=*/ toDst.GetLifeTime ());
 
@@ -1925,6 +1964,8 @@ RoutingProtocol::RecvReply (Ptr<Packet> p, Ipv4Address receiver, Ipv4Address sen
   if (toDst.GetAdvertisedHopCount () == INFINITY2)
     {
       toDst.SetAdvertisedHopCount (toDst.PathGetMaxHopCount ());
+      // Vendoring fix (sim-tools#309): keep it, as in RecvRequest.
+      m_routingTable.Update (toDst);
     }
   rrepHeader.SetHopCount (toDst.GetAdvertisedHopCount ());
   rrepHeader.SetFirstHop (toDst.PathFind ()->GetLastHop ());
@@ -2023,14 +2064,20 @@ RoutingProtocol::ProcessHello (RrepHeader const & rrepHeader, Ipv4Address receiv
       // Vendoring fix (#296): path before AddRoute (see SetIpv4 note).
       newEntry.PathInsert (/*device=*/ dev, /*nextHop=*/ rrepHeader.GetDst (), /*hop=*/ 1, 
                            /*expireTime=*/ rrepHeader.GetLifeTime (), 
-                           /*lastHop=*/ rrepHeader.GetFirstHop (), 
+                           /*lastHop=*/ receiver, 
                            /*iface=*/ m_ipv4->GetAddress (m_ipv4->GetInterfaceForAddress (receiver), 0));
       m_routingTable.AddRoute (newEntry);
 
     }
   else
     {
-      RoutingTableEntry::Path *neighborPath = toNeighbor.PathFind ();
+      // Vendoring fix (sim-tools#309): the direct path, which need not be the
+      // first one; the fork turned an alternate path into a second direct one.
+      RoutingTableEntry::Path *neighborPath = toNeighbor.PathLookup (rrepHeader.GetDst ());
+      if (neighborPath == NULL)
+        {
+          return;  // RecvAomdv has just stored it (UpdateRouteToNeighbor)
+        }
       toNeighbor.SetLifeTime (std::max (Time (m_allowedHelloLoss * m_helloInterval), toNeighbor.GetLifeTime ()));
       toNeighbor.SetSeqNo (rrepHeader.GetDstSeqno ());
       toNeighbor.SetValidSeqNo (true);

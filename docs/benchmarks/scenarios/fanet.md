@@ -130,6 +130,10 @@ DSDV and AOMDV are MANET migrants. Their rows below stay as the dated record,
 and they leave the plan from the v2.4.0 control campaign. The vendored 2-D
 GPSR is refused on a 3-D field (#480).
 
+> **Every AOMDV row on this page was measured before the multipath fix** ([sim-tools#309](https://github.com/swarm-routing/sim-tools/issues/309)). The arm stored one path
+> per discovery, so these rows are a single-path protocol's, not AOMDV's. They
+> stay as measured until a rerun is decided.
+
 `--protocols=gpsr3d` is the GPSR module's `ThreeD` mode (maintainer decision
 on #710: 3-D GPSR with projection-based recovery, not P-OLSR). It works as
 follows:
@@ -418,9 +422,9 @@ The trailing arms fail in different ways:
   have already flown out of range, and each such packet burns its MAC retries
   before it is dropped. OLSR also refuses 8.20 % of offered sends at the
   source, for want of any route.
-- **AOMDV fails in routing.** Its book reads `route=45.57`. Its multipath
-  discovery cannot keep alternate paths alive at these speeds, and what it
-  does deliver arrives late (`delay99` 7.8 s).
+- **AOMDV fails in routing.** Its book reads `route=45.57`. The arm
+  never formed an alternate path ([sim-tools#309](https://github.com/swarm-routing/sim-tools/issues/309)), and
+  what it does deliver arrives late (`delay99` 7.8 s).
 - **AntHocNet's loss is mostly reconvergence** (`route=4.40 [reconv=3.93]`).
 
 **Do not read OLSR's or DSDV's tail as a win.** Their `delay99` is low because
