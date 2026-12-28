@@ -186,7 +186,7 @@ The cross-session procedure (formerly buried in issue #91's session notes):
 ## Campaign CSVs and satellite cells
 
 ```bash
-python3 tools/ns3_tools.py run sweep_summary results/campaign/*.csv          # anthocnet vs aodv per point
+python3 tools/ns3_tools.py run sweep_summary results/campaign/30031902395-area-disk.csv  # anthocnet vs aodv per point
 python3 tools/ns3_tools.py run sweep_summary AFTER.csv --vs BEFORE.csv       # what did our change do (AFTER first)
 python3 ns3/tools/leo-summary.py walker16 starlink1 starlink1-storm  # leo-walker tables, paste verbatim
 ```
