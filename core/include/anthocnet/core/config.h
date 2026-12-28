@@ -343,9 +343,9 @@ struct Config {
     /// wait (one tick is helloInterval, times up to 1 + TimerJitter in ns-3).
     /// linkfailNotifyInterval, which [1] does not have, delays a held-back note
     /// that falls inside it. Without the gate, the note after a failed repair is
-    /// dropped if it falls inside the interval the initial note started. Destinations
-    /// not under repair are advertised at once. Default off: byte-identical
-    /// when off.
+    /// dropped if it falls inside the interval the initial note started. A loss
+    /// that starts no repair is not held back: it is advertised at once, or not
+    /// at all inside the interval, on or off. Default off: byte-identical when off.
     bool deferRepairNote = false;
     /// Consecutive MAC transmit-failures to the same next hop (with no reception
     /// from it in between) before the adapter's fast-path detector (ADR-0008
