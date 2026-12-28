@@ -155,6 +155,7 @@ def on_post_build(config) -> None:
 # docs/releases/, generated at build time so it can never drift from the file.
 # A release lands on the site when swarm-routing.github.io bumps its
 # protocols.lock to the release commit and its pages.yml redeploys (#850).
+from mkdocs.exceptions import PluginError as _PluginError
 from mkdocs.structure.files import File as _File
 
 _REPO = "https://github.com/swarm-routing/AntHocNet"
@@ -234,4 +235,18 @@ def on_files(files, config):
     for i, (tag, date, body) in enumerate(rels):
         prev = rels[i + 1][0] if i + 1 < len(rels) else None
         files.append(_File.generated(config, f"releases/{tag}.md", content=_release_page(tag, date, body, prev)))
+    _check_one_page_per_url(files)
     return files
+
+
+def _check_one_page_per_url(files) -> None:
+    """`x.md` and `x/README.md` both build to `x/`, and mkdocs lets the last one
+    win without a word, `--strict` or not: fail instead."""
+    seen: dict[str, str] = {}
+    clashes = []
+    for f in files.documentation_pages():
+        first = seen.setdefault(f.dest_uri, f.src_uri)
+        if first != f.src_uri:
+            clashes.append(f"{first} and {f.src_uri} both build to {f.url}")
+    if clashes:
+        raise _PluginError("one URL, two pages (rename one): " + "; ".join(clashes))

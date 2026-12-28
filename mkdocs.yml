@@ -111,7 +111,7 @@ nav:
       - benchmarks/methodology.md
       - comparison-harness.md
       - benchmarks/core-speed.md
-      - benchmarks/README.md
+      - benchmarks/pages.md
       - benchmarks/grid.md
       - benchmarks/static-mesh.md
       - benchmarks/satellite/isl-grid.md

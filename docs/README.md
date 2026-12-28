@@ -55,7 +55,7 @@ learned and secure protocols, and the game campaign ([learn-campaign.md](learn-c
 | [benchmarks/methodology.md](benchmarks/methodology.md) | Reproduce commands (local and CI dispatch), build profiles, validation anchors, determinism gate, and what each baseline arm is for. |
 | [benchmarks/core-speed.md](benchmarks/core-speed.md) | Core speed benchmarks: ns/op of the hot paths with no simulator (`make bench-core`), PR-vs-base warnings and the history on main (#620). |
 | [benchmarks/modern-baseline-survey.md](benchmarks/modern-baseline-survey.md) | Dated survey of ns-3 support for Babel / BATMAN-adv / OLSRv2, and the decision it drove. |
-| [benchmarks/README.md](benchmarks/README.md) | How the figures/tables are generated and regenerated. |
+| [benchmarks/pages.md](benchmarks/pages.md) | How the figures/tables are generated and regenerated. |
 | [benchmarks/satellite/isl-grid.md](benchmarks/satellite/isl-grid.md) | The satellite/ISL suite: harness, analytic anchors, dispatch. |
 | [benchmarks/grid.md](benchmarks/grid.md) | The mobility × channel grid and its scoped ranking-stability statement. |
 | [benchmarks/static-mesh.md](benchmarks/static-mesh.md) | The static Wi-Fi mesh family (#484) and the ns-3 hello-timer bug it exposed (#494 → #496). |
