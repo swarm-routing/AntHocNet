@@ -24,6 +24,7 @@
 #include "ns3/udp-socket-factory.h"
 #include "ns3/udp-header.h"
 #include "ns3/udp-l4-protocol.h"
+#include "ns3/ipv4-raw-socket-factory.h"
 #include "ns3/inet-socket-address.h"
 
 #include "ns3/wifi-helper.h"
@@ -1259,6 +1260,98 @@ private:
     uint32_t m_repairAnts;
 };
 
+// #1421: an ICMP error that the relay's MAC gives up on. With AsData it counts as
+// data: the relay starts a repair and re-injects it. With IfRouteExists it does
+// neither. Same wifi line as above with three nodes; node 0 sends hand-made errors
+// (destination unreachable) for node 2, which walks away.
+class IcmpErrorMacFailureTestCase : public TestCase {
+public:
+    explicit IcmpErrorMacFailureTestCase(const std::string& mode)
+        : TestCase("An ICMP error lost at the MAC, " + mode + " (#1421)"), m_mode(mode) {}
+
+    void DoRun() override {
+        RngSeedManager::SetSeed(1);
+        RngSeedManager::SetRun(1);
+        NodeContainer nodes;
+        nodes.Create(3);
+        WifiHelper wifi;
+        wifi.SetStandard(WIFI_STANDARD_80211b);
+        YansWifiChannelHelper channel;
+        channel.SetPropagationDelay("ns3::ConstantSpeedPropagationDelayModel");
+        channel.AddPropagationLoss("ns3::RangePropagationLossModel", "MaxRange",
+                                   DoubleValue(120.0));
+        YansWifiPhyHelper phy;
+        phy.SetChannel(channel.Create());
+        WifiMacHelper mac;
+        mac.SetType("ns3::AdhocWifiMac");
+        NetDeviceContainer devices = wifi.Install(phy, mac, nodes);
+        MobilityHelper mobility;
+        Ptr<ListPositionAllocator> pos = CreateObject<ListPositionAllocator>();
+        for (double x : {0.0, 80.0, 160.0}) pos->Add(Vector(x, 0.0, 0.0));
+        mobility.SetPositionAllocator(pos);
+        mobility.SetMobilityModel("ns3::ConstantPositionMobilityModel");
+        mobility.Install(nodes);
+        AntHocNetHelper anthocnet;
+        anthocnet.Set("IcmpErrorRouting", StringValue(m_mode));
+        InternetStackHelper internet;
+        internet.SetRoutingHelper(anthocnet);
+        internet.Install(nodes);
+        Ipv4AddressHelper address;
+        address.SetBase("10.1.0.0", "255.255.255.0");
+        Ipv4InterfaceContainer ifs = address.Assign(devices);
+
+        Ptr<Ipv4RoutingProtocol> relay = nodes.Get(1)->GetObject<Ipv4>()->GetRoutingProtocol();
+        relay->TraceConnectWithoutContext(
+            "Tx", MakeCallback(&IcmpErrorMacFailureTestCase::CountTx, this));
+        relay->TraceConnectWithoutContext(
+            "MacReinject", MakeCallback(&IcmpErrorMacFailureTestCase::CountReinject, this));
+        relay->TraceConnectWithoutContext(
+            "IcmpError", MakeCallback(&IcmpErrorMacFailureTestCase::CountError, this));
+
+        Ptr<Socket> raw = Socket::CreateSocket(nodes.Get(0), Ipv4RawSocketFactory::GetTypeId());
+        raw->SetAttribute("Protocol", UintegerValue(Icmpv4L4Protocol::PROT_NUMBER));
+        raw->Bind();
+        raw->Connect(InetSocketAddress(ifs.GetAddress(2), 0));
+        for (double t = 5.0; t < 28.0; t += 0.1) {
+            Simulator::Schedule(Seconds(t), &IcmpErrorMacFailureTestCase::Send, raw);
+        }
+        Simulator::Schedule(Seconds(15.0), &MobilityModel::SetPosition,
+                            nodes.Get(2)->GetObject<MobilityModel>(), Vector(5000, 0, 0));
+        Simulator::Stop(Seconds(30.0));
+        Simulator::Run();
+        Simulator::Destroy();
+
+        const bool asData = m_mode == "AsData";
+        NS_TEST_ASSERT_MSG_GT(m_routed, 0u, "the relay forwarded no ICMP error");
+        NS_TEST_ASSERT_MSG_EQ(m_linkLoss, true, "the relay did not report the lost link");
+        NS_TEST_ASSERT_MSG_EQ(m_repairs > 0, asData, "repair ants for an ICMP error");
+        NS_TEST_ASSERT_MSG_EQ(m_reinjected > 0, asData, "an ICMP error was re-injected");
+    }
+
+private:
+    static void Send(Ptr<Socket> s) {
+        Icmpv4Header icmp;
+        icmp.SetType(Icmpv4Header::ICMPV4_DEST_UNREACH);
+        Ptr<Packet> p = Create<Packet>(32);
+        p->AddHeader(icmp);
+        s->Send(p);
+    }
+    void CountTx(uint8_t type, uint8_t, bool) {
+        if (type == static_cast<uint8_t>(AntType::Repair)) ++m_repairs;
+        if (type == static_cast<uint8_t>(AntType::LinkFail)) m_linkLoss = true;
+    }
+    void CountReinject(const Ipv4Header&, Ptr<const Packet>) { ++m_reinjected; }
+    void CountError(Ipv4Address, bool relayed, bool routed) {
+        if (relayed && routed) ++m_routed;
+    }
+
+    std::string m_mode;
+    uint32_t m_repairs = 0;
+    uint32_t m_reinjected = 0;
+    uint32_t m_routed = 0;
+    bool m_linkLoss = false;
+};
+
 // #917: swarm-core's router-observer trace sources (ControlTx, ControlRx,
 // DataDecision, StateSize) report every event, and connecting them changes
 // nothing (org rule 5): the same seed gives the same Tx/RouteChanged event
@@ -1525,6 +1618,9 @@ public:
         AddTestCase(new StrongestNextHopTestCase(), TestCase::Duration::QUICK);
         AddTestCase(new PerHopCongestionSignalTestCase(), TestCase::Duration::QUICK);
         AddTestCase(new RepairAntOnLinkBreakTestCase(), TestCase::Duration::QUICK);
+        for (const char* mode : {"AsData", "IfRouteExists"}) {
+            AddTestCase(new IcmpErrorMacFailureTestCase(mode), TestCase::Duration::QUICK);
+        }
         AddTestCase(new ObserverTracesTestCase(), TestCase::Duration::QUICK);
         AddTestCase(new RequestQueueInPlaceTestCase(), TestCase::Duration::QUICK);
         AddTestCase(new ConfigDefaultsMatchCoreTestCase(), TestCase::Duration::QUICK);

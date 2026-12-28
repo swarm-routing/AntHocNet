@@ -1752,7 +1752,10 @@ void RoutingProtocol::OnTxFailure(Ipv4Address /*neighbor*/, Mac48Address mac, Pt
     Ptr<Packet> pkt;
     Ipv4Header ipHeader;  // kept for re-injection (#46)
     bool haveData = false;
-    if (p && header) {
+    // Nor does an ICMP error, unless IcmpErrorRouting counts it as data (#1421).
+    const bool asData =
+        m_icmpErrorRouting == ICMP_AS_DATA || !p || !header || !IsIcmpErrorToRelay(p, *header);
+    if (p && header && asData) {
         pkt = p->Copy();
         ipHeader = *header;
         dataDest = ToCore(ipHeader.GetDestination());
