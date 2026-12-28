@@ -275,10 +275,6 @@ protected:
     /// #1420: an ant for this node that arrived over another link than the one
     /// its destination address belongs to, relayed there at the IP layer.
     void RecvStrayAnt(Ptr<Socket> socket);
-    /// The neighbour a stray ant from `sender` came through on `interface`:
-    /// `sender` if it is on that link's subnet, else the only peer whose hello
-    /// was heard there. The any address when neither names one.
-    Ipv4Address StrayPreviousHop(uint32_t interface, Ipv4Address sender) const;
 
 public:
     // Address mapping between core (int32 NodeAddress == the IP, opaque) and

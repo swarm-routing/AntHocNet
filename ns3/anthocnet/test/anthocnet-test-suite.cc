@@ -772,10 +772,10 @@ private:
 // reactive forward ants to node 1 by its address on the far link, which node 1
 // receives on the near one: once under node 0's own address there, once under
 // an address of no link of node 1. Neither reaches the core by default; with
-// DeliverStrayAnts both do, and node 1 names node 0, the neighbour on the
-// arrival link, as the previous hop: the far sender never becomes a neighbour.
-// A datagram too short for an ant is not one. Node 0 then leaves the link, and
-// an ant relayed after it expired names no previous hop: it is dropped.
+// DeliverStrayAnts both do. Who relayed them is unknown, so node 1 learns no
+// neighbour from them: the far sender never becomes one, and node 0, which then
+// leaves the link, expires though such ants keep coming. A link failure note is
+// dropped, and a datagram too short for an ant is not one.
 //
 // With `sink` the trace's sink crashes node 1 or takes the arrival interface
 // down at the first ant (#1482): the core gets none.
@@ -839,8 +839,14 @@ public:
         });
         const Ptr<Ipv4> ip0 = nodes.Get(0)->GetObject<Ipv4>();
         Simulator::Schedule(Seconds(5.4), [ip0]() { ip0->SetDown(1); });
-        Simulator::Schedule(Seconds(15.0), [=]() {
-            SendAnt(out, mac, Ipv4Address("10.8.8.8"), target, "10.7.7.3");
+        for (uint32_t k = 0; k < 20; ++k) {
+            Simulator::Schedule(Seconds(5.5 + 0.5 * k), [=]() {
+                SendAnt(out, mac, Ipv4Address("10.8.8.8"), target, "10.7.7.3", k + 1);
+            });
+        }
+        Simulator::Schedule(Seconds(5.6), [=]() {
+            SendAnt(out, mac, Ipv4Address("10.8.8.8"), target, "10.7.7.4", 1,
+                    ::anthocnet::core::AntType::LinkFail);
         });
         Simulator::Schedule(Seconds(15.1), [this, rp, nearAddress]() {
             double virt = 0.0;
@@ -858,9 +864,9 @@ public:
             NS_TEST_EXPECT_MSG_EQ(m_received, 0u, "the core processed an ant after the sink");
             return;
         }
-        const uint32_t reached = m_deliver ? 2 : 0;
-        NS_TEST_EXPECT_MSG_EQ(m_stray, 3u, "the trace counts each stray ant once");
-        NS_TEST_EXPECT_MSG_EQ(m_departed, 0.0, "a relayed ant brought back a departed neighbour");
+        const uint32_t reached = m_deliver ? 22 : 0;
+        NS_TEST_EXPECT_MSG_EQ(m_stray, 23u, "the trace counts each stray ant once");
+        NS_TEST_EXPECT_MSG_EQ(m_departed, 0.0, "relayed ants kept a departed neighbour");
         NS_TEST_EXPECT_MSG_EQ(m_delivered, reached, "stray ants reported as delivered");
         NS_TEST_EXPECT_MSG_EQ(m_received, reached, "stray ants the core processed");
         NS_TEST_EXPECT_MSG_EQ(m_badInterface, 0u, "the trace names the arrival interface");
@@ -872,13 +878,14 @@ private:
     // Puts the ant on the wire from device `out`, addressed at the link layer to
     // `mac`, as the relay that hands it on would.
     static void SendAnt(Ptr<NetDevice> out, const Address& mac, Ipv4Address source,
-                        Ipv4Address target, const char* origin) {
+                        Ipv4Address target, const char* origin, uint32_t seq = 1,
+                        ::anthocnet::core::AntType type = ::anthocnet::core::AntType::Reactive) {
         AntMessage ant;
-        ant.type = ::anthocnet::core::AntType::Reactive;
+        ant.type = type;
         ant.direction = AntDirection::Up;
         ant.src = static_cast<::anthocnet::core::NodeAddress>(Ipv4Address(origin).Get());
         ant.dst = static_cast<::anthocnet::core::NodeAddress>(Ipv4Address("10.7.7.9").Get());
-        ant.seqNum = 1;
+        ant.seqNum = seq;
         ant.visited.push(ant.src);
         Ptr<Packet> p = Create<Packet>();
         p->AddHeader(ns3::anthocnet::AntHeader(ant));
