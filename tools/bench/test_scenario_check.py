@@ -98,14 +98,14 @@ def run_results(**overrides):
     try:
         with os.fdopen(fd, "w") as fh:
             fh.write(text)
-        sc.issues = []
+        sc.generic.issues = []
         args = argparse.Namespace(files=[path], anchor=None)
         with contextlib.redirect_stdout(io.StringIO()) as out:
             try:
                 sc.cmd_results(args)
             except SystemExit:
                 pass
-        return list(sc.issues), out.getvalue()
+        return list(sc.generic.issues), out.getvalue()
     finally:
         os.unlink(path)
 
@@ -117,13 +117,13 @@ def run_preflight(**overrides):
           "pathWindowS": 10.0, "mobility": "rwp", "propagation": "range",
           "transport": "udp", "protocols": "anthocnet,aodv,olsr,dsdv"}
     kw.update(overrides)
-    sc.issues = []
+    sc.generic.issues = []
     with contextlib.redirect_stdout(io.StringIO()) as out:
         try:
             sc.cmd_preflight(argparse.Namespace(**kw))
         except SystemExit:
             pass
-    return list(sc.issues), out.getvalue()
+    return list(sc.generic.issues), out.getvalue()
 
 
 CASES = []
@@ -347,14 +347,14 @@ def run_results_anchor(anchor, **overrides):
     try:
         with os.fdopen(fd, "w") as fh:
             fh.write(text)
-        sc.issues = []
+        sc.generic.issues = []
         args = argparse.Namespace(files=[path], anchor=anchor)
         with contextlib.redirect_stdout(io.StringIO()) as out:
             try:
                 sc.cmd_results(args)
             except SystemExit:
                 pass
-        return list(sc.issues), out.getvalue()
+        return list(sc.generic.issues), out.getvalue()
     finally:
         os.unlink(path)
 
@@ -369,7 +369,7 @@ def _grid_tworay_quiet():
                                 pdr_pct="83.90")
     expect("floor 75.0 met" in out, "grid-tworay-quiet",
            f"the floor fired on the number it was calibrated from\n{out}")
-    expect("'grid-tworay' floor 75.0 violated" not in out,
+    expect("'grid-tworay-aodv' floor 75.0 violated" not in out,
            "grid-tworay-quiet", out)
 
 
@@ -377,7 +377,7 @@ def _grid_tworay_quiet():
 def _grid_tworay_fires():
     _, out = run_results_anchor("grid-tworay", protocol="aodv",
                                 pdr_pct="50.0")
-    expect("'grid-tworay' floor 75.0 violated" in out, "grid-tworay-fires",
+    expect("'grid-tworay-aodv' floor 75.0 violated" in out, "grid-tworay-fires",
            f"a ~50% rate-manager regression did not fire\n{out}")
 
 
@@ -390,7 +390,7 @@ def _grid_nakagami_quiet():
                                 pdr_pct="67.23")
     expect("floor 55.0 met" in out, "grid-nakagami-quiet",
            f"the floor fired on the number it was calibrated from\n{out}")
-    expect("'grid-nakagami' floor 55.0 violated" not in out,
+    expect("'grid-nakagami-aodv' floor 55.0 violated" not in out,
            "grid-nakagami-quiet", out)
 
 
@@ -401,7 +401,7 @@ def _grid_wrong_anchor_fires():
     # loud error rather than a silently-passing one.
     _, out = run_results_anchor("grid-tworay", protocol="aodv",
                                 pdr_pct="67.23")
-    expect("'grid-tworay' floor 75.0 violated" in out,
+    expect("'grid-tworay-aodv' floor 75.0 violated" in out,
            "grid-wrong-anchor-fires",
            f"a fading cell passed the two-ray floor\n{out}")
 
@@ -501,18 +501,18 @@ VANET = {"nodes": 30, "areaX": 1000.0, "areaY": 1000.0, "range": 300.0,
 @case("#488 street_in_range_prob: disk limits and buildings only remove links")
 def _street_prob():
     # Range beyond the field diagonal: every street pair is in range.
-    expect(sc.street_in_range_prob(1000, 1000, 5, 5, 1500) == 1.0,
+    expect(sc.generic.street_in_range_prob(1000, 1000, 5, 5, 1500) == 1.0,
            "street-prob", "r > diagonal should give probability 1")
-    disk = sc.street_in_range_prob(1000, 1000, 5, 5, sc.TWO_RAY_DECODE_RADIUS_M)
-    urb = sc.street_in_range_prob(1000, 1000, 5, 5, sc.TWO_RAY_DECODE_RADIUS_M,
+    disk = sc.generic.street_in_range_prob(1000, 1000, 5, 5, sc.generic.TWO_RAY_DECODE_RADIUS_M)
+    urb = sc.generic.street_in_range_prob(1000, 1000, 5, 5, sc.generic.TWO_RAY_DECODE_RADIUS_M,
                                   urban=True)
     expect(0 < urb < disk, "street-prob",
            f"urban {urb:.3f} must be > 0 and below the disk {disk:.3f}")
     # Two points on one street, 300 m apart: line of sight, no loss.
-    expect(sc.urban_obstacle_db((0, 0), (300, 0), 1000, 1000, 5, 5, 20) == 0,
+    expect(sc.generic.urban_obstacle_db((0, 0), (300, 0), 1000, 1000, 5, 5, 20) == 0,
            "street-prob", "a pair on the same street crossed a building")
     # Across one block's diagonal: two walls plus the inside length.
-    loss = sc.urban_obstacle_db((0, 0), (200, 200), 1000, 1000, 5, 5, 20)
+    loss = sc.generic.urban_obstacle_db((0, 0), (200, 200), 1000, 1000, 5, 5, 20)
     # The building spans 10..190 m on both axes, so the line runs 180*sqrt(2)
     # m inside it.
     expect(abs(loss - (2 * 9 + 0.4 * 180 * 2 ** 0.5)) < 1e-6, "street-prob",
@@ -588,13 +588,13 @@ def _pre_vanet_disk():
 def _box_prob_limits():
     import math
     # Range longer than the box diagonal: every pair is in range.
-    expect(sc.box_in_range_prob(100, 100, 100, 200) == 1.0, "box-prob",
+    expect(sc.generic.box_in_range_prob(100, 100, 100, 200) == 1.0, "box-prob",
            "r > diagonal should give probability 1")
     # A near-zero-height box is the 2-D unit square, whose pair-distance CDF
     # is exact: pi r^2 - 8/3 r^3 + r^4 / 2.
     r = 0.1
     exact = math.pi * r * r - 8 / 3 * r ** 3 + r ** 4 / 2
-    got = sc.box_in_range_prob(1, 1, 1e-6, r)
+    got = sc.generic.box_in_range_prob(1, 1, 1e-6, r)
     expect(abs(got - exact) < 0.002, "box-prob",
            f"thin box {got:.5f} vs exact square {exact:.5f}")
 
@@ -682,7 +682,7 @@ def _res_opspf():
            "islDown={d} islMeanDown=2 massFailAt=0 massFailFrac=0.1\n")
     for d, floods, bad in (("0.01", 0, True), ("0.01", 12, False),
                            ("0", 3, True), ("0", 0, False)):
-        sc.issues = []
+        sc.generic.issues = []
         with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as fh:
             fh.write(cfg.format(d=d))
             fh.write(f"# opspf opspf seed=1 floods={floods} lsaTx={floods * 700} "
@@ -693,8 +693,8 @@ def _res_opspf():
                 sc.check_opspf(path)
         finally:
             os.unlink(path)
-        expect(("FAIL" in sc.issues) == bad, "res-opspf",
-               f"islDown={d} floods={floods}: issues {sc.issues}")
+        expect(("FAIL" in sc.generic.issues) == bad, "res-opspf",
+               f"islDown={d} floods={floods}: issues {sc.generic.issues}")
 
 
 @case("#481 preflight FAILs links shorter-lived than the hello interval")
@@ -857,14 +857,14 @@ def run_cell(text, prov=True):
     try:
         with os.fdopen(fd, "w") as fh:
             fh.write(text)
-        sc.issues = []
+        sc.generic.issues = []
         args = argparse.Namespace(files=[path], anchor=None)
         with contextlib.redirect_stdout(io.StringIO()) as out:
             try:
                 sc.cmd_results(args)
             except SystemExit:
                 pass
-        return list(sc.issues), out.getvalue()
+        return list(sc.generic.issues), out.getvalue()
     finally:
         os.unlink(path)
 
@@ -2282,13 +2282,13 @@ def run_sat(**overrides):
           "corridorLoad": "", "corridorLoadAt": 15.0,
           "removeLinks": ""}
     kw.update(overrides)
-    sc.issues = []
+    sc.generic.issues = []
     with contextlib.redirect_stdout(io.StringIO()) as out:
         try:
             sc.cmd_preflight(argparse.Namespace(**kw))
         except SystemExit:
             pass
-    return list(sc.issues), out.getvalue()
+    return list(sc.generic.issues), out.getvalue()
 
 
 CELL_A = {"rows": 6, "cols": 6, "time": 900.0, "flows": 0,
@@ -2350,17 +2350,17 @@ def _sat_mirror_desync():
     # The dual-entry bookkeeping the harness's CheckTopology does, mirrored:
     # patch the closed form to the open-grid count and the walked torus links
     # must no longer match — proving an edit to one mirror trips the other.
-    orig = sc.sat_axis_links
+    orig = sc.generic.sat_axis_links
 
     def open_only(n, torus):
         return 0 if n < 2 else n - 1
-    sc.sat_axis_links = open_only
+    sc.generic.sat_axis_links = open_only
     try:
         _levels, out = run_sat(**CELL_B)
         expect("mirror out of sync" in out, "sat-mirror",
                f"a desynced closed form was not flagged\n{out}")
     finally:
-        sc.sat_axis_links = orig
+        sc.generic.sat_axis_links = orig
     levels, out = run_sat(**CELL_B)
     expect(levels == [], "sat-mirror-quiet",
            f"the intact mirror must stay quiet, got {levels}\n{out}")

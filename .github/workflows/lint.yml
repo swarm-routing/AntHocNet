@@ -69,7 +69,8 @@ jobs:
         # published, and it was itself untested until #229/#230 showed what that
         # costs: a metric can ship six merged campaigns' worth of numbers while
         # failing the self-check its own documentation defines. Cheap (no
-        # simulator, no network, ~1 s) and it runs on every PR.
+        # simulator, ~1 s; the shared rules come from the ns3-tools pin) and it
+        # runs on every PR.
         run: python3 tools/bench/test_scenario_check.py
       - name: Campaign-tool self-test (#662)
         # campaign.py reads the committed plans and writes the cell files a

@@ -111,8 +111,10 @@ The readers are ns3-tools' `ns3_tool` package; `tools/ns3_tools.py run MODULE`
 runs one at the pinned version (it fetches and checks the wheel first), and
 `pip install` of the same wheel gives the `ns3-bench-parse`, `ns3-native-view`,
 `ns3-comparator-view`, `ns3-pool-runs` and `ns3-sweep-summary` commands.
-`scenario_check.py` stays here: it carries this repository's own rules
-(listed on [ns3-tools#29](https://github.com/swarm-routing/sim-tools/issues/29)).
+`scenario_check.py` runs the pin's `ns3_tool.scenario_check` for the generic
+rules and adds what is AntHocNet's own: the arm roles, the floors of
+`ns3/tools/anchors.yml`, the `##REINJ##` and opspf rules, and the arms each
+preflight refuses ([#1016](https://github.com/swarm-routing/AntHocNet/issues/1016)).
 
 | tool | does |
 |---|---|
