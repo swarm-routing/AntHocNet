@@ -666,6 +666,263 @@ private:
     uint32_t m_refusedBeforeEcho = 0;
 };
 
+// #1482 — a sink on IcmpError takes the node down.
+//
+// Node 0 meets one ICMP error, its own or one to relay, for its neighbour or for
+// an address nobody holds, and crashes in the trace. It must not forward the error,
+// hold it or start a discovery for it afterwards.
+class IcmpErrorSinkTestCase : public TestCase {
+public:
+    IcmpErrorSinkTestCase(bool relay, bool route)
+        : TestCase(std::string("Crash from an IcmpError sink, ") + (relay ? "relayed" : "own") +
+                   (route ? " error with" : " error without") + " a route (#1482)"),
+          m_relay(relay),
+          m_route(route) {}
+
+    void DoRun() override {
+        RngSeedManager::SetSeed(1);
+        RngSeedManager::SetRun(1);
+        NodeContainer nodes;
+        nodes.Create(2);
+        SimpleNetDeviceHelper devHelper;
+        NetDeviceContainer devs = devHelper.Install(nodes, CreateObject<SimpleChannel>());
+        AntHocNetHelper anthocnet;
+        InternetStackHelper internet;
+        internet.SetRoutingHelper(anthocnet);
+        internet.Install(nodes);
+        Ipv4AddressHelper address;
+        address.SetBase("10.1.1.0", "255.255.255.0");
+        const Ipv4Address peer = address.Assign(devs).GetAddress(1);
+        const Ptr<Node> n0 = nodes.Get(0);
+        m_protocol = DynamicCast<ns3::anthocnet::RoutingProtocol>(
+            n0->GetObject<Ipv4>()->GetRoutingProtocol());
+        m_protocol->TraceConnectWithoutContext("IcmpError",
+                                               MakeCallback(&IcmpErrorSinkTestCase::Error, this));
+        m_protocol->TraceConnectWithoutContext("Tx",
+                                               MakeCallback(&IcmpErrorSinkTestCase::Ant, this));
+        n0->GetObject<Ipv4L3Protocol>()->TraceConnectWithoutContext(
+            "Tx", MakeCallback(&IcmpErrorSinkTestCase::IpTx, this));
+
+        const Ipv4Address target = m_route ? peer : Ipv4Address("10.1.1.77");
+        const Ptr<NetDevice> dev = devs.Get(0);
+        Simulator::Schedule(Seconds(5.0), [this, n0, dev, peer, target]() {
+            m_relay ? Relay(dev, peer, target) : Report(n0, target);
+            m_held = m_protocol->GetDeferredQueue()->Size();
+        });
+        // Before the next hello: the timers outlive a crash until #974.
+        Simulator::Stop(Seconds(5.1));
+        Simulator::Run();
+        m_protocol = nullptr;
+        Simulator::Destroy();
+
+        NS_TEST_EXPECT_MSG_EQ(m_errors, 1u, "the node met one error");
+        NS_TEST_EXPECT_MSG_EQ(m_routed, m_route, "whether it had a route");
+        NS_TEST_EXPECT_MSG_EQ(m_held, 0u, "the node held the error while it was down");
+        NS_TEST_EXPECT_MSG_EQ(m_sent, 0u, "the node sent something while it was down");
+    }
+
+private:
+    static void Report(Ptr<Node> n, Ipv4Address source) {
+        Ipv4Header offending;
+        offending.SetSource(source);
+        offending.SetDestination(Ipv4Address("10.9.9.9"));
+        offending.SetProtocol(17);
+        n->GetObject<Icmpv4L4Protocol>()->SendDestUnreachNetwork(offending, Create<Packet>(64));
+    }
+    void Relay(Ptr<NetDevice> dev, Ipv4Address from, Ipv4Address target) {
+        Ptr<Packet> p = Create<Packet>(32);
+        Icmpv4Header icmp;
+        icmp.SetType(Icmpv4Header::ICMPV4_TIME_EXCEEDED);
+        p->AddHeader(icmp);
+        Ipv4Header ip;
+        ip.SetSource(from);
+        ip.SetDestination(target);
+        ip.SetProtocol(1);
+        ip.SetTtl(10);
+        ip.SetPayloadSize(p->GetSize());
+        m_protocol->RouteInput(p, ip, dev, MakeCallback(&IcmpErrorSinkTestCase::Forward, this),
+                               Ipv4RoutingProtocol::MulticastForwardCallback(),
+                               Ipv4RoutingProtocol::LocalDeliverCallback(),
+                               Ipv4RoutingProtocol::ErrorCallback());
+    }
+    void Error(Ipv4Address, bool, bool routed) {
+        ++m_errors;
+        m_routed = routed;
+        m_protocol->Crash();
+    }
+    void Forward(Ptr<Ipv4Route>, Ptr<const Packet>, const Ipv4Header&) { ++m_sent; }
+    void Ant(uint8_t, uint8_t, bool) { Count(); }
+    void IpTx(Ptr<const Packet>, Ptr<Ipv4>, uint32_t) { Count(); }
+    void Count() {
+        if (m_protocol && m_protocol->IsDown()) ++m_sent;
+    }
+
+    bool m_relay;
+    bool m_route;
+    Ptr<ns3::anthocnet::RoutingProtocol> m_protocol;
+    uint32_t m_errors = 0;
+    bool m_routed = false;
+    uint32_t m_held = 0;
+    uint32_t m_sent = 0;
+};
+
+// #1420 — an ant that arrives over another link than its address's.
+//
+// Node 0 -- node 1 -- node 2, a link and a subnet each. Node 0 sends two
+// reactive forward ants to node 1 by its address on the far link, which node 1
+// receives on the near one: once under node 0's own address there, once under
+// an address of no link of node 1. Neither reaches the core by default; with
+// DeliverStrayAnts both do, and node 1 names node 0, the neighbour on the
+// arrival link, as the previous hop: the far sender never becomes a neighbour.
+// A datagram too short for an ant is not one. Node 0 then leaves the link, and
+// an ant relayed after it expired names no previous hop: it is dropped.
+//
+// With `sink` the trace's sink crashes node 1 or takes the arrival interface
+// down at the first ant (#1482): the core gets none.
+class StrayAntTestCase : public TestCase {
+public:
+    enum Sink { COUNTS, CRASHES, SETS_INTERFACE_DOWN };
+
+    explicit StrayAntTestCase(bool deliver, Sink sink = COUNTS)
+        : TestCase(std::string("An ant for another link's address is ") +
+                   (deliver ? "delivered" : "dropped") +
+                   (sink == COUNTS    ? " (#1420)"
+                    : sink == CRASHES ? ", crash from the sink (#1482)"
+                                      : ", interface down from the sink (#1482)")),
+          m_deliver(deliver),
+          m_sink(sink) {}
+
+    void DoRun() override {
+        RngSeedManager::SetSeed(1);
+        RngSeedManager::SetRun(1);
+        NodeContainer nodes;
+        nodes.Create(3);
+        SimpleNetDeviceHelper devHelper;
+        NetDeviceContainer near = devHelper.Install(NodeContainer(nodes.Get(0), nodes.Get(1)),
+                                                    CreateObject<SimpleChannel>());
+        NetDeviceContainer far = devHelper.Install(NodeContainer(nodes.Get(1), nodes.Get(2)),
+                                                   CreateObject<SimpleChannel>());
+        AntHocNetHelper anthocnet;
+        anthocnet.Set("DeliverStrayAnts", BooleanValue(m_deliver));
+        InternetStackHelper internet;
+        internet.SetRoutingHelper(anthocnet);
+        internet.Install(nodes);
+        Ipv4AddressHelper address;
+        address.SetBase("10.1.1.0", "255.255.255.0");
+        Ipv4InterfaceContainer nearIfs = address.Assign(near);
+        address.SetBase("10.1.2.0", "255.255.255.0");
+        const Ipv4Address target = address.Assign(far).GetAddress(0);
+
+        Ptr<ns3::anthocnet::RoutingProtocol> rp = DynamicCast<ns3::anthocnet::RoutingProtocol>(
+            nodes.Get(1)->GetObject<Ipv4>()->GetRoutingProtocol());
+        m_protocol = rp;
+        m_ipv4 = nodes.Get(1)->GetObject<Ipv4>();
+        rp->TraceConnectWithoutContext("StrayAnt", MakeCallback(&StrayAntTestCase::Stray, this));
+        rp->TraceConnectWithoutContext("Rx", MakeCallback(&StrayAntTestCase::Rx, this));
+
+        const Ipv4Address nearAddress = nearIfs.GetAddress(0);
+        const Ptr<NetDevice> out = near.Get(0);
+        const Address mac = near.Get(1)->GetAddress();
+        Simulator::Schedule(Seconds(5.0),
+                            [=]() { SendAnt(out, mac, nearAddress, target, "10.7.7.1"); });
+        Simulator::Schedule(Seconds(5.1), [=]() {
+            SendAnt(out, mac, Ipv4Address("10.8.8.8"), target, "10.7.7.2");
+        });
+        Simulator::Schedule(Seconds(5.2), [this, rp, nearAddress]() {
+            const Ipv4Address stranger("10.8.8.8");
+            double virt = 0.0;
+            rp->GetPheromoneDiag(nearAddress, nearAddress, m_neighbor, virt);
+            rp->GetPheromoneDiag(stranger, stranger, m_stranger, virt);
+        });
+        Simulator::Schedule(Seconds(5.3), [=]() {
+            Send(out, mac, Create<Packet>(3), nearAddress, target);  // too short for an ant
+        });
+        const Ptr<Ipv4> ip0 = nodes.Get(0)->GetObject<Ipv4>();
+        Simulator::Schedule(Seconds(5.4), [ip0]() { ip0->SetDown(1); });
+        Simulator::Schedule(Seconds(15.0), [=]() {
+            SendAnt(out, mac, Ipv4Address("10.8.8.8"), target, "10.7.7.3");
+        });
+        Simulator::Schedule(Seconds(15.1), [this, rp, nearAddress]() {
+            double virt = 0.0;
+            rp->GetPheromoneDiag(nearAddress, nearAddress, m_departed, virt);
+        });
+        Simulator::Stop(Seconds(16.0));
+        Simulator::Run();
+        Simulator::Destroy();
+
+        m_protocol = nullptr;
+        m_ipv4 = nullptr;
+        if (m_sink != COUNTS) {
+            NS_TEST_EXPECT_MSG_EQ(m_stray, 1u, "the node met a stray ant while it was down");
+            NS_TEST_EXPECT_MSG_EQ(m_delivered, 1u, "the core was to get it, before the sink");
+            NS_TEST_EXPECT_MSG_EQ(m_received, 0u, "the core processed an ant after the sink");
+            return;
+        }
+        const uint32_t reached = m_deliver ? 2 : 0;
+        NS_TEST_EXPECT_MSG_EQ(m_stray, 3u, "the trace counts each stray ant once");
+        NS_TEST_EXPECT_MSG_EQ(m_departed, 0.0, "a relayed ant brought back a departed neighbour");
+        NS_TEST_EXPECT_MSG_EQ(m_delivered, reached, "stray ants reported as delivered");
+        NS_TEST_EXPECT_MSG_EQ(m_received, reached, "stray ants the core processed");
+        NS_TEST_EXPECT_MSG_EQ(m_badInterface, 0u, "the trace names the arrival interface");
+        NS_TEST_EXPECT_MSG_GT(m_neighbor, 0.0, "node 0 is a neighbour of node 1");
+        NS_TEST_EXPECT_MSG_EQ(m_stranger, 0.0, "a relayed ant's sender became a neighbour");
+    }
+
+private:
+    // Puts the ant on the wire from device `out`, addressed at the link layer to
+    // `mac`, as the relay that hands it on would.
+    static void SendAnt(Ptr<NetDevice> out, const Address& mac, Ipv4Address source,
+                        Ipv4Address target, const char* origin) {
+        AntMessage ant;
+        ant.type = ::anthocnet::core::AntType::Reactive;
+        ant.direction = AntDirection::Up;
+        ant.src = static_cast<::anthocnet::core::NodeAddress>(Ipv4Address(origin).Get());
+        ant.dst = static_cast<::anthocnet::core::NodeAddress>(Ipv4Address("10.7.7.9").Get());
+        ant.seqNum = 1;
+        ant.visited.push(ant.src);
+        Ptr<Packet> p = Create<Packet>();
+        p->AddHeader(ns3::anthocnet::AntHeader(ant));
+        Send(out, mac, p, source, target);
+    }
+    static void Send(Ptr<NetDevice> out, const Address& mac, Ptr<Packet> p, Ipv4Address source,
+                     Ipv4Address target) {
+        UdpHeader udp;
+        udp.SetSourcePort(ns3::anthocnet::RoutingProtocol::ANT_PORT);
+        udp.SetDestinationPort(ns3::anthocnet::RoutingProtocol::ANT_PORT);
+        p->AddHeader(udp);
+        Ipv4Header ip;
+        ip.SetSource(source);
+        ip.SetDestination(target);
+        ip.SetProtocol(17);
+        ip.SetTtl(60);
+        ip.SetPayloadSize(p->GetSize());
+        p->AddHeader(ip);
+        out->Send(p, mac, Ipv4L3Protocol::PROT_NUMBER);
+    }
+    void Stray(uint8_t, uint8_t, uint32_t interface, bool delivered) {
+        ++m_stray;
+        m_delivered += delivered ? 1 : 0;
+        if (interface != 1) ++m_badInterface;
+        if (m_sink == CRASHES) m_protocol->Crash();
+        if (m_sink == SETS_INTERFACE_DOWN) m_ipv4->SetDown(interface);
+    }
+    void Rx(uint8_t type, uint8_t) {
+        if (type == 2) ++m_received;  // AntType::Reactive
+    }
+
+    bool m_deliver;
+    Sink m_sink;
+    Ptr<ns3::anthocnet::RoutingProtocol> m_protocol;
+    Ptr<Ipv4> m_ipv4;
+    uint32_t m_stray = 0;
+    uint32_t m_delivered = 0;
+    uint32_t m_received = 0;
+    uint32_t m_badInterface = 0;
+    double m_neighbor = 0.0;
+    double m_stranger = 0.0;
+    double m_departed = 0.0;
+};
+
 // #204 — hellos on point-to-point links every N ticks, liveness from the up
 // interface in between.
 //
@@ -1209,7 +1466,10 @@ public:
 
         const bool asData = m_mode == "AsData";
         NS_TEST_ASSERT_MSG_GT(m_routed, 0u, "the relay forwarded no ICMP error");
-        NS_TEST_ASSERT_MSG_EQ(m_linkLoss, true, "the relay did not report the lost link");
+        // Node 2 leaves at 15 s; errors follow every 0.1 s. The hello timeout needs
+        // over a second, so a report this early is the MAC failure's.
+        NS_TEST_ASSERT_MSG_GT(m_linkLoss, Seconds(15.0), "the relay did not report the lost link");
+        NS_TEST_ASSERT_MSG_LT(m_linkLoss, Seconds(15.5), "the hello timeout reported the link");
         NS_TEST_ASSERT_MSG_EQ(m_repairs > 0, asData, "repair ants for an ICMP error");
         NS_TEST_ASSERT_MSG_EQ(m_reinjected > 0, asData, "an ICMP error was re-injected");
     }
@@ -1224,7 +1484,9 @@ private:
     }
     void CountTx(uint8_t type, uint8_t, bool) {
         if (type == static_cast<uint8_t>(AntType::Repair)) ++m_repairs;
-        if (type == static_cast<uint8_t>(AntType::LinkFail)) m_linkLoss = true;
+        if (type == static_cast<uint8_t>(AntType::LinkFail) && m_linkLoss.IsZero()) {
+            m_linkLoss = Simulator::Now();
+        }
     }
     void CountReinject(const Ipv4Header&, Ptr<const Packet>) { ++m_reinjected; }
     void CountError(Ipv4Address, bool relayed, bool routed) {
@@ -1235,7 +1497,7 @@ private:
     uint32_t m_repairs = 0;
     uint32_t m_reinjected = 0;
     uint32_t m_routed = 0;
-    bool m_linkLoss = false;
+    Time m_linkLoss;  // the first LinkFail ant
 };
 
 // #917: swarm-core's router-observer trace sources (ControlTx, ControlRx,
@@ -1686,6 +1948,17 @@ public:
         AddTestCase(new IcmpErrorRoutingTestCase("AsData"), TestCase::Duration::QUICK);
         AddTestCase(new IcmpErrorRoutingTestCase("IfRouteExists"), TestCase::Duration::QUICK);
         AddTestCase(new IcmpErrorRoutingTestCase("Never"), TestCase::Duration::QUICK);
+        AddTestCase(new StrayAntTestCase(false), TestCase::Duration::QUICK);
+        AddTestCase(new StrayAntTestCase(true), TestCase::Duration::QUICK);
+        AddTestCase(new StrayAntTestCase(true, StrayAntTestCase::CRASHES),
+                    TestCase::Duration::QUICK);
+        AddTestCase(new StrayAntTestCase(true, StrayAntTestCase::SETS_INTERFACE_DOWN),
+                    TestCase::Duration::QUICK);
+        for (bool relay : {false, true}) {
+            for (bool route : {false, true}) {
+                AddTestCase(new IcmpErrorSinkTestCase(relay, route), TestCase::Duration::QUICK);
+            }
+        }
         AddTestCase(new P2pHelloThrottleTestCase(), TestCase::Duration::QUICK);
         AddTestCase(new StrongestNextHopTestCase(), TestCase::Duration::QUICK);
         AddTestCase(new PerHopCongestionSignalTestCase(), TestCase::Duration::QUICK);

@@ -149,6 +149,11 @@ public:
         ICMP_IF_ROUTE_EXISTS,  ///< sent on a route that exists, else dropped; no session
         ICMP_NEVER             ///< never sent and never forwarded
     };
+    /// Signature of the `StrayAnt` trace (#1420): the ant's type and
+    /// direction, the interface it arrived on, and whether the core gets it
+    /// next (unless a sink takes the node or that interface down).
+    typedef void (*StrayAntCallback)(uint8_t type, uint8_t direction, uint32_t interface,
+                                     bool delivered);
     /// Signature of the `IcmpError` trace: the error's destination, whether
     /// this node is a relay for it (false: it wants to send it), and whether
     /// the error got a route.
@@ -267,6 +272,13 @@ protected:
     void OnTxFailure(Ipv4Address neighbor, Mac48Address mac, Ptr<const Packet> p,
                      const Ipv4Header* header, bool control) override;
     void RecvControl(Ptr<Packet> p, Ipv4Address from, Ipv4Address receiver) override;
+    /// #1420: an ant for this node that arrived over another link than the one
+    /// its destination address belongs to, relayed there at the IP layer.
+    void RecvStrayAnt(Ptr<Socket> socket);
+    /// The neighbour a stray ant from `sender` came through on `interface`:
+    /// `sender` if it is on that link's subnet, else the only peer whose hello
+    /// was heard there. The any address when neither names one.
+    Ipv4Address StrayPreviousHop(uint32_t interface, Ipv4Address sender) const;
 
 public:
     // Address mapping between core (int32 NodeAddress == the IP, opaque) and
@@ -359,9 +371,10 @@ private:
         /// the pheromone table: to a next hop that is no longer a neighbour it
         /// goes through a gateway, which relays it at the IP layer, as AntHocNet
         /// has always done. Bound to the wildcard address on ANT_PORT and the
-        /// device, so it sends from ANT_PORT as before and receives nothing
-        /// (the base's sockets, bound to the interface's addresses, are the
-        /// more specific match).
+        /// device, so it sends from ANT_PORT as before. The base's sockets, bound
+        /// to the interface's addresses, are the more specific match, so all it
+        /// receives is an ant for another interface's address (#1420,
+        /// RecvStrayAnt).
         Ptr<Socket> unicast;
     };
     std::map<uint32_t, ControlIface> m_ifaces;
@@ -434,6 +447,7 @@ private:
     /// the ticks in between, an up interface vouches for its peers.
     uint32_t m_p2pHelloEvery = 1;
     IcmpErrorRouting m_icmpErrorRouting = ICMP_AS_DATA;  // #1421
+    bool m_deliverStrayAnts = false;                     // #1420
     uint64_t m_helloTicks = 0;                           ///< hello ticks so far (#204)
     bool m_enableMacFailureDetector;
     uint32_t m_maxReinjectPerPacket;  ///< #386 remedy: path-global re-injection cap (0 = unlimited)
@@ -467,6 +481,8 @@ private:
     /// SINR without scanning the window. Looked up only, never iterated.
     std::unordered_map<uint64_t, std::pair<double, uint32_t>> m_rxSinrIndex;
     std::map<::anthocnet::core::NodeAddress, double> m_neighborSinrDb;
+    /// #1420: fired once per stray ant (see RecvStrayAnt).
+    TracedCallback<uint8_t, uint8_t, uint32_t, bool> m_strayAntTrace;
     /// #1421: fired once per ICMP error met (see IcmpErrorCallback).
     TracedCallback<Ipv4Address, bool, bool> m_icmpErrorTrace;
     /// #918: decisions for DeferredRouteOutput, kept between packets so the
