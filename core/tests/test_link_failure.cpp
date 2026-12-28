@@ -65,41 +65,6 @@ int main() {
         CHECK_EQ(router.table().numNeighbors(), static_cast<std::size_t>(0));
     }
 
-    // 3b. A backward ant with an unknown previous hop (relayed below the
-    // protocol, #1420) lays its route over a live neighbour, but neither keeps
-    // that neighbour alive nor brings it back once it expired.
-    {
-        FakeClock clock;
-        ScriptedRng rng({0.5});
-        AntRouterLogic router(/*addr*/ 0, cfg, clock, rng);
-        router.learnNeighbor(5);
-        auto relayed = [&](std::uint32_t seq, NodeAddress prevHop) {
-            AntMessage back;
-            back.type = AntType::Reactive;
-            back.direction = AntDirection::Down;
-            back.src = 9;
-            back.dst = 0;
-            back.seqNum = seq;
-            back.visited.push(0);
-            back.history.push(9, 0.01);
-            back.history.push(5, 0.01);
-            return router.onReceiveAnt(back, prevHop);
-        };
-        clock.advance(cfg.helloInterval);
-        CHECK(relayed(1, kInvalidAddress).at(0).action == RouteAction::Deliver);
-        CHECK(router.table().getPheromoneRegular(9, 5) > 0.0);
-
-        clock.advance(cfg.helloInterval * cfg.allowedHelloLoss - 0.5);
-        router.onMaintenanceTick();
-        CHECK_EQ(router.table().numNeighbors(), static_cast<std::size_t>(0));
-        CHECK(relayed(2, kInvalidAddress).at(0).action == RouteAction::Drop);
-        CHECK_EQ(router.table().numNeighbors(), static_cast<std::size_t>(0));
-        CHECK_NEAR(router.table().getPheromoneRegular(9, 5), 0.0, 1e-12);
-
-        CHECK(relayed(3, 5).at(0).action == RouteAction::Deliver);  // heard from 5 itself
-        CHECK_EQ(router.table().numNeighbors(), static_cast<std::size_t>(1));
-    }
-
     // 4. Losing the only path to a dest emits a LinkFail notification (new best 0).
     {
         FakeClock clock;
@@ -391,31 +356,6 @@ int main() {
         }
         // #215: a repair that succeeded is not a drop cause.
         CHECK_EQ(router.repairDiscards(), static_cast<std::uint64_t>(0));
-    }
-
-    // 12b. One with an unknown previous hop and no path at all (malformed,
-    // #1420) proves nothing: the repair stays pending and runs out.
-    {
-        Config cfg1 = cfg;
-        cfg1.txFailureThreshold = 1;
-        FakeClock clock;
-        ScriptedRng rng({0.5});
-        AntRouterLogic router(/*addr*/ 0, cfg1, clock, rng);
-        router.learnNeighbor(5);
-        router.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 5, 0.8);
-        router.reportTxFailure(/*next*/ 5, /*dataDest*/ 9);
-
-        AntMessage back;
-        back.type = AntType::Repair;
-        back.direction = AntDirection::Down;
-        back.src = 9;
-        back.dst = 0;
-        back.seqNum = 7;
-        CHECK(router.onReceiveAnt(back, kInvalidAddress).at(0).action == RouteAction::Drop);
-
-        clock.advance(cfg1.repairWaitFactor / 0.8 + 1.0);
-        router.onMaintenanceTick();
-        CHECK_EQ(router.repairDiscards(), static_cast<std::uint64_t>(1));
     }
 
     // 13. A route restored by other means (reactive ant, diffusion) also

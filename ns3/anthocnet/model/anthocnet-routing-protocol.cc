@@ -136,11 +136,12 @@ TypeId RoutingProtocol::GetTypeId() {
                           DoubleValue(0.05), MakeDoubleAccessor(&RoutingProtocol::m_timerJitter),
                           MakeDoubleChecker<double>(0.0, 0.5))
             .AddAttribute("DeliverStrayAnts",
-                          "Give the core an ant that arrived over another link than the "
+                          "Give the core a forward ant that arrived over another link than the "
                           "one its destination address belongs to (#1420): a multi-interface "
                           "node can get one from a sender without a link to it. The core "
                           "learns no neighbour from it, because the node that relayed it is "
-                          "unknown. A hello and a link failure note are always dropped. Default "
+                          "unknown. A backward ant, a hello and a link failure note are always "
+                          "dropped: each speaks for a link the ant did not cross. Default "
                           "off: every such ant is dropped, as before. The StrayAnt trace counts "
                           "them either way.",
                           BooleanValue(false),
@@ -1559,9 +1560,10 @@ void RoutingProtocol::RecvStrayAnt(Ptr<Socket> socket) {
         if (!::anthocnet::core::codec::deserialize(bytes, ant)) continue;
         const uint32_t interface = static_cast<uint32_t>(i);
         // A hello and a link failure note speak for the node that sent them over
-        // this link, which a relayed one does not name.
-        const bool deliver =
-            m_deliverStrayAnts && ant.type != AntType::Hello && ant.type != AntType::LinkFail;
+        // this link, which a relayed one does not name. A backward ant is proof of
+        // the path it carries, whose last link a relayed one did not cross.
+        const bool deliver = m_deliverStrayAnts && ant.isForward() && ant.type != AntType::Hello &&
+                             ant.type != AntType::LinkFail;
         m_strayAntTrace(static_cast<uint8_t>(ant.type), static_cast<uint8_t>(ant.direction),
                         interface, deliver);
         // #1482: unless a trace sink took the node or the interface down

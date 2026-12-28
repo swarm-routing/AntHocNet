@@ -852,6 +852,10 @@ public:
             SendAnt(out, mac, Ipv4Address("10.8.8.8"), target, "10.7.7.5", 1,
                     ::anthocnet::core::AntType::Hello);
         });
+        Simulator::Schedule(Seconds(5.8), [=]() {
+            SendAnt(out, mac, Ipv4Address("10.8.8.8"), target, "10.7.7.6", 1,
+                    ::anthocnet::core::AntType::Reactive, AntDirection::Down);
+        });
         Simulator::Schedule(Seconds(15.1), [this, rp, nearAddress]() {
             double virt = 0.0;
             rp->GetPheromoneDiag(nearAddress, nearAddress, m_departed, virt);
@@ -869,7 +873,7 @@ public:
             return;
         }
         const uint32_t reached = m_deliver ? 22 : 0;
-        NS_TEST_EXPECT_MSG_EQ(m_stray, 24u, "the trace counts each stray ant once");
+        NS_TEST_EXPECT_MSG_EQ(m_stray, 25u, "the trace counts each stray ant once");
         NS_TEST_EXPECT_MSG_EQ(m_departed, 0.0, "relayed ants kept a departed neighbour");
         NS_TEST_EXPECT_MSG_EQ(m_delivered, reached, "stray ants reported as delivered");
         NS_TEST_EXPECT_MSG_EQ(m_received, reached, "stray ants the core processed");
@@ -883,10 +887,11 @@ private:
     // `mac`, as the relay that hands it on would.
     static void SendAnt(Ptr<NetDevice> out, const Address& mac, Ipv4Address source,
                         Ipv4Address target, const char* origin, uint32_t seq = 1,
-                        ::anthocnet::core::AntType type = ::anthocnet::core::AntType::Reactive) {
+                        ::anthocnet::core::AntType type = ::anthocnet::core::AntType::Reactive,
+                        AntDirection direction = AntDirection::Up) {
         AntMessage ant;
         ant.type = type;
-        ant.direction = AntDirection::Up;
+        ant.direction = direction;
         ant.src = static_cast<::anthocnet::core::NodeAddress>(Ipv4Address(origin).Get());
         ant.dst = static_cast<::anthocnet::core::NodeAddress>(Ipv4Address("10.7.7.9").Get());
         ant.seqNum = seq;
