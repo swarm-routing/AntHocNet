@@ -196,7 +196,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: swarm-routing/.github/.github/workflows/reusable-dev-image-cleanup.yml@f7a52b1f7cbb7b364eef1cbd8ec7c1cb40c5b33a # main@2026-12-28
+    uses: swarm-routing/.github/.github/workflows/reusable-dev-image-cleanup.yml@6db211b226a491514c06b05f4fe65900bd0d3c75 # main@2026-12-28
     with:
       packages: anthocnet-dev
 
