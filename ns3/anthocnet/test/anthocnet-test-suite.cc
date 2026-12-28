@@ -543,7 +543,9 @@ private:
 // hello every tick (P2pHelloEvery=1) and once every 5th tick: delivery must
 // hold in both (the peer map #203 needs is learned from the hellos still sent,
 // and no neighbour expires between them), and the relay must transmit fewer
-// packets with the throttle.
+// packets with the throttle. The run is long enough for the timer jitter to
+// move the two ends' hello ticks apart: then a neighbour that is refreshed only
+// on the ticks without a hello goes two intervals unrefreshed and expires.
 class P2pHelloThrottleTestCase : public TestCase {
 public:
     P2pHelloThrottleTestCase()
@@ -552,7 +554,10 @@ public:
     void DoRun() override {
         uint32_t rx1 = 0, rx5 = 0, tx1 = 0, tx5 = 0;
         RunOnce(1, rx1, tx1);
+        NS_TEST_ASSERT_MSG_EQ(m_linkFail, 0u, "a stable line reported a link failure");
         RunOnce(5, rx5, tx5);
+        NS_TEST_ASSERT_MSG_EQ(m_linkFail, 0u,
+                              "the throttle let a live neighbour expire on a link that is up");
         NS_TEST_ASSERT_MSG_GT(rx1, 0u, "no delivery with a hello every tick");
         NS_TEST_ASSERT_MSG_GT(rx5, 0u, "no delivery with a hello every 5th tick");
         NS_TEST_ASSERT_MSG_EQ(rx5, rx1, "the throttle lost data on a stable line");
@@ -565,6 +570,7 @@ private:
         RngSeedManager::SetRun(1);
         m_rx = 0;
         m_tx = 0;
+        m_linkFail = 0;
         NodeContainer nodes;
         nodes.Create(3);
         SimpleNetDeviceHelper devHelper;
@@ -585,6 +591,10 @@ private:
         Ipv4InterfaceContainer rightIfs = address.Assign(rightDevs);
         nodes.Get(1)->GetObject<Ipv4L3Protocol>()->TraceConnectWithoutContext(
             "Tx", MakeCallback(&P2pHelloThrottleTestCase::CountTx, this));
+        for (uint32_t i = 0; i < nodes.GetN(); ++i) {
+            nodes.Get(i)->GetObject<Ipv4>()->GetRoutingProtocol()->TraceConnectWithoutContext(
+                "Tx", MakeCallback(&P2pHelloThrottleTestCase::CountLinkFail, this));
+        }
 
         const uint16_t port = 9;
         Ptr<Socket> rx = Socket::CreateSocket(nodes.Get(2), UdpSocketFactory::GetTypeId());
@@ -592,10 +602,10 @@ private:
         rx->SetRecvCallback(MakeCallback(&P2pHelloThrottleTestCase::Receive, this));
         Ptr<Socket> tx = Socket::CreateSocket(nodes.Get(0), UdpSocketFactory::GetTypeId());
         tx->Connect(InetSocketAddress(rightIfs.GetAddress(1), port));
-        for (double t = 10.0; t < 28.0; t += 0.5) {
+        for (double t = 10.0; t < 298.0; t += 0.5) {
             Simulator::Schedule(Seconds(t), &P2pHelloThrottleTestCase::Send, tx);
         }
-        Simulator::Stop(Seconds(30.0));
+        Simulator::Stop(Seconds(300.0));
         Simulator::Run();
         Simulator::Destroy();
         rxBytes = m_rx;
@@ -607,8 +617,12 @@ private:
         while ((p = s->Recv())) m_rx += p->GetSize();
     }
     void CountTx(Ptr<const Packet>, Ptr<Ipv4>, uint32_t) { ++m_tx; }
+    void CountLinkFail(uint8_t type, uint8_t, bool) {
+        if (type == static_cast<uint8_t>(AntType::LinkFail)) ++m_linkFail;
+    }
     uint32_t m_rx = 0;
     uint32_t m_tx = 0;
+    uint32_t m_linkFail = 0;
 };
 
 // #641 — StrongestNextHop, the read-only query --vizTrace draws routes with.
