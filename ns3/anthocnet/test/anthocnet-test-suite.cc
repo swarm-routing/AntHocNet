@@ -1323,7 +1323,10 @@ public:
 
         const bool asData = m_mode == "AsData";
         NS_TEST_ASSERT_MSG_GT(m_routed, 0u, "the relay forwarded no ICMP error");
-        NS_TEST_ASSERT_MSG_EQ(m_linkLoss, true, "the relay did not report the lost link");
+        // Node 2 leaves at 15 s; errors follow every 0.1 s. The hello timeout needs
+        // over a second, so a report this early is the MAC failure's.
+        NS_TEST_ASSERT_MSG_GT(m_linkLoss, Seconds(15.0), "the relay did not report the lost link");
+        NS_TEST_ASSERT_MSG_LT(m_linkLoss, Seconds(15.5), "the hello timeout reported the link");
         NS_TEST_ASSERT_MSG_EQ(m_repairs > 0, asData, "repair ants for an ICMP error");
         NS_TEST_ASSERT_MSG_EQ(m_reinjected > 0, asData, "an ICMP error was re-injected");
     }
@@ -1338,7 +1341,9 @@ private:
     }
     void CountTx(uint8_t type, uint8_t, bool) {
         if (type == static_cast<uint8_t>(AntType::Repair)) ++m_repairs;
-        if (type == static_cast<uint8_t>(AntType::LinkFail)) m_linkLoss = true;
+        if (type == static_cast<uint8_t>(AntType::LinkFail) && m_linkLoss.IsZero()) {
+            m_linkLoss = Simulator::Now();
+        }
     }
     void CountReinject(const Ipv4Header&, Ptr<const Packet>) { ++m_reinjected; }
     void CountError(Ipv4Address, bool relayed, bool routed) {
@@ -1349,7 +1354,7 @@ private:
     uint32_t m_repairs = 0;
     uint32_t m_reinjected = 0;
     uint32_t m_routed = 0;
-    bool m_linkLoss = false;
+    Time m_linkLoss;  // the first LinkFail ant
 };
 
 // #917: swarm-core's router-observer trace sources (ControlTx, ControlRx,

@@ -152,7 +152,9 @@ TypeId RoutingProtocol::GetTypeId() {
                           "IfRouteExists: only on a route that exists, else dropped, with no "
                           "session, no discovery and no repair or re-injection when the MAC "
                           "loses it. Never: not sent and not forwarded. A change during a run "
-                          "applies to packets that arrive after it, not to one already queued. "
+                          "does not drop an error already queued; what happens when the MAC "
+                          "loses one follows the mode at that moment. An error that a program "
+                          "sends itself through a raw socket is data at its source. "
                           "Default AsData, the behaviour before the attribute.",
                           EnumValue(ICMP_AS_DATA),
                           MakeEnumAccessor<IcmpErrorRouting>(&RoutingProtocol::m_icmpErrorRouting),
