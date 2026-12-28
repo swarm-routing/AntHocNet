@@ -46,6 +46,9 @@
   "remoteUser": "root",
 
   "postCreateCommand": "bash .devcontainer/post-create.sh",
+  // Open the editor when that build is done, not before (the default waits for
+  // updateContentCommand only).
+  "waitFor": "postCreateCommand",
 
   "customizations": {
     "vscode": {
