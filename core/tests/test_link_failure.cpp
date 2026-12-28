@@ -12,6 +12,8 @@
 #include "anthocnet/core/config.h"
 #include "test_support.h"
 
+#include <random>
+
 using namespace anthocnet::core;
 using anthocnet::test::FakeClock;
 using anthocnet::test::ScriptedRng;
@@ -570,6 +572,27 @@ int main() {
             const auto due = weak.onMaintenanceTick();
             CHECK(noted(due, 9));
             for (const RouteDecision& d : due) CHECK(d.action != RouteAction::DiscardPending);
+
+            // A later outage inside reactiveRetryInterval starts no repair. Its
+            // packets are not discarded at the first repair's deadline.
+            FakeClock clockL;
+            AntRouterLogic later(/*addr*/ 0, cfgW, clockL, rng);
+            later.learnNeighbor(5);
+            later.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 5, 4.0);
+            later.reportTxFailure(/*next*/ 5, /*dataDest*/ 9);
+            clockL.advance(0.1);
+            later.onReceiveAnt(back, /*prevHop*/ 6);
+            later.learnNeighbor(7);
+            later.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 7, 4.0);
+            clockL.advance(0.1);
+            CHECK(noted(later.reportTxFailure(/*next*/ 7, /*dataDest*/ 9), 9));
+            CHECK_EQ(later.antsSent(AntType::Repair), static_cast<std::uint64_t>(1));
+            clockL.advance(cfgW.repairWaitFactor / 4.0);
+            for (const RouteDecision& d : later.onMaintenanceTick()) {
+                CHECK(d.action != RouteAction::DiscardPending);
+                CHECK(d.action != RouteAction::Broadcast ||
+                      d.message->type != AntType::LinkFail);  // said at the break
+            }
         }
 
         // The #20 cooldown delays the note of a second failed repair; it does
@@ -596,6 +619,55 @@ int main() {
             CHECK(noted(late.onMaintenanceTick(), 9));
             clockC.advance(cfgF.linkfailNotifyInterval + 0.01);
             CHECK(!noted(late.onMaintenanceTick(), 9));  // once
+        }
+
+        // Over random histories of breaks, returning routes, weak backward ants
+        // and ticks, two notes for one destination are never closer than
+        // linkfailNotifyInterval, with the switch on or off.
+        for (const bool defer : {false, true}) {
+            Config cfgR = cfgF;
+            cfgR.minPheromone = 1.0;
+            cfgR.deferRepairNote = defer;
+            std::mt19937 gen(1465);
+            auto draw = [&gen](unsigned n) { return static_cast<unsigned>(gen() % n); };
+            int notes = 0;
+            for (int history = 0; history < 200; ++history) {
+                FakeClock clockR;
+                AntRouterLogic any(/*addr*/ 0, cfgR, clockR, rng);
+                double last[2] = {-1e9, -1e9};
+                for (int step = 0; step < 200; ++step) {
+                    const unsigned dest = 8 + draw(2);
+                    const unsigned via = 5 + draw(2);
+                    const unsigned event = draw(6);
+                    clockR.advance(0.1 * draw(8));
+                    std::vector<RouteDecision> decs;
+                    if (event == 0) {
+                        any.learnNeighbor(via);
+                        any.table().setPheromoneRegular(dest, via, 2.0 + draw(4));
+                    } else if (event == 1) {
+                        decs = any.reportTxFailure(via, dest);
+                    } else if (event == 2) {
+                        AntMessage back;
+                        back.type = AntType::Repair;
+                        back.direction = AntDirection::Down;
+                        back.src = dest;
+                        back.dst = 0;
+                        back.seqNum = static_cast<std::uint32_t>(step + 1);
+                        back.visited.push(0, 10.0);
+                        back.history.push(via, 10.0);
+                        decs = any.onReceiveAnt(back, via);
+                    } else {
+                        decs = any.onMaintenanceTick();
+                    }
+                    for (const unsigned d : {8U, 9U}) {
+                        if (!noted(decs, d)) continue;
+                        CHECK(clockR.now() - last[d - 8] >= cfgR.linkfailNotifyInterval);
+                        last[d - 8] = clockR.now();
+                        ++notes;
+                    }
+                }
+            }
+            CHECK(notes > 200);
         }
     }
 
