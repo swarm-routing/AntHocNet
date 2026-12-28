@@ -201,12 +201,8 @@ int sameAsNew(AntRouterLogic& old, LcgRng& rngOld, FakeClock& clock, const IKine
     return said;
 }
 
-}  // namespace
-
-int main() {
-    const Standing here;
-
-    // After a reset the router is as new.
+// After a reset the router is as new.
+void resetIsAsNew(const IKinematics& here) {
     int compared = 0;
     for (unsigned seed = 1; seed <= 300; ++seed) {
         const Config cfg = everything(seed % 2 == 0);
@@ -226,9 +222,11 @@ int main() {
         compared += sameAsNew(old, rngOld, clock, here, seed);
     }
     CHECK(compared > 10000);  // the comparison had something to compare
+}
 
-    // From an observer, in the middle of any call: the call finishes on the old
-    // tables, and the router is as new when it returns.
+// From an observer, in the middle of any call: the call finishes on the old
+// tables, and the router is as new when it returns.
+void resetFromObserver(const IKinematics& here) {
     int asked = 0;
     for (unsigned seed = 1; seed <= 300; ++seed) {
         FakeClock clock;
@@ -253,41 +251,43 @@ int main() {
         sameAsNew(r, rng, clock, here, seed);
     }
     CHECK(asked > 200);
+}
 
-    // What the lives above rarely meet, on one route: 9 through 2.
-    struct Route {
-        FakeClock clock;
-        LcgRng rng{1};
-        AntRouterLogic r{kSelf, Config{}, clock, rng};
-        Route() { clock.set(5.0); }
-        void learn() {
-            AntMessage back;
-            back.type = AntType::Reactive;
-            back.direction = AntDirection::Down;
-            back.src = 9;
-            back.dst = kSelf;
-            back.seqNum = static_cast<std::uint32_t>(clock.now() * 1000);
-            back.history.push(9, 0.002);
-            back.history.push(2, 0.002);
-            r.onReceiveAnt(back, 2);
+// What the lives above rarely meet, on one route: 9 through 2.
+struct Route {
+    FakeClock clock;
+    LcgRng rng{1};
+    AntRouterLogic r{kSelf, Config{}, clock, rng};
+    Route() { clock.set(5.0); }
+    void learn() {
+        AntMessage back;
+        back.type = AntType::Reactive;
+        back.direction = AntDirection::Down;
+        back.src = 9;
+        back.dst = kSelf;
+        back.seqNum = static_cast<std::uint32_t>(clock.now() * 1000);
+        back.history.push(9, 0.002);
+        back.history.push(2, 0.002);
+        r.onReceiveAnt(back, 2);
+    }
+    int breakLink() {  // the repair ants sent
+        int n = 0;
+        for (int i = 0; i < Config{}.txFailureThreshold; ++i) {
+            n += ants(r.reportTxFailure(2, 9), AntType::Repair);
         }
-        int breakLink() {  // the repair ants sent
-            int n = 0;
-            for (int i = 0; i < Config{}.txFailureThreshold; ++i) {
-                n += ants(r.reportTxFailure(2, 9), AntType::Repair);
-            }
-            return n;
-        }
-        static int ants(const std::vector<RouteDecision>& ds, AntType type) {
-            int n = 0;
-            for (const RouteDecision& d : ds) n += d.message && d.message->type == type;
-            return n;
-        }
-    };
+        return n;
+    }
+    static int ants(const std::vector<RouteDecision>& ds, AntType type) {
+        int n = 0;
+        for (const RouteDecision& d : ds) n += d.message && d.message->type == type;
+        return n;
+    }
+};
 
-    // A repair ant waits a retry interval after the last one for the same
-    // destination, but not after one of the old life; and the old life's repair
-    // has no packets left to discard.
+// A repair ant waits a retry interval after the last one for the same
+// destination, but not after one of the old life; and the old life's repair has
+// no packets left to discard.
+void repairsStartAnew() {
     for (bool reset : {false, true}) {
         Route x;
         x.learn();
@@ -302,9 +302,11 @@ int main() {
         x.learn();
         CHECK_EQ(x.breakLink(), reset ? 1 : 0);
     }
+}
 
-    // Reset by the observer of a neighbour that fell silent: the tick notes its
-    // link-failure message as sent, which must not silence the new life's.
+// Reset by the observer of a neighbour that fell silent: the tick notes its
+// link-failure message as sent, which must not silence the new life's.
+void resetInsideTick() {
     for (bool reset : {false, true}) {
         Route x;
         Watcher watcher;
@@ -317,9 +319,11 @@ int main() {
         x.learn();
         CHECK_EQ(Route::ants(x.r.reportNeighborLoss(2), AntType::LinkFail), reset ? 1 : 0);
     }
+}
 
-    // Reset by the observer of a data packet without a route: the discovery it
-    // starts must not hold back the new life's.
+// Reset by the observer of a data packet without a route: the discovery it
+// starts must not hold back the new life's.
+void resetInsideDataDecision() {
     for (bool reset : {false, true}) {
         Route x;
         Watcher watcher;
@@ -331,6 +335,16 @@ int main() {
         x.r.onDataPacket(9, kInvalidAddress, out);
         CHECK_EQ(Route::ants(out, AntType::Reactive), reset ? 1 : 0);
     }
+}
 
+}  // namespace
+
+int main() {
+    const Standing here;
+    resetIsAsNew(here);
+    resetFromObserver(here);
+    repairsStartAnew();
+    resetInsideTick();
+    resetInsideDataDecision();
     return RUN_TESTS();
 }
