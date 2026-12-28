@@ -1160,6 +1160,10 @@ Ptr<Ipv4Route> RoutingProtocol::RouteOutput(Ptr<Packet> /* p */, const Ipv4Heade
         route->SetSource(m_ipv4->SourceAddressSelection(ifIdx, dst));
         route->SetOutputDevice(dev);
         if (!m_sendingAnt) onDataDecision(ToCore(dst), RouteAction::Unicast);
+        if (IsDown()) {  // #1482: a trace sink took the node down
+            sockerr = Socket::ERROR_NOROUTETOHOST;
+            return nullptr;
+        }
         return route;
     }
 
@@ -1213,6 +1217,7 @@ bool RoutingProtocol::RouteInput(Ptr<const Packet> p, const Ipv4Header& header,
     if (m_ipv4->IsDestinationAddress(dst, iif)) {
         if (!lcb.IsNull()) {
             if (IsDataDatagram(p, header)) onDataDecision(ToCore(dst), RouteAction::Deliver);
+            if (IsDown()) return false;  // #1482: a trace sink took the node down
             lcb(p, header, iif);
         }
         return true;
@@ -1248,6 +1253,7 @@ bool RoutingProtocol::RouteInput(Ptr<const Packet> p, const Ipv4Header& header,
         route->SetSource(header.GetSource());
         route->SetOutputDevice(dev);
         onDataDecision(ToCore(dst), RouteAction::Unicast);
+        if (IsDown()) return false;  // #1482: a trace sink took the node down
         ucb(route, p, header);
         return true;
     }
@@ -1443,7 +1449,7 @@ void RoutingProtocol::FlushQueue(NodeAddress coreDest, bool newestReported) {
 
     std::vector<DeferredPacket> back;
     for (DeferredPacket& e : pending) {
-        NodeAddress next = m_logic->nextHopForData(coreDest);
+        NodeAddress next = IsDown() ? kInvalidAddress : m_logic->nextHopForData(coreDest);
         if (next == kInvalidAddress) {
             // Route vanished again; re-queue (below, in order, keeping its
             // first enqueue time and hold class).
@@ -1460,15 +1466,20 @@ void RoutingProtocol::FlushQueue(NodeAddress coreDest, bool newestReported) {
         route->SetSource(e.header.GetSource());
         route->SetOutputDevice(dev);
         if (!e.ucb.IsNull()) {
-            m_everRouted.insert(coreDest);         // #21: this dest has been routed
-            GetDeferredQueue()->NoteForwarded(e);  // #21: attribute this packet's hold
+            m_everRouted.insert(coreDest);  // #21: this dest has been routed
             if (!newestReported || &e != &pending.back()) {
                 onDataDecision(coreDest, RouteAction::Unicast);
             }
+            if (IsDown()) {  // #1482: a trace sink took the node down
+                back.push_back(std::move(e));
+                continue;
+            }
+            GetDeferredQueue()->NoteForwarded(e);  // #21: attribute this packet's hold
             e.ucb(route, e.packet, e.header);
         }
     }
     if (!back.empty()) GetDeferredQueue()->Requeue(std::move(back));
+    if (IsDown()) GetDeferredQueue()->Flush();  // lost as NodeDown, as the base does
 }
 
 void RoutingProtocol::DiscardQueue(NodeAddress coreDest) {
@@ -1691,6 +1702,7 @@ void RoutingProtocol::OnTxFailure(Ipv4Address /*neighbor*/, Mac48Address mac, Pt
         // Into the base's queue directly, not Defer: no discovery here, the
         // flush below retries at once.
         GetDeferredQueue()->Enqueue(entry);
+        if (IsDown()) GetDeferredQueue()->Flush();  // #1482: a trace sink took the node down
         FlushQueue(dataDest);
     }
 }
