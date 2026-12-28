@@ -39,6 +39,8 @@ docs_dir: docs
 # more moving part that a future docs_dir change would have to keep in step.
 hooks:
   - docs/tools/mkdocs_hooks.py
+  # After it: fails the build when two pages have one URL (#1491).
+  - docs/tools/one_page_per_url.py
 
 theme:
   name: material
