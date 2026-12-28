@@ -33,7 +33,7 @@ Each source file states its licence in an `SPDX-License-Identifier` line.
   or `.claude/`. CI enforces both rules, so the MIT option stays real.
 - **The C++ comparison harness stays GPL.** `routing-bench` is an ns-3
   module that builds only inside a GPL ns-3 tree, so an MIT option would buy
-  nothing there. It lives in swarm-routing/ns3-tools now, as do the `ns3_tool`
+  nothing there. It lives in swarm-routing/sim-tools now, as do the `ns3_tool`
   readers (`MIT OR GPL-2.0-only` there too); this repository fetches the
   release `ns3-tools.lock` pins and carries no copy (ns3-tools#29).
 - **Contributions** to the dual-licensed paths are accepted under both licences. Contributions

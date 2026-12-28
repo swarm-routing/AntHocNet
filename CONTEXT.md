@@ -166,7 +166,7 @@ These were latent in the original NS-2 module and are fixed in `core/`:
   CI-enforced (item 14).
 - **Agent tooling is script-first** (ADR-0014): benchmark parsing/A/B noise
   calls (`bench_parse`) and campaign-CSV summaries (`sweep_summary`) are the
-  `ns3_tool` readers of swarm-routing/ns3-tools, run at the release
+  `ns3_tool` readers of swarm-routing/sim-tools, run at the release
   `ns3-tools.lock` pins through `tools/ns3_tools.py run` (ns3-tools#29, which
   also moved the `routing-bench` harness there); shipped scripts in
   `tools/bench/` do scenario pre-flight + result-plausibility validation

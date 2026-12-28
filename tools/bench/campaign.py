@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Daniel Henrique Joppi
 """Read a committed campaign plan (#662, #905): plan, status, collect, verdicts.
 
-Campaigns run through `ns3-campaign` (swarm-routing/ns3-tools, its
+Campaigns run through `ns3-campaign` (swarm-routing/sim-tools, its
 change_plan.py, ported from this file). This tool dispatches nothing. It
 dispatched the legacy in-job build, where a cell built AntHocNet from the
 checkout inside a frozen ns-3 image (#867's old arm), until #907 retired that

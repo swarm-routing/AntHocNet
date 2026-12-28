@@ -59,8 +59,8 @@ jobs:
         run: tools/release/check-bundle.sh
       - name: The ns3-tools pin (swarm-routing/ns3-tools#29)
         # The harness and the readers (bench_parse, stats_util, ...) come from
-        # the swarm-routing/ns3-tools release ns3-tools.lock pins; their own
-        # self-tests (statistics, comparator view, ...) run in ns3-tools' CI.
+        # the swarm-routing/sim-tools release ns3-tools.lock pins; their own
+        # self-tests (statistics, comparator view, ...) run in sim-tools' CI.
         # Here: the tag still names the locked commit, and both release assets
         # still match the locked sha256.
         run: python3 tools/ns3_tools.py verify

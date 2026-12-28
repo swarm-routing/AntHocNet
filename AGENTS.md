@@ -35,7 +35,7 @@ swarm-core.lock  the swarm-core release (tag, commit, tarball sha256) core/ buil
 ns3/     anthocnet/ (the ns-3 module, on swarm-core's SwarmRoutingBase; it links contrib/swarm-core, which make install-ns3
          installs at the same release, or keeps with a warning when another installer put a different one there;
          ADR-0029) + satellite harnesses, baselines/<arm>/ (vendored arms), tools/
-ns3-tools.lock  the swarm-routing/ns3-tools release (tag, commit, sha256) the routing-bench harness and the ns3_tool readers come from (ns3-tools#29)
+ns3-tools.lock  the swarm-routing/sim-tools release (tag, commit, sha256) the routing-bench harness and the ns3_tool readers come from (ns3-tools#29)
 web/     (not tracked) the browser adapter + learn site, fetched from swarm-routing.github.io by tools/checks/fetch-site-web.sh (#850)
 tools/   shipped scripts: ns3_tools.py (fetches the ns3-tools pin; `run MODULE` runs a reader), swarm_core.py (the swarm-core release swarm-core.lock names: `module` for make install-ns3, `path` its core/), bench/ (scenario_check, campaigns, controls), checks/ (CI gates), release/
 docs/    architecture.md, porting-notes.md, adr/, benchmarks/ — full map in docs/README.md
@@ -54,7 +54,7 @@ make test VCPKG_ROOT=/path/to/vcpkg        # the same on swarm-core's vcpkg port
 make ns3-doctor   NS3DIR=/path/to/ns-3-dev # check the tree (##DOCTOR## line)
 make install-ns3  NS3DIR=/path/to/ns-3-dev # install onto a real NS-3 tree (BASELINES=0: alone)
 make clean                                 # remove core/build
-make test SWARM_CORE_DIR=../ns3-swarm-core/core   # offline / a local swarm-core instead of the pin
+make test SWARM_CORE_DIR=../swarm-core/core   # offline / a local swarm-core instead of the pin
 python3 tools/checks/check-swarm-core-dupes.py --gate --swarm-core "$(python3 tools/swarm_core.py path)"  # no primitive in both (CI gate, S9)
 ```
 
@@ -76,7 +76,7 @@ the core half locally first. Three facts that hold for every change:
   streams assigned through the node's `GetObject<…::RoutingProtocol>` (a
   helper's `AssignStreams` that casts `GetRoutingProtocol()` finds nothing
   behind the guard): ns-3.49 livelocks them without it (#843, NS3-001 in the org's
-  [ns-3 bug register](https://github.com/swarm-routing/ns3-tools/blob/main/docs/ns3-bugs.md)).
+  [ns-3 bug register](https://github.com/swarm-routing/sim-tools/blob/main/docs/ns3-bugs.md)).
   `tools/checks/check-icmp-guard.py` (CI gate, `make check`) fails on a site
   that bypasses it; a test of the livelock itself carries
   `// icmp-guard: unguarded on purpose (<reason>)`.
@@ -470,9 +470,9 @@ on what the row names.
 | Run / read benchmarks | `docs/benchmarks.md` and its index, `ns3/tools/` (run, charts, update) |
 | Inspect protocol internals | NS-3 trace sources and swarm-core's observer; core counters via `IRouterObserver` (`core/include/anthocnet/core/ports.h`) |
 | Run the benchmark campaign loop (dispatch → fetch → parse) | `benchmark-results` skill (SKILL.md documents the whole procedure) |
-| Run a campaign (cells × arms, throttled so PR CI keeps runners) | `ns3-campaign` (swarm-routing/ns3-tools) + a plan in `tools/bench/campaigns/` pinning `repo`, `source_sha`, `image`; the `benchmark-results` skill |
+| Run a campaign (cells × arms, throttled so PR CI keeps runners) | `ns3-campaign` (swarm-routing/sim-tools) + a plan in `tools/bench/campaigns/` pinning `repo`, `source_sha`, `image`; the `benchmark-results` skill |
 | Run the comparison harness, or add a protocol (arm) to it | [`docs/comparison-harness.md`](docs/comparison-harness.md), [ADR-0027](docs/adr/0027-the-comparison-harness-is-protocol-agnostic.md); the harness is ns3-tools' `routing-bench` at the `ns3-tools.lock` pin |
-| Find or suspect an upstream ns-3 bug (a stock arm hangs, crashes, or moves with unrelated code) | the org's register in swarm-routing/ns3-tools: [`docs/ns3-bugs.md`](https://github.com/swarm-routing/ns3-tools/blob/main/docs/ns3-bugs.md) (index, workarounds, upstream status) and [`docs/ns3-rcapa/`](https://github.com/swarm-routing/ns3-tools/tree/main/docs/ns3-rcapa) (one root-cause record per bug); a new one starts with its `[rcapa]` ticket there |
+| Find or suspect an upstream ns-3 bug (a stock arm hangs, crashes, or moves with unrelated code) | the org's register in swarm-routing/sim-tools: [`docs/ns3-bugs.md`](https://github.com/swarm-routing/sim-tools/blob/main/docs/ns3-bugs.md) (index, workarounds, upstream status) and [`docs/ns3-rcapa/`](https://github.com/swarm-routing/sim-tools/tree/main/docs/ns3-rcapa) (one root-cause record per bug); a new one starts with its `[rcapa]` ticket there |
 | Compare benchmark A/B runs (deltas + noise verdict) | `benchmark-results` skill (`python3 tools/ns3_tools.py run bench_parse`: ns3-tools' reader at the pin) |
 | Build, test or screenshot the learn site | the `learn-site` skill in `swarm-routing/swarm-routing.github.io` (parity, smoke, README figures) |
 | Change the site's top bar, places or the docs/API look | the site repo's `site/anthocnet/shell/`, `docs/places/`, the nav in `mkdocs.yml` |

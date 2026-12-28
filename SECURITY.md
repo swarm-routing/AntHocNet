@@ -80,7 +80,7 @@ gh attestation verify anthocnet-ns3-modules-X.Y.Z.tar.gz --repo swarm-routing/An
 ```
 
 The comparison harness (`routing-bench-<ver>.tar.gz`) and the `ns3_tool`
-readers are swarm-routing/ns3-tools release assets, verified against that
+readers are swarm-routing/sim-tools release assets, verified against that
 repository (its SECURITY.md). This repository uses the release named in
 `ns3-tools.lock`. `tools/ns3_tools.py` (which `make install-ns3` calls) checks
 both assets against the sha256 recorded there when it downloads them, and

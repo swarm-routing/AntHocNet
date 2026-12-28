@@ -7,7 +7,7 @@ adapter shipped through v1.9.0 and was removed in v2.0.0 —
 [ADR-0023](adr/0023-one-core-one-simulator-adapter.md).)
 
 ```
-   swarm-core core/ (swarm-routing/ns3-swarm-core, MIT OR GPL-2.0-only)
+   swarm-core core/ (swarm-routing/swarm-core, MIT OR GPL-2.0-only)
    ports, RouteDecision, VisitedPath/Hop, DedupHistory, WireWriter/Reader,
    PheromoneTable, ILinkMetric, EnergyMetric   (release in swarm-core.lock)
                                  ^
@@ -293,7 +293,7 @@ The adapters do only what is intrinsically simulator-specific:
 The comparison harness is not part of the adapter: it measures the adapter
 beside other protocols. Since v2.6.0 it is its own ns-3 module,
 `routing-bench` (`routing-compare`, alias `anthocnet-compare`), since v2.7.0
-maintained in [swarm-routing/ns3-tools](https://github.com/swarm-routing/ns3-tools)
+maintained in [swarm-routing/sim-tools](https://github.com/swarm-routing/sim-tools)
 at the release `ns3-tools.lock` pins, and AntHocNet
 reaches it as one arm among others, through `helper/anthocnet-bench-arms.cc`
 ([ADR-0027](adr/0027-the-comparison-harness-is-protocol-agnostic.md)). How to

@@ -285,7 +285,7 @@ batch that puts other PRs above the bump still releases the bump commit
 [`.github/workflows/quality.yml`](.github/workflows/quality.yml) runs on every
 push to `main` and every PR that changes more than prose. It measures coverage
 of AntHocNet's own C++ (the core and the ns-3 module; not `ns3/baselines/`, and
-not the routing-bench harness, which swarm-routing/ns3-tools measures) under the core's unit tests and the module's `test.py`
+not the routing-bench harness, which swarm-routing/sim-tools measures) under the core's unit tests and the module's `test.py`
 suites, uploads it to [Codecov](https://codecov.io/gh/swarm-routing/AntHocNet)
 ([`.codecov.yml`](.codecov.yml): project status within 1% of the base, 80% on
 the patch), and runs a [SonarQube Cloud](https://sonarcloud.io/summary/new_code?id=swarm-routing_AntHocNet)
