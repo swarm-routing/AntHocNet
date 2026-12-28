@@ -341,9 +341,9 @@ struct Config {
     /// repair succeeds. With the gate, the initial note is not sent, and the
     /// note after a failed repair is, on the first maintenance tick after the
     /// wait (one tick is helloInterval, times up to 1 + TimerJitter in ns-3).
-    /// Without it, the note after a failed repair goes out only if
-    /// linkfailNotifyInterval, started by the initial note, has passed. The
-    /// interval counts from the break in both cases; [1] has none. Destinations
+    /// linkfailNotifyInterval, which [1] does not have, delays a held-back note
+    /// that falls inside it. Without the gate, the note after a failed repair is
+    /// dropped if it falls inside the interval the initial note started. Destinations
     /// not under repair are advertised at once. Default off: byte-identical
     /// when off.
     bool deferRepairNote = false;

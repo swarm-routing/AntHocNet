@@ -155,6 +155,7 @@ std::vector<RouteDecision> AntRouterLogic::onMaintenanceTick() {
         // Ablation gate: the DiscardPending above is the packets' fate and
         // always happens; only the deferred notification is suppressed.
         if (!config_.enableLinkFail) continue;
+        if (heldNotes_.count(dest) != 0) continue;  // #1465: sent below
 
         // Same origin cooldown as reportNeighborLoss (issue #20): the break
         // that armed this repair usually already advertised dest's loss.
@@ -165,25 +166,47 @@ std::vector<RouteDecision> AntRouterLogic::onMaintenanceTick() {
                 ++linkfailOriginsSuppressed_;
                 continue;
             }
-            // #1465: a note that was held back counts from its break, as one
-            // sent at once does, so the next break is not silenced for longer.
-            const auto broke = lastRepair_.find(dest);
-            lastLinkfailNotify_[dest] =
-                config_.deferRepairNote && broke != lastRepair_.end() ? broke->second : now;
+            lastLinkfailNotify_[dest] = now;
         }
 
-        AntMessage note;
-        note.type = AntType::LinkFail;
-        note.direction = AntDirection::Up;
-        note.src = address_;
-        note.dst = kInvalidAddress;
-        note.seqNum = nextSeq();
-        note.timeStart = now;
-        note.broadcastBudget = config_.repairMaxBroadcasts;
-        note.helloDests.push_back({dest, 0.0});  // repair failed: no path left
-        out.push_back(broadcastForward(std::move(note)));
+        out.push_back(noPathNote(dest));
+    }
+
+    // #1465: a note held back for a repair is due once that repair is over. It
+    // waits out the origin cooldown instead of being lost to it, and a usable
+    // route makes it needless.
+    for (auto it = heldNotes_.begin(); it != heldNotes_.end();) {
+        const NodeAddress dest = *it;
+        if (table_.bestRegular(dest) > config_.minPheromone) {
+            it = heldNotes_.erase(it);
+            continue;
+        }
+        const auto sent = lastLinkfailNotify_.find(dest);
+        const bool cooling = config_.linkfailNotifyInterval > 0.0 &&
+                             sent != lastLinkfailNotify_.end() &&
+                             now - sent->second < config_.linkfailNotifyInterval;
+        if (cooling || repairDeadline_.count(dest) != 0) {
+            ++it;
+            continue;
+        }
+        if (config_.linkfailNotifyInterval > 0.0) lastLinkfailNotify_[dest] = now;
+        out.push_back(noPathNote(dest));
+        it = heldNotes_.erase(it);
     }
     return out;
+}
+
+RouteDecision AntRouterLogic::noPathNote(NodeAddress dest) {
+    AntMessage note;
+    note.type = AntType::LinkFail;
+    note.direction = AntDirection::Up;
+    note.src = address_;
+    note.dst = kInvalidAddress;
+    note.seqNum = nextSeq();
+    note.timeStart = clock_.now();
+    note.broadcastBudget = config_.repairMaxBroadcasts;
+    note.helloDests.push_back({dest, 0.0});  // repair failed: no path left
+    return broadcastForward(std::move(note));
 }
 
 RouteDecision AntRouterLogic::broadcastForward(AntMessage&& ant) {
@@ -282,7 +305,10 @@ std::vector<RouteDecision> AntRouterLogic::reportNeighborLoss(NodeAddress n,
         // #1465: a repair for this destination starts now; onMaintenanceTick
         // sends the note if it fails. Before the cooldown, which must not start
         // for a note that was not sent.
-        if (pr.first == repairing && after <= config_.minPheromone) continue;
+        if (pr.first == repairing && after <= config_.minPheromone) {
+            heldNotes_.insert(pr.first);
+            continue;
+        }
         // Origin cooldown (issue #20): under link flapping, re-advertising the
         // same destination every evict/re-learn cycle is what turns breaks into
         // a notification storm; neighbours already applied the first note.
@@ -295,6 +321,7 @@ std::vector<RouteDecision> AntRouterLogic::reportNeighborLoss(NodeAddress n,
             }
             lastLinkfailNotify_[pr.first] = now;
         }
+        heldNotes_.erase(pr.first);  // #1465: this note says it
         note.helloDests.push_back({pr.first, after});
     }
     if (note.helloDests.empty()) return {};
@@ -1001,10 +1028,8 @@ std::vector<RouteDecision> AntRouterLogic::onReceiveAnt(AntMessage&& incoming,
     reinforceFromBackAnt(ant);
     // A backward ant from `src` just restored a route to it, so any local
     // repair waiting on that destination has succeeded ([1] §3.5, D6). With the
-    // note held back (#1465) it is still due unless the route is usable.
-    if (!config_.deferRepairNote || table_.bestRegular(ant.src) > config_.minPheromone) {
-        repairDeadline_.erase(ant.src);
-    }
+    // note held back (#1465), heldNotes_ still sends it if the route is not usable.
+    repairDeadline_.erase(ant.src);
     if (config_.enableRetryBudget) endRetries(ant.src);
 
     if (ant.dst == address_) {

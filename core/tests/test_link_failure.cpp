@@ -565,28 +565,37 @@ int main() {
             weak.onReceiveAnt(back, /*prevHop*/ 6);
             CHECK(weak.table().bestRegular(9) > 0.0);
             CHECK(weak.table().bestRegular(9) <= cfgW.minPheromone);
-            clockW.advance(cfgW.repairWaitFactor / 4.0);
-            CHECK(noted(weak.onMaintenanceTick(), 9));
+            // The ant ended the wait, so nothing is discarded, as with the
+            // switch off; only the note is left.
+            const auto due = weak.onMaintenanceTick();
+            CHECK(noted(due, 9));
+            for (const RouteDecision& d : due) CHECK(d.action != RouteAction::DiscardPending);
         }
 
-        // The #20 cooldown counts from the break, as when the note goes out at
-        // once: holding the note back must not silence the next break longer.
+        // The #20 cooldown delays the note of a second failed repair; it does
+        // not swallow it, and two notes stay linkfailNotifyInterval apart.
         {
             FakeClock clockC;
             AntRouterLogic late(/*addr*/ 0, cfgF, clockC, rng);
-            const double breakAt = clockC.now();
             late.learnNeighbor(5);
             late.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 5, 2.0);
             late.reportTxFailure(/*next*/ 5, /*dataDest*/ 9);
             clockC.advance(cfgF.repairWaitFactor / 2.0 + 0.01);
             CHECK(noted(late.onMaintenanceTick(), 9));
+            const double sentAt = clockC.now();
 
             late.learnNeighbor(6);
             late.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 6, 4.0);
-            clockC.advance(breakAt + cfgF.linkfailNotifyInterval - 0.1 - clockC.now());
+            clockC.advance(cfgF.reactiveRetryInterval);
             CHECK(!noted(late.reportTxFailure(/*next*/ 6, /*dataDest*/ 9), 9));
             clockC.advance(cfgF.repairWaitFactor / 4.0 + 0.01);
+            CHECK(!noted(late.onMaintenanceTick(), 9));  // failed, but too soon
+            clockC.advance(sentAt + cfgF.linkfailNotifyInterval - 0.01 - clockC.now());
+            CHECK(!noted(late.onMaintenanceTick(), 9));
+            clockC.advance(0.02);
             CHECK(noted(late.onMaintenanceTick(), 9));
+            clockC.advance(cfgF.linkfailNotifyInterval + 0.01);
+            CHECK(!noted(late.onMaintenanceTick(), 9));  // once
         }
     }
 
