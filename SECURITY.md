@@ -54,14 +54,16 @@ signatures do not verify never goes out.
 `anthocnet-X.Y.Z.zip`, `anthocnet-ns3-modules-X.Y.Z.tar.gz`,
 `anthocnet-X.Y.Z.spdx.json`, `anthocnet-X.Y.Z.bakeconf.xml`,
 `anthocnet-X.Y.Z.provenance.sigstore.json` and `anthocnet-X.Y.Z.intoto.jsonl`
-(not the two `.sha256` files below). `--ignore-missing` checks those you
-downloaded and skips the rest; each file it prints as `OK` was checked. The
-bundle and the module tarball also have their own checksum files,
+(not the two `.sha256` files below). Check each file you downloaded by its
+name, as below: the command fails if that file is missing, renamed or changed.
+`sha256sum -c SHA256SUMS --ignore-missing` does not: it passes without checking
+the archive when any other listed file is present. The bundle and the module
+tarball also have their own checksum files,
 `anthocnet-X.Y.Z.zip.sha256` and `anthocnet-ns3-modules-X.Y.Z.tar.gz.sha256`,
 and the bundle's digest is in the release body.
 
 ```bash
-sha256sum -c SHA256SUMS --ignore-missing
+grep ' anthocnet-X.Y.Z.zip$' SHA256SUMS | sha256sum -c -
 sha256sum -c anthocnet-X.Y.Z.zip.sha256
 ```
 

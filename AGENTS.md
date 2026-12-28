@@ -64,7 +64,7 @@ An NS-3 build needs an external simulator tree, so an adapter change is
 validated through CI: push a branch, open a PR, read the job results; validate
 the core half locally first. Three facts that hold for every change:
 
-- coverage (`core-coverage`, `quality.yml`, Codecov, SonarQube Cloud) is
+- coverage (`quality.yml`, Codecov, SonarQube Cloud) is
   report-only, with no threshold (#162): a map of untested paths, not a number
   to chase;
 - a published number pins an ns3-dev digest and a campaign-image digest, never
