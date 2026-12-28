@@ -251,10 +251,10 @@ Ptr<Ipv4Route> RoutingBase::RouteOutput(Ptr<Packet> p, const Ipv4Header& header,
 }
 
 bool RoutingBase::RouteInput(Ptr<const Packet> p, const Ipv4Header& header,
-                             Ptr<const NetDevice> idev, ADAPTIVE_RI_CB(UnicastForwardCallback) ucb,
-                             ADAPTIVE_RI_CB(MulticastForwardCallback) mcb,
-                             ADAPTIVE_RI_CB(LocalDeliverCallback) lcb,
-                             ADAPTIVE_RI_CB(ErrorCallback) ecb) {
+                             Ptr<const NetDevice> idev, const UnicastForwardCallback& ucb,
+                             const MulticastForwardCallback& mcb,
+                             const LocalDeliverCallback& lcb,
+                             const ErrorCallback& ecb) {
     if (m_sockets.empty()) {
         return false;
     }
@@ -608,7 +608,7 @@ bool RoutingBase::MapMacToIp(const Mac48Address& mac, Ipv4Address& out) const {
     return false;
 }
 
-void RoutingBase::NotifyTxError(WifiMacDropReason reason, Ptr<const ADAPTIVE_WIFI_MPDU> mpdu) {
+void RoutingBase::NotifyTxError(WifiMacDropReason reason, Ptr<const WifiMpdu> mpdu) {
     if (m_sockets.empty() || !mpdu || reason != WIFI_MAC_DROP_REACHED_RETRY_LIMIT) {
         return;  // only a retry-limit drop is a broken link; the rest is congestion
     }

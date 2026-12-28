@@ -712,7 +712,7 @@ void RoutingProtocol::NotifyTxDequeue(uint32_t interface, Ptr<const Packet>) {
     st.backlogAtLastDequeue = st.queue && st.queue->GetNPackets() > 0;
 }
 
-void RoutingProtocol::NotifyAckedMpdu(Ptr<const AHN_WIFI_MPDU>) {
+void RoutingProtocol::NotifyAckedMpdu(Ptr<const WifiMpdu>) {
     // A valid pure-service sample is the spacing between two consecutive
     // successful transmissions during which the MAC never idled — i.e. the
     // queue was still non-empty at the previous ack.
@@ -1196,10 +1196,9 @@ bool IsDataDatagram(Ptr<const Packet> p, const Ipv4Header& header) {
 }  // namespace
 
 bool RoutingProtocol::RouteInput(Ptr<const Packet> p, const Ipv4Header& header,
-                                 Ptr<const NetDevice> idev, AHN_RI_CB(UnicastForwardCallback) ucb,
-                                 AHN_RI_CB(MulticastForwardCallback) /* mcb */,
-                                 AHN_RI_CB(LocalDeliverCallback) lcb,
-                                 AHN_RI_CB(ErrorCallback) ecb) {
+                                 Ptr<const NetDevice> idev, const UnicastForwardCallback& ucb,
+                                 const MulticastForwardCallback& /* mcb */,
+                                 const LocalDeliverCallback& lcb, const ErrorCallback& ecb) {
     if (!m_logic || m_ifaces.empty() || IsDown()) return false;
 
     // Ipv4L3Protocol passes the same bound callbacks on every call; cache them

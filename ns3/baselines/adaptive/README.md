@@ -185,11 +185,7 @@ gives the report's smallest control load and best delay together.
 
 ## ns-3 version notes
 
-`CMakeLists.txt` defines `ADAPTIVE_NS3_ROUTEINPUT_BYVALUE` (ns-3 ≤ 3.36:
-`RouteInput` callbacks by value, `WifiMacQueueItem`) and
-`ADAPTIVE_NS3_SCOPED_TEST_ENUMS` (≥ 3.42), the gpsr/oracle pattern. The
-public header falls back to probing `ns3/wifi-mpdu.h` for out-of-module
-includers. The unit tests (`./test.py -s adaptive`) check the table
+The module needs ns-3.46 or later and has no version gates. The unit tests (`./test.py -s adaptive`) check the table
 arithmetic, the selection rules and the header round trip against
 hand-computed values, and BeeAdHoc's route rating, forager store and packet
 formats the same way.

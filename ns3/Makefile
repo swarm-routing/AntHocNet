@@ -68,10 +68,8 @@ install: require-ns3dir
 	cp $(ANT)/helper/*.h  $(ANT)/helper/*.cc  "$(DEST)/helper/"
 	cp $(ANT)/examples/*.cc "$(DEST)/examples/"
 	cp $(ANT)/examples/CMakeLists.txt "$(DEST)/examples/"
-	cp $(ANT)/examples/wscript "$(DEST)/examples/" 2>/dev/null || true
 	cp $(ANT)/test/*.cc   "$(DEST)/test/"
 	cp $(ANT)/CMakeLists.txt "$(DEST)/"
-	cp $(ANT)/wscript "$(DEST)/" 2>/dev/null || true
 	# Shared algorithm core (headers + sources compiled into the module).
 	mkdir -p "$(DEST)/core/include/anthocnet/core" "$(DEST)/core/src"
 	cp $(CORE)/include/anthocnet/core/*.h "$(DEST)/core/include/anthocnet/core/"

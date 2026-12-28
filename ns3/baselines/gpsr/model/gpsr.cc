@@ -272,8 +272,8 @@ RoutingProtocol::RestoreTransport (Ptr<Packet> p, const UdpHeader &udp, bool str
 }
 
 bool RoutingProtocol::RouteInput (Ptr<const Packet> p, const Ipv4Header &header, Ptr<const NetDevice> idev,
-                                  GPSR_RI_CB (UnicastForwardCallback) ucb, GPSR_RI_CB (MulticastForwardCallback) mcb,
-                                  GPSR_RI_CB (LocalDeliverCallback) lcb, GPSR_RI_CB (ErrorCallback) ecb)
+                                  const UnicastForwardCallback &ucb, const MulticastForwardCallback &mcb,
+                                  const LocalDeliverCallback &lcb, const ErrorCallback &ecb)
 {
 
 NS_LOG_FUNCTION (this << p->GetUid () << header.GetDestination () << idev->GetAddress ());
@@ -711,7 +711,7 @@ RoutingProtocol::NotifyInterfaceUp (uint32_t interface)
 
 
 void
-RoutingProtocol::NotifyTxError (WifiMacDropReason reason, Ptr<const GPSR_WIFI_MPDU> mpdu)
+RoutingProtocol::NotifyTxError (WifiMacDropReason reason, Ptr<const WifiMpdu> mpdu)
 {
   if (!m_ipv4 || m_socketAddresses.empty () || !mpdu)
     {

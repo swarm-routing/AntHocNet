@@ -36,18 +36,6 @@
 #include "ns3/aomdv-id-cache.h"
 #include "ns3/test.h"
 
-// TestSuite/TestCase enums became scoped (enum class) in ns-3.42 and the
-// unscoped aliases were removed in ns-3.47. AOMDV_NS3_SCOPED_TEST_ENUMS is
-// defined by the module's CMakeLists for ns-3 >= 3.42 (same pattern as the
-// anthocnet module's ANTHOCNET_NS3_SCOPED_TEST_ENUMS).
-#ifdef AOMDV_NS3_SCOPED_TEST_ENUMS
-#define AOMDV_TEST_TYPE_UNIT TestSuite::Type::UNIT
-#define AOMDV_TEST_QUICK     TestCase::Duration::QUICK
-#else
-#define AOMDV_TEST_TYPE_UNIT UNIT
-#define AOMDV_TEST_QUICK     TestCase::QUICK
-#endif
-
 namespace ns3 {
 namespace aomdv {
 
@@ -134,9 +122,9 @@ IdCacheTest::CheckTimeout3 ()
 class IdCacheTestSuite : public TestSuite
 {
 public:
-  IdCacheTestSuite () : TestSuite ("aomdv-routing-id-cache", AOMDV_TEST_TYPE_UNIT)
+  IdCacheTestSuite () : TestSuite ("aomdv-routing-id-cache", TestSuite::Type::UNIT)
   {
-    AddTestCase (new IdCacheTest, AOMDV_TEST_QUICK);
+    AddTestCase (new IdCacheTest, TestCase::Duration::QUICK);
   }
 } g_idCacheTestSuite; ///< the test suite
 

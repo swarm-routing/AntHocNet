@@ -36,30 +36,6 @@ if(EXISTS ${PROJECT_SOURCE_DIR}/contrib/swarm-core/core/swarm-ports.h)
   include_directories($<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/contrib/swarm-core/core>)
 endif()
 
-# Adapt to ns-3 API drift by release. NS3_VER is set by ns-3 (e.g. "3.41");
-# anything non-numeric (e.g. "3-dev") falls through to the modern defaults.
-# The floor is ns-3.46 (the core is C++23, swarm-routing/ns3-swarm-core#14), so
-# the branches below 3.46 no longer run anywhere supported; they are kept as
-# they were until a cleanup removes them with the macros they define.
-# These definitions are directory-scoped, so the library, the examples/
-# subdirectory and the test target all see a consistent API.
-#  - RouteInput callbacks went from by-value to const-reference in ns-3.37.
-#  - TestSuite/TestCase enums became scoped (enum class) in ns-3.42, and the
-#    deprecated unscoped aliases were removed in ns-3.47.
-#  - WifiMacQueueItem was renamed to WifiMpdu (header wifi-mac-queue-item.h ->
-#    wifi-mpdu.h) in ns-3.37; the WifiMac "DroppedMpdu" trace carries this type.
-if(NS3_VER MATCHES "^3\\.([0-9]+)")
-  if(CMAKE_MATCH_1 LESS 37)
-    add_compile_definitions(ANTHOCNET_NS3_ROUTEINPUT_BYVALUE)
-    add_compile_definitions(ANTHOCNET_NS3_WIFI_QUEUE_ITEM)
-  endif()
-  if(CMAKE_MATCH_1 GREATER_EQUAL 42)
-    add_compile_definitions(ANTHOCNET_NS3_SCOPED_TEST_ENUMS)
-  endif()
-else()
-  add_compile_definitions(ANTHOCNET_NS3_SCOPED_TEST_ENUMS)
-endif()
-
 # ADR-0027 (#768): AntHocNet's arm of the comparison harness, compiled in only
 # when routing-bench is installed and enabled beside it (make install-ns3
 # without BASELINES=0). The library is named through a variable, not written

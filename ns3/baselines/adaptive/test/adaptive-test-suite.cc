@@ -21,16 +21,6 @@
 
 #include <cmath>
 
-// TestSuite/TestCase enums became scoped (enum class) in ns-3.42 and the
-// unscoped aliases were removed in ns-3.47 (the oracle module's pattern).
-#ifdef ADAPTIVE_NS3_SCOPED_TEST_ENUMS
-#define ADAPTIVE_TEST_TYPE_UNIT TestSuite::Type::UNIT
-#define ADAPTIVE_TEST_QUICK TestCase::Duration::QUICK
-#else
-#define ADAPTIVE_TEST_TYPE_UNIT UNIT
-#define ADAPTIVE_TEST_QUICK TestCase::QUICK
-#endif
-
 namespace ns3 {
 namespace adaptive {
 
@@ -312,16 +302,16 @@ private:
 
 class AdaptiveTestSuite : public TestSuite {
 public:
-    AdaptiveTestSuite() : TestSuite("adaptive", ADAPTIVE_TEST_TYPE_UNIT) {
+    AdaptiveTestSuite() : TestSuite("adaptive", TestSuite::Type::UNIT) {
 #ifdef ADAPTIVE_WITH_ROUTING_BENCH
-        AddTestCase(new ArmNamesTest, ADAPTIVE_TEST_QUICK);
+        AddTestCase(new ArmNamesTest, TestCase::Duration::QUICK);
 #endif
-        AddTestCase(new PheromoneDecayTest, ADAPTIVE_TEST_QUICK);
-        AddTestCase(new SelectionTest, ADAPTIVE_TEST_QUICK);
-        AddTestCase(new HeaderTest, ADAPTIVE_TEST_QUICK);
-        AddTestCase(new BeeRatingTest, ADAPTIVE_TEST_QUICK);
-        AddTestCase(new ForagerStoreTest, ADAPTIVE_TEST_QUICK);
-        AddTestCase(new BeePacketTest, ADAPTIVE_TEST_QUICK);
+        AddTestCase(new PheromoneDecayTest, TestCase::Duration::QUICK);
+        AddTestCase(new SelectionTest, TestCase::Duration::QUICK);
+        AddTestCase(new HeaderTest, TestCase::Duration::QUICK);
+        AddTestCase(new BeeRatingTest, TestCase::Duration::QUICK);
+        AddTestCase(new ForagerStoreTest, TestCase::Duration::QUICK);
+        AddTestCase(new BeePacketTest, TestCase::Duration::QUICK);
     }
 };
 

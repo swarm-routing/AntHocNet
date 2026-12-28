@@ -28,7 +28,7 @@ the spike verdict recorded on that issue.
   fixes were not merged; where this port fixes something PA-GPSR also fixed,
   the fix is re-derived (noted per file).
 
-## Port changes (ns-3.29 → ns-3.36–3.48)
+## Port changes (ns-3.29 → ns-3.46+)
 
 The three faults named by the #296 spike verdict:
 
@@ -75,10 +75,8 @@ Mechanical/compile changes, each marked `Port change`/`Port fix` in place:
 - Removed API: `Ipv4Address::IsEqual` → `==`; the two call sites also
   dereferenced the `end()` iterator when the address was absent
   (`gpsr-ptable.cc AddEntry`, `isNeighbour`).
-- Version gates in `CMakeLists.txt`, mirroring the anthocnet module:
-  `GPSR_NS3_ROUTEINPUT_BYVALUE` (RouteInput callbacks by value ≤ 3.36) and
-  `GPSR_NS3_WIFI_QUEUE_ITEM` (WifiMacQueueItem vs WifiMpdu in the
-  `DroppedMpdu` trace, ≤ 3.36).
+- Newer API (the module needs ns-3.46 or later): `RouteInput`'s callbacks are
+  const references and the `DroppedMpdu` trace carries `WifiMpdu`.
 - The `LocationServiceName` enum attribute is gone with the location-service
   module (GOD was the only implemented value; RLS printed "not yet
   implemented"). Sidesteps the `MakeEnumAccessor` template drift entirely.

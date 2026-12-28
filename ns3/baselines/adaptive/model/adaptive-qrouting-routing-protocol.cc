@@ -172,7 +172,7 @@ void QRoutingProtocol::OnDataForwarded(Ptr<const Packet> p, const Ipv4Header& he
     }
 }
 
-void QRoutingProtocol::NotifyAcked(Ptr<const ADAPTIVE_WIFI_MPDU> mpdu) {
+void QRoutingProtocol::NotifyAcked(Ptr<const WifiMpdu> mpdu) {
     if (!mpdu) {
         return;
     }
