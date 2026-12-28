@@ -315,6 +315,8 @@ private:
 
     // timers
     void HelloTimerExpire();
+    /// #204: refreshes the peers heard on every point-to-point interface that is up.
+    void RefreshP2pPeers();
     void ProactiveTimerExpire();
     /// Issue #21: re-flood a reactive forward ant for every destination with
     /// data still waiting in the pending queue but no route. onDataPacket only
