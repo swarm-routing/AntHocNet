@@ -7,6 +7,7 @@ Detail pages and generated figures behind the [benchmark index](../benchmarks.md
 ```
 docs/benchmarks.md            index: cross-scenario summary table + links (generated block)
 docs/benchmarks/
+  pages.md                    this page
   metrics.md                  metric definitions and their caveats
   methodology.md              reproduce commands, taxonomy & sweeps, build profiles,
                               validation anchors

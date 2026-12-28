@@ -1,7 +1,7 @@
 # Benchmark data
 
 The raw measurements behind every published number (#615). The pages that
-explain them live in [`docs/benchmarks/`](../docs/benchmarks/README.md); the
+explain them live in [`docs/benchmarks/`](../docs/benchmarks/pages.md); the
 charts are drawn from these files by
 [`ns3/tools/family-charts.py`](../ns3/tools/family-charts.py) and committed
 next to the pages.
