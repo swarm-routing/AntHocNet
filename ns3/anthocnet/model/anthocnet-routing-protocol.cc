@@ -840,13 +840,15 @@ void RoutingProtocol::DoDispose() {
 // failed transmission (docs/fidelity.md, "Known deviations").
 void RoutingProtocol::DoNodeShutdown() {
     ++m_downs;
+    // Without the observer: a trace sink that hears of it could start the node
+    // before the base has finished taking it down, which would leave it down with
+    // its timers running. DoNodeStart reports the empty tables.
+    if (m_logic) m_logic->setObserver(nullptr);
     Forget();
+    if (m_logic) m_logic->setObserver(this);
 }
 
-void RoutingProtocol::DoNodeCrash() {
-    ++m_downs;
-    Forget();
-}
+void RoutingProtocol::DoNodeCrash() { DoNodeShutdown(); }
 
 void RoutingProtocol::DoNodeStart() {
     // Again: the MAC and the PHY may have reported something meanwhile, and the
@@ -1429,8 +1431,10 @@ void RoutingProtocol::DeferredRouteOutput(Ptr<const Packet> p, const Ipv4Header&
                                           UnicastForwardCallback ucb, ErrorCallback ecb) {
     // The base holds it in the class HoldClassFor names, then calls
     // StartDiscovery: the core's onDataPacket.
-    m_downsAtDefer = m_downs;
+    // A sink called on the way may defer a packet of its own: give the count back.
+    const uint64_t outer = std::exchange(m_downsAtDefer, m_downs);
     Defer(p, header, ucb, ecb);
+    m_downsAtDefer = outer;
 }
 
 void RoutingProtocol::StartDiscovery(Ipv4Address dst) {

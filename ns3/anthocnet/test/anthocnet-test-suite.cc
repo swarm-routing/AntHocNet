@@ -1988,6 +1988,11 @@ private:
         }
         m_relay = DynamicCast<ns3::anthocnet::RoutingProtocol>(
             nodes.Get(1)->GetObject<Ipv4>()->GetRoutingProtocol());
+        // A sink that starts the node as soon as it sees it down: the empty
+        // tables are not reported until the node is up.
+        m_relay->TraceConnectWithoutContext("StateSize",
+                                            MakeCallback(&RelayRestartTestCase::StateSize, this));
+        m_relay->TraceConnectWithoutContext("Tx", MakeCallback(&RelayRestartTestCase::Ant, this));
 
         const uint16_t port = 9;
         Ptr<Socket> rx = Socket::CreateSocket(nodes.Get(2), UdpSocketFactory::GetTypeId());
@@ -2003,8 +2008,9 @@ private:
         lifecycle.Schedule(Seconds(12.03), nodes.Get(1), m_op);
         lifecycle.Schedule(Seconds(17.03), nodes.Get(1), SwarmLifecycleOp::Start);
         std::vector<int> routes;  // the relay's, before, down, and just restarted
+        std::vector<uint32_t> entries;
         for (double t : {12.02, 14.0, 17.0300001}) {
-            Simulator::Schedule(Seconds(t), [this, &routes, ifs]() {
+            Simulator::Schedule(Seconds(t), [this, &routes, &entries, ifs]() {
                 int n = 0;
                 for (uint32_t dest : {0, 2}) {
                     for (uint32_t next : {0, 2}) {
@@ -2015,6 +2021,7 @@ private:
                     }
                 }
                 routes.push_back(n);
+                entries.push_back(m_entries);
             });
         }
         Simulator::Stop(Seconds(31.0));
@@ -2032,6 +2039,7 @@ private:
             NS_TEST_EXPECT_MSG_GT(routes[0], 0, "the relay had no route to forget");
             NS_TEST_EXPECT_MSG_EQ(routes[1], 0, "the relay kept a route while it was down");
             NS_TEST_EXPECT_MSG_EQ(routes[2], 0, "a route outlived the restart");
+            NS_TEST_EXPECT_MSG_EQ(entries[2], 0u, "the restart did not report empty tables");
             NS_TEST_EXPECT_MSG_GT(received(6.0, 12.0), 50u, "delivery before");
             NS_TEST_EXPECT_MSG_EQ(received(12.1, 17.0), 0u, "delivery without a relay");
             NS_TEST_EXPECT_MSG_GT(received(20.0, 31.0), 90u, "delivery did not recover");
@@ -2040,6 +2048,13 @@ private:
         return m_log.str();
     }
 
+    void StateSize(uint32_t entries, uint32_t) {
+        if (m_relay->IsDown()) m_relay->Start();
+        m_entries = entries;
+    }
+    void Ant(uint8_t, uint8_t, bool) {
+        if (m_relay->IsDown()) ++m_downSends;
+    }
     static void Send(Ptr<Socket> s) { s->Send(Create<Packet>(64)); }
     void Receive(Ptr<Socket> s) {
         while (s->Recv()) m_received.push_back(Simulator::Now().GetSeconds());
@@ -2056,6 +2071,7 @@ private:
     std::ostringstream m_log;
     std::vector<double> m_received;
     uint32_t m_downSends = 0;
+    uint32_t m_entries = 0;
 };
 
 // #974 — a packet held at a node that goes down, with its interfaces still up, is
