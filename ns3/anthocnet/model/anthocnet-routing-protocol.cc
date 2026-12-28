@@ -1566,6 +1566,7 @@ void RoutingProtocol::RecvStrayAnt(Ptr<Socket> socket) {
         const Ipv4Address sender = InetSocketAddress::ConvertFrom(from).GetIpv4();
         const int32_t i = m_ipv4->GetInterfaceForDevice(socket->GetBoundNetDevice());
         if (!m_logic || IsDown() || i < 0 || m_ipv4->GetInterfaceForAddress(sender) >= 0) continue;
+        if (!m_deliverStrayAnts && m_strayAntTrace.IsEmpty()) continue;  // nobody asks
         // Through the checking decoder: nothing vouches for what arrives here.
         std::vector<uint8_t> bytes(packet->GetSize());
         packet->CopyData(bytes.data(), packet->GetSize());
