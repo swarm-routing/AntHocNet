@@ -84,6 +84,8 @@ jobs:
         uses: ./.github/actions/python-tools
         with:
           packages: mkdocs-material
+      - name: Docs hook test, one page per URL (#1491)
+        run: python3 docs/tools/test_mkdocs_hooks.py
       - name: Install doxygen
         # Its own step so an apt hang fails here in minutes (#840).
         timeout-minutes: 10
