@@ -74,7 +74,7 @@ shell: ## an interactive shell in the dev image with this repo at /src
 core-test:
 	cmake -S core -B $(CORE_BUILD) $(CORE_CMAKE_ARGS)
 	cmake --build $(CORE_BUILD) -j
-	cd $(CORE_BUILD) && ctest --output-on-failure
+	cd $(CORE_BUILD) && ctest --output-on-failure --no-tests=error
 
 bench-core:
 	cmake -S core -B $(CORE_BUILD) $(CORE_CMAKE_ARGS)

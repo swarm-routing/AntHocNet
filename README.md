@@ -102,8 +102,8 @@ live/inert per network regime — is diagrammed in
 
 ### Run a simulation with zero setup (Codespaces / VS Code devcontainer)
 
-One click gives you a container with ns-3.48 already built ([`.devcontainer/`](.devcontainer/),
-on the org's [`ns3-dev`](https://github.com/swarm-routing/sim-containers) `3.48-debug` image,
+One click gives you a container with ns-3.49 already built ([`.devcontainer/`](.devcontainer/),
+on the org's [`ns3-dev`](https://github.com/swarm-routing/sim-containers) `latest-debug` image,
 pinned by digest); it installs this checkout's AntHocNet module and builds it for you. Locally: clone, then VS Code → *Dev Containers: Reopen in Container*. When the
 setup log finishes:
 
@@ -339,7 +339,8 @@ Both are recorded in `CITATION.cff`. Every other release's version DOI is in the
 once Zenodo has archived a release. To reproduce a number, cite the release its
 table names. If the table names a commit instead, cite that commit together with
 the first release that contains it (`git tag --contains COMMIT --sort=v:refname`,
-first line). For the CBR-source tables of the area, pause and scale pages
+first line). If no archived release contains the commit yet, cite the commit
+alone. For the CBR-source tables of the area, pause and scale pages
 (`3edbab6a`) that is `v1.8.0`, whose core and comparison harness are the same as
 at that commit. Please also cite the sources this
 implements (every work the repository relies on, with its role, is in
@@ -399,7 +400,7 @@ What is planned and in progress here: the issues labelled [`epic`](https://githu
 |------|--------|-------------------|
 | [#64](https://github.com/swarm-routing/AntHocNet/issues/64) Abstract discrete-event testbench in core/tests — trend regression without a simulator | In progress | 2 / 2 |
 | [#109](https://github.com/swarm-routing/AntHocNet/issues/109) Publish the AntHocNet implementation (reproducibility + cross-simulator paper) | In progress | 1 / 4 |
-| [#328](https://github.com/swarm-routing/AntHocNet/issues/328) 5-star open-source packaging — visibility, supply-chain trust, onboarding, docs site | In progress | 23 / 25 |
+| [#328](https://github.com/swarm-routing/AntHocNet/issues/328) 5-star open-source packaging — visibility, supply-chain trust, onboarding, docs site | In progress | 24 / 25 |
 | [#1068](https://github.com/swarm-routing/AntHocNet/issues/1068) developer experience: a newcomer can build, test and contribute from the docs alone | In progress | 1 / 1 |
 | [#32](https://github.com/swarm-routing/AntHocNet/issues/32) Add an OMNeT++/INET adapter (third simulator target) | Planned | 0 / 4 |
 | [#65](https://github.com/swarm-routing/AntHocNet/issues/65) CORE/EMANE emulation target — run the real core as a Linux daemon | Planned | 0 / 3 |

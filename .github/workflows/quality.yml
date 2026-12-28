@@ -80,7 +80,7 @@ jobs:
             -DANTHOCNET_COVERAGE=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DSWARM_CORE_DIR="$(python3 -I tools/swarm_core.py path)"
           cmake --build core/build-coverage -j"$(nproc)"
-          cd core/build-coverage && ctest --output-on-failure
+          cd core/build-coverage && ctest --output-on-failure --no-tests=error
       - name: Build the ns-3 module with gcov and run its suites
         # Each module is a directory of symlinks into this checkout, laid out
         # as `make install-ns3` copies it (contrib/anthocnet carries core/),

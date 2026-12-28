@@ -317,6 +317,8 @@ private:
 
     // timers
     void HelloTimerExpire();
+    /// #204: refreshes the peers heard on every point-to-point interface that is up.
+    void RefreshP2pPeers();
     void ProactiveTimerExpire();
     /// Issue #21: re-flood a reactive forward ant for every destination with
     /// data still waiting in the pending queue but no route. onDataPacket only
@@ -414,6 +416,7 @@ private:
     bool m_enableReactive;             ///< reactive forward-ant gate (ablation)
     bool m_enableRepair;               ///< local-repair ant gate (ablation)
     bool m_enableLinkFail;             ///< link-failure notification gate (ablation)
+    bool m_deferRepairNote;            ///< link-failure note only after a failed repair (#1465)
     bool m_enableDirectedReactive;     ///< steer reactive ants by the virtual table
     bool m_shareKinematics;            ///< hellos carry position/velocity (ADR-0025)
     bool m_enableLinkLifetime;         ///< discount soon-to-break next hops (#574)

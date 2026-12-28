@@ -24,6 +24,6 @@ Rules:
   `bench_parse.Reader(strict=False)` as `tools/bench/test_bench_parse_query.py`
   does), which drops the broken row and says so. The data is never rewritten:
   a corrected number is a new run, per the first rule.
-- **Summarise by script:** `tools/bench/bench_parse.py` for cells,
-  `tools/bench/sweep_summary.py` for campaign CSVs,
+- **Summarise by script:** `python3 tools/ns3_tools.py run bench_parse` for
+  cells, `… run sweep_summary` for campaign CSVs,
   `ns3/tools/leo-summary.py` for the constellation cells.

@@ -11,13 +11,18 @@ its compact grid should reach context.
 
 ```bash
 S="tools/ns3_tools.py run sweep_summary"
-python3 $S results/campaign/*.csv        # anthocnet vs aodv per point
+python3 $S results/campaign/30031902395-area-disk.csv   # anthocnet vs aodv per point
 python3 $S --baseline olsr --group pause FILE    # other baseline / one group
 python3 $S AFTER.csv --vs BEFORE.csv             # same sweep, two code
                                                  #   generations (see below)
 python3 $S --export-sweeps sweeps.csv FILE...    # emit the paper drafts'
                                                  #   plots/data/sweeps.csv schema
 ```
+
+Name the files instead of `results/campaign/*.csv`: the glob also matches the
+per-run `*-runs.csv` files, which are refused. And many points are in more than
+one file: the last file wins per point and protocol, so a row can compare
+protocols from different files.
 
 ### Did *our change* move the sweep? (`--vs`)
 

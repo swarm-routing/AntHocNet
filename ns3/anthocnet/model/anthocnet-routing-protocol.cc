@@ -68,6 +68,7 @@ RoutingProtocol::RoutingProtocol()
       m_enableReactive(true),
       m_enableRepair(true),
       m_enableLinkFail(true),
+      m_deferRepairNote(false),
       m_enableDirectedReactive(false),
       m_shareKinematics(false),
       m_enableLinkLifetime(false),
@@ -206,10 +207,19 @@ TypeId RoutingProtocol::GetTypeId() {
                           BooleanValue(true),
                           MakeBooleanAccessor(&RoutingProtocol::m_enableLinkFail),
                           MakeBooleanChecker())
+            .AddAttribute("DeferRepairNote",
+                          "Hold back the link-failure note for a destination under "
+                          "local repair until the repair has failed ([1] §3.4, #1465). "
+                          "Default off: the note goes out with the repair ant. "
+                          "Read when the routing logic is created.",
+                          BooleanValue(false),
+                          MakeBooleanAccessor(&RoutingProtocol::m_deferRepairNote),
+                          MakeBooleanChecker())
             .AddAttribute("P2pHelloEvery",
                           "On point-to-point interfaces (ISLs), send a hello only every "
-                          "this many hello ticks (#204). In between, an interface that "
-                          "is up refreshes its known peers' liveness, as a hello would. "
+                          "this many hello ticks (#204). Above 1, an interface that is up "
+                          "refreshes its known peers' liveness on every tick, as a hello "
+                          "would. "
                           "1 = every tick (default, the old behaviour). Use it only "
                           "where an ISL failure takes the interface down (Ipv4::SetDown): "
                           "a link that silently drops while up would stay alive.",
@@ -776,6 +786,7 @@ void RoutingProtocol::DoInitialize() {
     m_config.enableReactive = m_enableReactive;
     m_config.enableRepair = m_enableRepair;
     m_config.enableLinkFail = m_enableLinkFail;
+    m_config.deferRepairNote = m_deferRepairNote;
     m_config.enableDirectedReactive = m_enableDirectedReactive;
     m_config.shareKinematics = m_shareKinematics;
     m_config.enableLinkLifetime = m_enableLinkLifetime;
@@ -946,6 +957,7 @@ void RoutingProtocol::NotifyInterfaceUp(uint32_t interface) {
         m_config.enableReactive = m_enableReactive;
         m_config.enableRepair = m_enableRepair;
         m_config.enableLinkFail = m_enableLinkFail;
+        m_config.deferRepairNote = m_deferRepairNote;
         m_config.enableDirectedReactive = m_enableDirectedReactive;
         m_config.shareKinematics = m_shareKinematics;
         m_config.enableLinkLifetime = m_enableLinkLifetime;
@@ -1612,30 +1624,38 @@ void RoutingProtocol::HelloTimerExpire() {
         ExecuteDecisions(m_logic->onMaintenanceTick(), kInvalidAddress);
         AntMessage hello = m_logic->createHelloAnt();
         const bool p2pTick = m_helloTicks++ % m_p2pHelloEvery == 0;
+        // #204: with the throttle on, an ISL that is up vouches for the peers
+        // heard on it (#260's per-interface names) on every tick, exactly as
+        // receiving their hello would (learnNeighbor on both names). Also on
+        // the tick that sends one: the peer's own hello comes at another time,
+        // and two intervals without a refresh is what detector A calls a loss.
+        if (m_p2pHelloEvery > 1) RefreshP2pPeers();
         if (p2pTick) {
             SendAnt(hello, Ipv4Address("255.255.255.255"));
         } else {
             // #204: this tick skips the point-to-point interfaces. Shared media
-            // still get their hello; an ISL that is up vouches for the peers
-            // heard on it (#260's per-interface names), exactly as receiving
-            // their hello would have (learnNeighbor on both names).
+            // still get their hello.
             Ptr<Packet> packet = Create<Packet>();
             packet->AddHeader(AntHeader(hello));
             const AntSendScope sending(m_sendingAnt);
             for (const auto& kv : m_ifaces) {
                 const int32_t i = m_ipv4->GetInterfaceForAddress(kv.second.address.GetLocal());
-                if (i >= 0 && m_ipv4->GetNetDevice(i)->IsPointToPoint()) {
-                    if (!m_ipv4->IsUp(i)) continue;
-                    auto nit = m_ifaceNeighbors.find(static_cast<uint32_t>(i));
-                    if (nit == m_ifaceNeighbors.end()) continue;
-                    for (NodeAddress n : nit->second) m_logic->learnNeighbor(n);
-                    continue;
-                }
+                if (i >= 0 && m_ipv4->GetNetDevice(i)->IsPointToPoint()) continue;
                 BroadcastControlOn(packet->Copy(), kv.second.interface);
             }
         }
     }
     m_helloTimer.Schedule(TimerDelay(m_helloInterval, false));
+}
+
+void RoutingProtocol::RefreshP2pPeers() {
+    for (const auto& kv : m_ifaces) {
+        const int32_t i = m_ipv4->GetInterfaceForAddress(kv.second.address.GetLocal());
+        if (i < 0 || !m_ipv4->GetNetDevice(i)->IsPointToPoint() || !m_ipv4->IsUp(i)) continue;
+        auto nit = m_ifaceNeighbors.find(static_cast<uint32_t>(i));
+        if (nit == m_ifaceNeighbors.end()) continue;
+        for (NodeAddress n : nit->second) m_logic->learnNeighbor(n);
+    }
 }
 
 void RoutingProtocol::ProactiveTimerExpire() {
