@@ -338,8 +338,12 @@ struct Config {
     /// just started to repair. [1] §3.4 sends it only "in the case of a failed
     /// path repair"; without this gate it goes out with the repair ant, so the
     /// nodes upstream drop their routes and the source floods even when the
-    /// repair succeeds. The note after a failed repair is sent either way, on
-    /// the maintenance tick (up to helloInterval after the wait). Destinations
+    /// repair succeeds. With the gate, the initial note is not sent, and the
+    /// note after a failed repair is, on the first maintenance tick after the
+    /// wait (one tick is helloInterval, times up to 1 + TimerJitter in ns-3).
+    /// Without it, the note after a failed repair goes out only if
+    /// linkfailNotifyInterval, started by the initial note, has passed. The
+    /// interval counts from the break in both cases; [1] has none. Destinations
     /// not under repair are advertised at once. Default off: byte-identical
     /// when off.
     bool deferRepairNote = false;

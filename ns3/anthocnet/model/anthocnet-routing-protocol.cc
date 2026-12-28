@@ -186,7 +186,8 @@ TypeId RoutingProtocol::GetTypeId() {
             .AddAttribute("DeferRepairNote",
                           "Hold back the link-failure note for a destination under "
                           "local repair until the repair has failed ([1] §3.4, #1465). "
-                          "Default off: the note goes out with the repair ant.",
+                          "Default off: the note goes out with the repair ant. "
+                          "Read when the routing logic is created.",
                           BooleanValue(false),
                           MakeBooleanAccessor(&RoutingProtocol::m_deferRepairNote),
                           MakeBooleanChecker())

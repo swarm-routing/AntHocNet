@@ -541,6 +541,53 @@ int main() {
         router.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 6, 4.0);
         clock.advance(cfgF.repairWaitFactor / 4.0 + 0.01);
         CHECK(!noted(router.onMaintenanceTick(), 9));
+
+        // A backward ant whose deposit leaves the route below the usable
+        // threshold has repaired nothing: the note stays due. (With the
+        // default threshold no path is slow enough for that.)
+        {
+            Config cfgW = cfgF;
+            cfgW.minPheromone = 1.0;
+            FakeClock clockW;
+            AntRouterLogic weak(/*addr*/ 0, cfgW, clockW, rng);
+            weak.learnNeighbor(5);
+            weak.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 5, 4.0);
+            CHECK(!noted(weak.reportTxFailure(/*next*/ 5, /*dataDest*/ 9), 9));
+            clockW.advance(0.5);
+            AntMessage back;
+            back.type = AntType::Repair;
+            back.direction = AntDirection::Down;
+            back.src = 9;
+            back.dst = 0;
+            back.seqNum = 1;
+            back.visited.push(0, 10.0);
+            back.history.push(6, 10.0);
+            weak.onReceiveAnt(back, /*prevHop*/ 6);
+            CHECK(weak.table().bestRegular(9) > 0.0);
+            CHECK(weak.table().bestRegular(9) <= cfgW.minPheromone);
+            clockW.advance(cfgW.repairWaitFactor / 4.0);
+            CHECK(noted(weak.onMaintenanceTick(), 9));
+        }
+
+        // The #20 cooldown counts from the break, as when the note goes out at
+        // once: holding the note back must not silence the next break longer.
+        {
+            FakeClock clockC;
+            AntRouterLogic late(/*addr*/ 0, cfgF, clockC, rng);
+            const double breakAt = clockC.now();
+            late.learnNeighbor(5);
+            late.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 5, 2.0);
+            late.reportTxFailure(/*next*/ 5, /*dataDest*/ 9);
+            clockC.advance(cfgF.repairWaitFactor / 2.0 + 0.01);
+            CHECK(noted(late.onMaintenanceTick(), 9));
+
+            late.learnNeighbor(6);
+            late.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 6, 4.0);
+            clockC.advance(breakAt + cfgF.linkfailNotifyInterval - 0.1 - clockC.now());
+            CHECK(!noted(late.reportTxFailure(/*next*/ 6, /*dataDest*/ 9), 9));
+            clockC.advance(cfgF.repairWaitFactor / 4.0 + 0.01);
+            CHECK(noted(late.onMaintenanceTick(), 9));
+        }
     }
 
     return RUN_TESTS();

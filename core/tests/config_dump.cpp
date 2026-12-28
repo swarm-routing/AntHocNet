@@ -60,7 +60,6 @@ namespace {
     X(enableReactive)              \
     X(enableRepair)                \
     X(enableLinkFail)              \
-    X(deferRepairNote)             \
     X(enableDirectedReactive)      \
     X(shareKinematics)             \
     X(enableLinkLifetime)          \
@@ -80,6 +79,7 @@ namespace {
     X(allowedHelloLoss)            \
     X(repairMaxBroadcasts)         \
     X(linkfailNotifyInterval)      \
+    X(deferRepairNote)             \
     X(txFailureThreshold)          \
     X(reactiveMaxBroadcasts)       \
     X(enableMultipath)             \

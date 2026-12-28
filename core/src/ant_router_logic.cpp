@@ -165,7 +165,11 @@ std::vector<RouteDecision> AntRouterLogic::onMaintenanceTick() {
                 ++linkfailOriginsSuppressed_;
                 continue;
             }
-            lastLinkfailNotify_[dest] = now;
+            // #1465: a note that was held back counts from its break, as one
+            // sent at once does, so the next break is not silenced for longer.
+            const auto broke = lastRepair_.find(dest);
+            lastLinkfailNotify_[dest] =
+                config_.deferRepairNote && broke != lastRepair_.end() ? broke->second : now;
         }
 
         AntMessage note;
@@ -996,8 +1000,11 @@ std::vector<RouteDecision> AntRouterLogic::onReceiveAnt(AntMessage&& incoming,
     computeBackAntState(ant);
     reinforceFromBackAnt(ant);
     // A backward ant from `src` just restored a route to it, so any local
-    // repair waiting on that destination has succeeded ([1] §3.5, D6).
-    repairDeadline_.erase(ant.src);
+    // repair waiting on that destination has succeeded ([1] §3.5, D6). With the
+    // note held back (#1465) it is still due unless the route is usable.
+    if (!config_.deferRepairNote || table_.bestRegular(ant.src) > config_.minPheromone) {
+        repairDeadline_.erase(ant.src);
+    }
     if (config_.enableRetryBudget) endRetries(ant.src);
 
     if (ant.dst == address_) {

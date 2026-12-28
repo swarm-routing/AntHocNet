@@ -18,7 +18,8 @@
 # Reading, fixed before dispatch:
 #   1. scenario_check.py results on each cell.
 #   2. IMAGE CONTROL first and alone: the `control` jobs repeat seeds 1-10 of
-#      grid-rwp-tworay and vanet-sparse without the switch. Their ##RUN## rows
+#      one cell per Wi-Fi family (grid-rwp-tworay, static-mesh, fanet-main,
+#      vanet-sparse) without the switch. Their ##RUN## rows
 #      must be byte-identical to the repair-window control's. If one differs,
 #      stop, report on #1465 and ask for a full control arm (about 700
 #      runner-minutes more).
@@ -33,10 +34,10 @@
 #   5. ORDER AND STOP: vanet-main, 44 % of the cost, goes last. If condition (1)
 #      or (2) fails in one of the other ten cells, the default cannot move: stop,
 #      report, and do not dispatch vanet-main.
-#   6. BUDGET: 800 runner-minutes, checked by hand. Estimate 750: 705 for the arm
+#   6. BUDGET: 800 runner-minutes, checked by hand. Estimate 770: 705 for the arm
 #      (679 measured minutes of the same cells' control, plus 4 % job overhead as
-#      measured in that campaign) and 45 for the image control. Without vanet-main
-#      it is about 435. Re-estimate after the ten cells; over budget, stop and report.
+#      measured in that campaign) and 65 for the image control. Without vanet-main
+#      it is about 455. Re-estimate after the ten cells; over budget, stop and report.
 #   7. Seeds 101-110 of the two grid-rwp cells were looked at locally before this
 #      plan; none of the seeds below was run with the switch on.
 generation: repairnote
@@ -56,6 +57,14 @@ cells:
   grid-rwp-tworay-imagectl:
     workflow: benchmark-cell.yml
     inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --transport=udp --protocols=anthocnet --pause=30 --propagation=tworay --mobility=rwp"}
+    blocks: [1]
+  static-mesh-imagectl:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=paper --runs=10 --nNodes=50 --time=900 --areaX=1500 --areaY=300 --speed=20 --range=300 --transport=udp --protocols=anthocnet --pause=900 --propagation=range --mobility=rwp"}
+    blocks: [1]
+  fanet-main-imagectl:
+    workflow: benchmark-cell.yml
+    inputs: {harness: routing-compare, args: "--scenario=fanet --runs=10 --nNodes=30 --time=900 --areaX=1000 --areaY=1000 --pause=0 --speed=30 --propagation=range --mobility=gaussmarkov --transport=udp --protocols=anthocnet --range=350"}
     blocks: [1]
   vanet-sparse-imagectl:
     workflow: benchmark-cell.yml
@@ -107,6 +116,6 @@ cells:
     blocks: [1, 5, 9, 13, 17]
 
 jobs:
-  - {arms: [control], cells: [grid-rwp-tworay-imagectl, vanet-sparse-imagectl]}
+  - {arms: [control], cells: [grid-rwp-tworay-imagectl, static-mesh-imagectl, fanet-main-imagectl, vanet-sparse-imagectl]}
   - {arms: [defer], cells: [grid-rwp-tworay, grid-rwp-nakagami, grid-ssrwp-tworay, grid-ssrwp-nakagami, grid-gaussmarkov-tworay, grid-gaussmarkov-nakagami, static-mesh, fanet-main, fanet-sparse, vanet-sparse]}
   - {arms: [defer], cells: [vanet-main]}
