@@ -22,7 +22,9 @@ python3 $S --export-sweeps sweeps.csv FILE...    # emit the paper drafts'
 Name the files instead of `results/campaign/*.csv`: the glob also matches the
 per-run `*-runs.csv` files, which are refused. And many points are in more than
 one file: the last file wins per point and protocol, so a row can compare
-protocols from different files.
+protocols from different files. The per-run values are pooled over all files
+instead: the paired verdict of `--vs` by seed, `delay99_ci` of `--export-sweeps`
+over every run. Give both files that do not overlap.
 
 ### Did *our change* move the sweep? (`--vs`)
 
