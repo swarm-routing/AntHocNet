@@ -708,13 +708,12 @@ public:
         rp->TraceConnectWithoutContext("Rx", MakeCallback(&StrayAntTestCase::Rx, this));
 
         const Ipv4Address nearAddress = nearIfs.GetAddress(0);
-        const Ptr<Node> n0 = nodes.Get(0);
         const Ptr<NetDevice> out = near.Get(0);
         const Address mac = near.Get(1)->GetAddress();
         Simulator::Schedule(Seconds(5.0),
-                            [=]() { SendAnt(n0, out, mac, nearAddress, target, "10.7.7.1"); });
+                            [=]() { SendAnt(out, mac, nearAddress, target, "10.7.7.1"); });
         Simulator::Schedule(Seconds(5.1), [=]() {
-            SendAnt(n0, out, mac, Ipv4Address("10.8.8.8"), target, "10.7.7.2");
+            SendAnt(out, mac, Ipv4Address("10.8.8.8"), target, "10.7.7.2");
         });
         Simulator::Schedule(Seconds(5.2), [this, rp, nearAddress]() {
             const Ipv4Address stranger("10.8.8.8");
@@ -736,9 +735,9 @@ public:
     }
 
 private:
-    // Puts the ant on the wire from node `n`, addressed at the link layer to
+    // Puts the ant on the wire from device `out`, addressed at the link layer to
     // `mac`, as the relay that hands it on would.
-    static void SendAnt(Ptr<Node> n, Ptr<NetDevice> out, const Address& mac, Ipv4Address source,
+    static void SendAnt(Ptr<NetDevice> out, const Address& mac, Ipv4Address source,
                         Ipv4Address target, const char* origin) {
         AntMessage ant;
         ant.type = ::anthocnet::core::AntType::Reactive;
