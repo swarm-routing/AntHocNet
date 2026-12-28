@@ -140,7 +140,8 @@ TypeId RoutingProtocol::GetTypeId() {
                           "one its destination address belongs to (#1420): a multi-interface "
                           "node can get one from a sender without a link to it. Its previous "
                           "hop is the neighbour on the link it arrived on; without exactly "
-                          "one candidate the ant is dropped. Default off: every such ant is "
+                          "one candidate the ant is dropped, and so is a hello, always. Default "
+                          "off: every such ant is "
                           "dropped, as before. The StrayAnt trace counts them either way.",
                           BooleanValue(false),
                           MakeBooleanAccessor(&RoutingProtocol::m_deliverStrayAnts),
@@ -569,7 +570,7 @@ TypeId RoutingProtocol::GetTypeId() {
                             "An ant for this node arrived over another link than the one "
                             "its destination address belongs to (#1420): its type and "
                             "direction, the interface it arrived on, and whether the core "
-                            "got it (DeliverStrayAnts).",
+                            "gets it next (DeliverStrayAnts).",
                             MakeTraceSourceAccessor(&RoutingProtocol::m_strayAntTrace),
                             "ns3::anthocnet::RoutingProtocol::StrayAntCallback")
             .AddTraceSource("IcmpError",
@@ -1551,6 +1552,8 @@ Ipv4Address RoutingProtocol::StrayPreviousHop(uint32_t interface, Ipv4Address se
     for (const NodeAddress name : heard->second) {
         const Ipv4Address peer = ToIpv4(name);
         if (!link.IsInSameSubnet(peer)) continue;  // its canonical name, not its address here
+        // The set keeps a peer whose hellos stopped; the core does not.
+        if (m_logic->table().getPheromoneRegular(name, name) <= 0.0) continue;
         if (only != Ipv4Address::GetAny()) return Ipv4Address::GetAny();  // two: cannot tell
         only = peer;
     }
@@ -1563,9 +1566,11 @@ void RoutingProtocol::RecvStrayAnt(Ptr<Socket> socket) {
         const Ipv4Address sender = InetSocketAddress::ConvertFrom(from).GetIpv4();
         const int32_t i = m_ipv4->GetInterfaceForDevice(socket->GetBoundNetDevice());
         if (!m_logic || IsDown() || i < 0 || m_ipv4->GetInterfaceForAddress(sender) >= 0) continue;
-        AntHeader header;
-        packet->PeekHeader(header);
-        const AntMessage& ant = header.Message();
+        // Through the checking decoder: nothing vouches for what arrives here.
+        std::vector<uint8_t> bytes(packet->GetSize());
+        packet->CopyData(bytes.data(), packet->GetSize());
+        AntMessage ant;
+        if (!::anthocnet::core::codec::deserialize(bytes, ant)) continue;
         const uint32_t interface = static_cast<uint32_t>(i);
         // A hello says who is on a link, so one that was relayed is worthless.
         const Ipv4Address prevHop = m_deliverStrayAnts && ant.type != AntType::Hello
@@ -1574,8 +1579,8 @@ void RoutingProtocol::RecvStrayAnt(Ptr<Socket> socket) {
         const bool deliver = prevHop != Ipv4Address::GetAny();
         m_strayAntTrace(static_cast<uint8_t>(ant.type), static_cast<uint8_t>(ant.direction),
                         interface, deliver);
-        // #1482: unless a trace sink took the node down
-        if (deliver && !IsDown()) {
+        // #1482: unless a trace sink took the node or the interface down
+        if (deliver && !IsDown() && m_ipv4->IsUp(interface)) {
             RecvControl(packet, prevHop, m_ipv4->GetAddress(interface, 0).GetLocal());
         }
     }

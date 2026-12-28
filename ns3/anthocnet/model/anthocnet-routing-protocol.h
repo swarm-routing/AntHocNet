@@ -150,7 +150,8 @@ public:
         ICMP_NEVER             ///< never sent and never forwarded
     };
     /// Signature of the `StrayAnt` trace (#1420): the ant's type and
-    /// direction, the interface it arrived on, and whether the core got it.
+    /// direction, the interface it arrived on, and whether the core gets it
+    /// next (unless a sink takes the node or that interface down).
     typedef void (*StrayAntCallback)(uint8_t type, uint8_t direction, uint32_t interface,
                                      bool delivered);
     /// Signature of the `IcmpError` trace: the error's destination, whether
