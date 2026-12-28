@@ -487,10 +487,14 @@ Core-only parameters (`—` in §3.1) cannot be swept this way; they need a
 **2. Parse with a script, never by eye.**
 
 ```bash
-D=tools/bench
-python3 $D/bench_parse.py --ab off1.txt on1.txt off2.txt on2.txt   # the money mode
-python3 $D/sweep_summary.py results/campaign/*.csv         # campaign CSVs
+T="python3 tools/ns3_tools.py run"
+$T bench_parse --ab off1.txt on1.txt off2.txt on2.txt   # the money mode
+$T sweep_summary results/campaign/30031902395-area-disk.csv   # a campaign CSV
 ```
+
+Name the campaign files, not `results/campaign/*.csv`: the glob also matches
+the per-run `*-runs.csv` files, which `sweep_summary` refuses, and many points
+are in more than one file.
 
 `--ab` computes on-vs-off within each pair and flags **NOISE** when the PDR
 deltas disagree in sign across pairs. Read the verdict, not the table
