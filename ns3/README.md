@@ -6,7 +6,6 @@ A native, additive NS-3 module implementing AntHocNet as an
 module (and `core/`) into `contrib/anthocnet`.
 
 Targets ns-3.46+ (CMake): the core is C++23, the standard of ns-3.46 onward.
-The `wscript` for waf-based ns-3 (< 3.36) is kept from the waf era, unsupported.
 
 ## Layout
 
@@ -312,7 +311,6 @@ ns3/
                                        (ns-3.48+, ADR-0022)
   test/anthocnet-test-suite.cc         header round-trip + multi-hop delivery
   CMakeLists.txt                       ns-3.46+ build
-  wscript                              ns-3 < 3.36 build (unsupported)
   aomdv/                               vendored AOMDV baseline module (#296;
                                        provenance + license in aomdv/README.md)
   adaptive/                            ARA, Q-routing and BeeAdHoc, written from their

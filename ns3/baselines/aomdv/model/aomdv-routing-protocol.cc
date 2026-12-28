@@ -47,14 +47,7 @@
 #include "ns3/udp-header.h"
 #include "ns3/wifi-net-device.h"
 #include "ns3/adhoc-wifi-mac.h"
-// WifiMacQueueItem was renamed to WifiMpdu (header wifi-mac-queue-item.h ->
-// wifi-mpdu.h) in ns-3.37; AOMDV_NS3_WIFI_QUEUE_ITEM is set by CMakeLists for
-// ns-3 <= 3.36 (same pattern as the anthocnet module).
-#ifdef AOMDV_NS3_WIFI_QUEUE_ITEM
-#include "ns3/wifi-mac-queue-item.h"
-#else
 #include "ns3/wifi-mpdu.h"
-#endif
 #include "ns3/string.h"
 #include "ns3/pointer.h"
 #include <algorithm>
@@ -453,9 +446,9 @@ RoutingProtocol::DeferredRouteOutput (Ptr<const Packet> p, const Ipv4Header & he
 
 bool
 RoutingProtocol::RouteInput (Ptr<const Packet> p, const Ipv4Header &header,
-                             Ptr<const NetDevice> idev, AOMDV_RI_CB (UnicastForwardCallback) ucb,
-                             AOMDV_RI_CB (MulticastForwardCallback) mcb, AOMDV_RI_CB (LocalDeliverCallback) lcb,
-                             AOMDV_RI_CB (ErrorCallback) ecb)
+                             Ptr<const NetDevice> idev, const UnicastForwardCallback &ucb,
+                             const MulticastForwardCallback &mcb, const LocalDeliverCallback &lcb,
+                             const ErrorCallback &ecb)
 {
   NS_LOG_FUNCTION (this << p->GetUid () << header.GetDestination () << idev->GetAddress ());
   if (m_socketAddresses.empty ())
@@ -747,7 +740,7 @@ RoutingProtocol::NotifyInterfaceUp (uint32_t i)
 }
 
 void
-RoutingProtocol::NotifyTxError (WifiMacDropReason reason, Ptr<const AOMDV_WIFI_MPDU> mpdu)
+RoutingProtocol::NotifyTxError (WifiMacDropReason reason, Ptr<const WifiMpdu> mpdu)
 {
   m_nb.GetTxErrorCallback ()(mpdu->GetHeader ());
 }

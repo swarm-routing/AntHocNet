@@ -55,15 +55,6 @@
 #include <string>
 #include <utility>
 
-// Scoped test enums: see aomdv-id-cache-test-suite.cc.
-#ifdef AOMDV_NS3_SCOPED_TEST_ENUMS
-#define AOMDV_TEST_TYPE_SYSTEM TestSuite::Type::SYSTEM
-#define AOMDV_TEST_QUICK       TestCase::Duration::QUICK
-#else
-#define AOMDV_TEST_TYPE_SYSTEM SYSTEM
-#define AOMDV_TEST_QUICK       TestCase::QUICK
-#endif
-
 namespace ns3 {
 namespace aomdv {
 
@@ -1308,39 +1299,39 @@ private:
 class RouteUpdateTestSuite : public TestSuite
 {
 public:
-  RouteUpdateTestSuite () : TestSuite ("aomdv-route-update", AOMDV_TEST_TYPE_SYSTEM)
+  RouteUpdateTestSuite () : TestSuite ("aomdv-route-update", TestSuite::Type::SYSTEM)
   {
     // The relays' rebroadcast jitter decides which copy arrives first.
     for (uint32_t run = 1; run <= 5; ++run)
       {
-        AddTestCase (new DiamondTest (run, false), AOMDV_TEST_QUICK);
-        AddTestCase (new DiamondTest (run, true), AOMDV_TEST_QUICK);
-        AddTestCase (new TriangleTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new NeighbourDestinationTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new RelayReplyTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new PentagonTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new ReverseLifetimeTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new RelayAnswerTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new RaisedNumberTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new RingSearchTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new GratuitousReplyTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new UnusedPathTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new ComesIntoRangeTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new NewerHelloTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new NeighbourNumberTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new FailoverTest (run, true), AOMDV_TEST_QUICK);
-        AddTestCase (new FailoverTest (run, false), AOMDV_TEST_QUICK);
-        AddTestCase (new RouteErrorTest (run, true), AOMDV_TEST_QUICK);
-        AddTestCase (new RouteErrorTest (run, false), AOMDV_TEST_QUICK);
-        AddTestCase (new RediscoveryTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new SameNumberRequestTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new RetryTimerTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new PathTimeoutTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new BoundPacketInQueueTest (run), AOMDV_TEST_QUICK);
-        AddTestCase (new BoundSenderTest (run), AOMDV_TEST_QUICK);
+        AddTestCase (new DiamondTest (run, false), TestCase::Duration::QUICK);
+        AddTestCase (new DiamondTest (run, true), TestCase::Duration::QUICK);
+        AddTestCase (new TriangleTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new NeighbourDestinationTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new RelayReplyTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new PentagonTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new ReverseLifetimeTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new RelayAnswerTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new RaisedNumberTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new RingSearchTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new GratuitousReplyTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new UnusedPathTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new ComesIntoRangeTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new NewerHelloTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new NeighbourNumberTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new FailoverTest (run, true), TestCase::Duration::QUICK);
+        AddTestCase (new FailoverTest (run, false), TestCase::Duration::QUICK);
+        AddTestCase (new RouteErrorTest (run, true), TestCase::Duration::QUICK);
+        AddTestCase (new RouteErrorTest (run, false), TestCase::Duration::QUICK);
+        AddTestCase (new RediscoveryTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new SameNumberRequestTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new RetryTimerTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new PathTimeoutTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new BoundPacketInQueueTest (run), TestCase::Duration::QUICK);
+        AddTestCase (new BoundSenderTest (run), TestCase::Duration::QUICK);
       }
-    AddTestCase (new PathRemovalTest (), AOMDV_TEST_QUICK);
-    AddTestCase (new ErrorCapacityTest (), AOMDV_TEST_QUICK);
+    AddTestCase (new PathRemovalTest (), TestCase::Duration::QUICK);
+    AddTestCase (new ErrorCapacityTest (), TestCase::Duration::QUICK);
   }
 } g_routeUpdateTestSuite; ///< the test suite
 

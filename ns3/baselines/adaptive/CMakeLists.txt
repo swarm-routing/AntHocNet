@@ -1,4 +1,4 @@
-# Adaptive-routing comparator module (ns-3.36+ CMake build) — the v2.5.0 arms
+# Adaptive-routing comparator module (ns-3.46+ CMake build) — the v2.5.0 arms
 # of the AntHocNet comparison harness (#563): ARA (#586) and tabular
 # Q-routing (#588), and BeeAdHoc (#589, v2.7.0), each written from its paper.
 # Provenance, the fidelity sheet of every parameter and each deviation are in
@@ -6,24 +6,6 @@
 #
 # Installed into $(NS3DIR)/contrib/adaptive by `make install-ns3`, alongside
 # the anthocnet, aomdv, gpsr and oracle modules.
-#
-# Adapt to ns-3 API drift by release, as the other vendored modules do.
-# NS3_VER is set by ns-3 (e.g. "3.41"); anything non-numeric (e.g. "3-dev")
-# falls through to the modern defaults.
-#  - RouteInput callbacks went from by-value to const-reference in ns-3.37,
-#    the release that also renamed WifiMacQueueItem to WifiMpdu.
-#  - TestSuite/TestCase enums became scoped (enum class) in ns-3.42, and the
-#    deprecated unscoped aliases were removed in ns-3.47.
-if(NS3_VER MATCHES "^3\\.([0-9]+)")
-  if(CMAKE_MATCH_1 LESS 37)
-    add_compile_definitions(ADAPTIVE_NS3_ROUTEINPUT_BYVALUE)
-  endif()
-  if(CMAKE_MATCH_1 GREATER_EQUAL 42)
-    add_compile_definitions(ADAPTIVE_NS3_SCOPED_TEST_ENUMS)
-  endif()
-else()
-  add_compile_definitions(ADAPTIVE_NS3_SCOPED_TEST_ENUMS)
-endif()
 
 # ADR-0027 (#768): this module's arm(s) of the comparison harness, compiled in
 # only when routing-bench is installed and enabled beside it. The library is

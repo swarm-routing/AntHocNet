@@ -49,21 +49,6 @@
 #include "ns3/ipv4-l3-protocol.h"
 #include <map>
 
-// ns-3 changed Ipv4RoutingProtocol::RouteInput's forwarding-callback parameters
-// from by-value (<= ns-3.36) to const-reference (ns-3.37+). The override must
-// match exactly or the class stays abstract. AOMDV_NS3_ROUTEINPUT_BYVALUE is
-// defined by the module's CMakeLists for ns-3 <= 3.36 (same pattern as the
-// anthocnet module's ANTHOCNET_NS3_ROUTEINPUT_BYVALUE) — but that definition is
-// directory-scoped, so translation units OUTSIDE contrib/aomdv that include
-// this header (e.g. contrib/anthocnet's anthocnet-compare example) never see
-// it. Fall back to probing for a header that appeared in the same release:
-// aomdv links wifi, so ns3/wifi-mpdu.h is present exactly on ns-3.37+.
-#if defined(AOMDV_NS3_ROUTEINPUT_BYVALUE) || !__has_include("ns3/wifi-mpdu.h")
-#define AOMDV_RI_CB(T) T
-#else
-#define AOMDV_RI_CB(T) const T&
-#endif
-
 // AOMDV compile-time policy (Marina & Das / AOMDV-UU lineage, kept as in the
 // vendored port): node-disjoint path computation, packet salvaging, and the
 // path-count / path-length-difference bounds.
@@ -78,20 +63,7 @@
 
 namespace ns3 {
 
-// ns-3 renamed WifiMacQueueItem -> WifiMpdu (and wifi-mac-queue-item.h ->
-// wifi-mpdu.h) in ns-3.37; the WifiMac "DroppedMpdu" trace carries this type.
-// AOMDV_NS3_WIFI_QUEUE_ITEM is defined by the module's CMakeLists for
-// ns-3 <= 3.36 (same pattern as the anthocnet module's
-// ANTHOCNET_NS3_WIFI_QUEUE_ITEM); like the RouteInput gate above it is
-// directory-scoped, so out-of-module includers fall back to probing for the
-// modern header itself.
-#if defined(AOMDV_NS3_WIFI_QUEUE_ITEM) || !__has_include("ns3/wifi-mpdu.h")
-class WifiMacQueueItem;
-#define AOMDV_WIFI_MPDU WifiMacQueueItem
-#else
 class WifiMpdu;
-#define AOMDV_WIFI_MPDU WifiMpdu
-#endif
 enum WifiMacDropReason : uint8_t;  // opaque enum declaration
 
 namespace aomdv {
@@ -118,8 +90,8 @@ public:
   // Inherited from Ipv4RoutingProtocol
   Ptr<Ipv4Route> RouteOutput (Ptr<Packet> p, const Ipv4Header &header, Ptr<NetDevice> oif, Socket::SocketErrno &sockerr);
   bool RouteInput (Ptr<const Packet> p, const Ipv4Header &header, Ptr<const NetDevice> idev,
-                   AOMDV_RI_CB (UnicastForwardCallback) ucb, AOMDV_RI_CB (MulticastForwardCallback) mcb,
-                   AOMDV_RI_CB (LocalDeliverCallback) lcb, AOMDV_RI_CB (ErrorCallback) ecb);
+                   const UnicastForwardCallback &ucb, const MulticastForwardCallback &mcb,
+                   const LocalDeliverCallback &lcb, const ErrorCallback &ecb);
   virtual void NotifyInterfaceUp (uint32_t interface);
   virtual void NotifyInterfaceDown (uint32_t interface);
   virtual void NotifyAddAddress (uint32_t interface, Ipv4InterfaceAddress address);
@@ -238,7 +210,7 @@ private:
    * \param reason the reason why the MPDU was dropped
    * \param mpdu the dropped MPDU
    */
-  void NotifyTxError (WifiMacDropReason reason, Ptr<const AOMDV_WIFI_MPDU> mpdu);
+  void NotifyTxError (WifiMacDropReason reason, Ptr<const WifiMpdu> mpdu);
 
   // Protocol parameters.
   uint32_t m_rreqRetries;             ///< Maximum number of retransmissions of RREQ with TTL = NetDiameter to discover a route

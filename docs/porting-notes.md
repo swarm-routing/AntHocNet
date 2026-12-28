@@ -145,8 +145,7 @@ change bumps `kWireVersion`.**
   support (ns-3's `CMAKE_CXX_STANDARD_MINIMUM`, 23 from ns-3.46; maintainer
   decision 2026-11-14, swarm-routing/ns3-swarm-core#14). Building it alone needs
   CMake 3.20+ and a C++23 compiler (GCC 11+ or Clang 14+).
-- NS-3 module targets 3.46+ (CMake, C++23); the `wscript` from waf-era ns-3 is
-  unsupported.
+- NS-3 module targets 3.46+ (CMake, C++23).
 - The module links swarm-core's ns-3 module (`contrib/swarm-core`, at the
   release `swarm-core.lock` names; `make install-ns3 NS3DIR=/path/to/ns-3`
   installs it into that ns-3 tree). A `contrib/swarm-core` that another

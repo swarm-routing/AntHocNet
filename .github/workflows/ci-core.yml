@@ -115,7 +115,7 @@ jobs:
             -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all -g" \
             -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN"
           cmake --build core/build-san -j
-          cd core/build-san && ctest --output-on-failure
+          cd core/build-san && ctest --output-on-failure --no-tests=error
   codec-fuzz:
     name: codec fuzz (libFuzzer, 60s)
     runs-on: ubuntu-24.04
