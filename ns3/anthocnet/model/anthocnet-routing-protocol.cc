@@ -135,18 +135,6 @@ TypeId RoutingProtocol::GetTypeId() {
                           "The NS-2 adapter has always jittered these timers.",
                           DoubleValue(0.05), MakeDoubleAccessor(&RoutingProtocol::m_timerJitter),
                           MakeDoubleChecker<double>(0.0, 0.5))
-            .AddAttribute("DeliverStrayAnts",
-                          "Give the core a forward ant that arrived over another link than the "
-                          "one its destination address belongs to (#1420): a multi-interface "
-                          "node can get one from a sender without a link to it. The core "
-                          "learns no neighbour from it, because the node that relayed it is "
-                          "unknown. A backward ant, a hello and a link failure note are always "
-                          "dropped: each speaks for a link the ant did not cross. Default "
-                          "off: every such ant is dropped, as before. The StrayAnt trace counts "
-                          "them either way.",
-                          BooleanValue(false),
-                          MakeBooleanAccessor(&RoutingProtocol::m_deliverStrayAnts),
-                          MakeBooleanChecker())
             .AddAttribute("IcmpErrorRouting",
                           "How an ICMP error (destination unreachable, time exceeded) is "
                           "routed (#1421). AsData: as application data, so its destination "
@@ -569,10 +557,8 @@ TypeId RoutingProtocol::GetTypeId() {
                             "ns3::anthocnet::RoutingProtocol::AntRxCallback")
             .AddTraceSource("StrayAnt",
                             "An ant for this node arrived over another link than the one "
-                            "its destination address belongs to (#1420): its type and "
-                            "direction, the interface it arrived on, and whether the core "
-                            "gets it next (DeliverStrayAnts), unless a sink takes the node or "
-                            "the interface down.",
+                            "its destination address belongs to and is dropped (#1420): its "
+                            "type and direction, and the interface it arrived on.",
                             MakeTraceSourceAccessor(&RoutingProtocol::m_strayAntTrace),
                             "ns3::anthocnet::RoutingProtocol::StrayAntCallback")
             .AddTraceSource("IcmpError",
@@ -1512,11 +1498,10 @@ void RoutingProtocol::RecvControl(Ptr<Packet> packet, Ipv4Address sender, Ipv4Ad
         }
     }
 
-    // Without a sender (a stray ant, #1420) the previous hop is unknown.
-    const NodeAddress prevHop = sender == Ipv4Address::GetAny() ? kInvalidAddress : ToCore(sender);
+    NodeAddress prevHop = ToCore(sender);
     // #181: the SINR this ant's frame arrived with is the latest sample of the
     // link from prevHop (the newest of its UID: a retransmission shares it).
-    if (prevHop != kInvalidAddress && !m_rxSinrIndex.empty()) {
+    if (!m_rxSinrIndex.empty()) {
         auto it = m_rxSinrIndex.find(packet->GetUid());
         if (it != m_rxSinrIndex.end()) m_neighborSinrDb[prevHop] = it->second.first;
     }
@@ -1552,25 +1537,14 @@ void RoutingProtocol::RecvStrayAnt(Ptr<Socket> socket) {
         const Ipv4Address sender = InetSocketAddress::ConvertFrom(from).GetIpv4();
         const int32_t i = m_ipv4->GetInterfaceForDevice(socket->GetBoundNetDevice());
         if (!m_logic || IsDown() || i < 0 || m_ipv4->GetInterfaceForAddress(sender) >= 0) continue;
-        if (!m_deliverStrayAnts && m_strayAntTrace.IsEmpty()) continue;  // nobody asks
+        if (m_strayAntTrace.IsEmpty()) continue;  // nobody asks
         // Through the checking decoder: nothing vouches for what arrives here.
         std::vector<uint8_t> bytes(packet->GetSize());
         packet->CopyData(bytes.data(), packet->GetSize());
         AntMessage ant;
         if (!::anthocnet::core::codec::deserialize(bytes, ant)) continue;
-        const uint32_t interface = static_cast<uint32_t>(i);
-        // A hello and a link failure note speak for the node that sent them over
-        // this link, which a relayed one does not name. A backward ant is proof of
-        // the path it carries, whose last link a relayed one did not cross.
-        const bool deliver = m_deliverStrayAnts && ant.isForward() && ant.type != AntType::Hello &&
-                             ant.type != AntType::LinkFail;
         m_strayAntTrace(static_cast<uint8_t>(ant.type), static_cast<uint8_t>(ant.direction),
-                        interface, deliver);
-        // #1482: unless a trace sink took the node or the interface down
-        if (deliver && !IsDown() && m_ipv4->IsUp(interface)) {
-            // The previous hop is unknown: the core learns no neighbour from it.
-            RecvControl(packet, Ipv4Address::GetAny(), m_ipv4->GetAddress(interface, 0).GetLocal());
-        }
+                        static_cast<uint32_t>(i));
     }
 }
 

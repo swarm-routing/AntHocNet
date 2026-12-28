@@ -150,10 +150,8 @@ public:
         ICMP_NEVER             ///< never sent and never forwarded
     };
     /// Signature of the `StrayAnt` trace (#1420): the ant's type and
-    /// direction, the interface it arrived on, and whether the core gets it
-    /// next (unless a sink takes the node or that interface down).
-    typedef void (*StrayAntCallback)(uint8_t type, uint8_t direction, uint32_t interface,
-                                     bool delivered);
+    /// direction, and the interface it arrived on.
+    typedef void (*StrayAntCallback)(uint8_t type, uint8_t direction, uint32_t interface);
     /// Signature of the `IcmpError` trace: the error's destination, whether
     /// this node is a relay for it (false: it wants to send it), and whether
     /// the error got a route.
@@ -274,6 +272,8 @@ protected:
     void RecvControl(Ptr<Packet> p, Ipv4Address from, Ipv4Address receiver) override;
     /// #1420: an ant for this node that arrived over another link than the one
     /// its destination address belongs to, relayed there at the IP layer.
+    /// It is reported and dropped: the node that relayed it is unknown, and
+    /// giving it to the core gained nothing (measured on #1420).
     void RecvStrayAnt(Ptr<Socket> socket);
 
 public:
@@ -443,7 +443,6 @@ private:
     /// the ticks in between, an up interface vouches for its peers.
     uint32_t m_p2pHelloEvery = 1;
     IcmpErrorRouting m_icmpErrorRouting = ICMP_AS_DATA;  // #1421
-    bool m_deliverStrayAnts = false;                     // #1420
     uint64_t m_helloTicks = 0;                           ///< hello ticks so far (#204)
     bool m_enableMacFailureDetector;
     uint32_t m_maxReinjectPerPacket;  ///< #386 remedy: path-global re-injection cap (0 = unlimited)
@@ -478,7 +477,7 @@ private:
     std::unordered_map<uint64_t, std::pair<double, uint32_t>> m_rxSinrIndex;
     std::map<::anthocnet::core::NodeAddress, double> m_neighborSinrDb;
     /// #1420: fired once per stray ant (see RecvStrayAnt).
-    TracedCallback<uint8_t, uint8_t, uint32_t, bool> m_strayAntTrace;
+    TracedCallback<uint8_t, uint8_t, uint32_t> m_strayAntTrace;
     /// #1421: fired once per ICMP error met (see IcmpErrorCallback).
     TracedCallback<Ipv4Address, bool, bool> m_icmpErrorTrace;
     /// #918: decisions for DeferredRouteOutput, kept between packets so the
