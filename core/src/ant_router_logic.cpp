@@ -1019,7 +1019,16 @@ std::vector<RouteDecision> AntRouterLogic::onReceiveAnt(AntMessage&& incoming,
         return just(sendAnt(RouteAction::Unicast, next, std::move(ant)));
     }
 
-    // Backward ant: rebuild the deposit state from the carried path (the four
+    // Backward ant. Its path starts with the hop it just came over. An ant whose
+    // previous hop is unknown (relayed below the protocol, #1420) does not show
+    // that hop to be alive: the route it would lay over a node that is no
+    // neighbour never expires with one, so it ends here.
+    if (prevHop == kInvalidAddress && !ant.history.empty() &&
+        lastSeen_.find(ant.history.back().node) == lastSeen_.end()) {
+        return {RouteDecision::drop()};
+    }
+
+    // Rebuild the deposit state from the carried path (the four
     // transient fields are off the wire now, ADR-0009), reinforce, then retrace.
     // A link-quality metric (#181) first replaces the cost of the hop this ant
     // just came over with this node's own estimate of that link -- thesis

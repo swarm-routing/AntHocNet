@@ -774,8 +774,8 @@ private:
 // an address of no link of node 1. Neither reaches the core by default; with
 // DeliverStrayAnts both do. Who relayed them is unknown, so node 1 learns no
 // neighbour from them: the far sender never becomes one, and node 0, which then
-// leaves the link, expires though such ants keep coming. A link failure note is
-// dropped, and a datagram too short for an ant is not one.
+// leaves the link, expires though such ants keep coming. A link failure note and
+// a hello are dropped, and a datagram too short for an ant is not one.
 //
 // With `sink` the trace's sink crashes node 1 or takes the arrival interface
 // down at the first ant (#1482): the core gets none.
@@ -848,6 +848,10 @@ public:
             SendAnt(out, mac, Ipv4Address("10.8.8.8"), target, "10.7.7.4", 1,
                     ::anthocnet::core::AntType::LinkFail);
         });
+        Simulator::Schedule(Seconds(5.7), [=]() {
+            SendAnt(out, mac, Ipv4Address("10.8.8.8"), target, "10.7.7.5", 1,
+                    ::anthocnet::core::AntType::Hello);
+        });
         Simulator::Schedule(Seconds(15.1), [this, rp, nearAddress]() {
             double virt = 0.0;
             rp->GetPheromoneDiag(nearAddress, nearAddress, m_departed, virt);
@@ -865,7 +869,7 @@ public:
             return;
         }
         const uint32_t reached = m_deliver ? 22 : 0;
-        NS_TEST_EXPECT_MSG_EQ(m_stray, 23u, "the trace counts each stray ant once");
+        NS_TEST_EXPECT_MSG_EQ(m_stray, 24u, "the trace counts each stray ant once");
         NS_TEST_EXPECT_MSG_EQ(m_departed, 0.0, "relayed ants kept a departed neighbour");
         NS_TEST_EXPECT_MSG_EQ(m_delivered, reached, "stray ants reported as delivered");
         NS_TEST_EXPECT_MSG_EQ(m_received, reached, "stray ants the core processed");

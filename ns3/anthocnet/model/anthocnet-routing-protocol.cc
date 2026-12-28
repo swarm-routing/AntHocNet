@@ -570,7 +570,8 @@ TypeId RoutingProtocol::GetTypeId() {
                             "An ant for this node arrived over another link than the one "
                             "its destination address belongs to (#1420): its type and "
                             "direction, the interface it arrived on, and whether the core "
-                            "gets it next (DeliverStrayAnts).",
+                            "gets it next (DeliverStrayAnts), unless a sink takes the node or "
+                            "the interface down.",
                             MakeTraceSourceAccessor(&RoutingProtocol::m_strayAntTrace),
                             "ns3::anthocnet::RoutingProtocol::StrayAntCallback")
             .AddTraceSource("IcmpError",
