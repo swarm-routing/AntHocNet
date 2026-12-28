@@ -1252,6 +1252,8 @@ private:
     int used = -1;  // the network of the path in use; jitter decides which
     int after = 0;
     Socket::SocketErrno error = Socket::ERROR_NOTERROR;
+    m_nodes.Get (S)->GetObject<Ipv4L3Protocol> ()->TraceConnectWithoutContext (
+        "Tx", MakeCallback (&BoundSenderTest::Transmit, this));
     Simulator::Schedule (Seconds (2), [open] { open->Send (Create<Packet> (200)); });
     Simulator::Schedule (Seconds (2.5), [&] {
       const int sent[] = {bound[0]->Send (Create<Packet> (100)),
@@ -1262,6 +1264,7 @@ private:
     Simulator::Schedule (Seconds (2.6), [&] { Cut (used, S, used == 0 ? A : B); });
     // By then S has missed the hellos; both paths were made to last 11 s.
     Simulator::Schedule (Seconds (8), [&, open] {
+      m_before = m_requests;
       after = bound[used]->Send (Create<Packet> (101));
       error = bound[used]->GetErrno ();
       open->Send (Create<Packet> (201));
@@ -1273,8 +1276,33 @@ private:
     NS_TEST_EXPECT_MSG_EQ (received.count (100), 1, "sent while its interface has the path in use");
     NS_TEST_EXPECT_MSG_EQ (after, -1, "refused once the only path left is on the other");
     NS_TEST_EXPECT_MSG_EQ (error, Socket::ERROR_NOROUTETOHOST, "and told why");
+    NS_TEST_EXPECT_MSG_GT (m_before, 0, "the first packet started a discovery");
+    NS_TEST_EXPECT_MSG_EQ (m_requests, m_before, "the refused one did not");
     NS_TEST_EXPECT_MSG_EQ (received.count (201), 1, "the unbound sender uses the path left");
   }
+
+  /// Counts the route requests S sends.
+  void Transmit (Ptr<const Packet> packet, Ptr<Ipv4>, uint32_t)
+  {
+    Ptr<Packet> p = packet->Copy ();
+    Ipv4Header ip;
+    UdpHeader udp;
+    p->RemoveHeader (ip);
+    if (ip.GetProtocol () != 17 || !p->RemoveHeader (udp)
+        || udp.GetDestinationPort () != RoutingProtocol::AOMDV_PORT)
+      {
+        return;
+      }
+    TypeHeader type;
+    p->RemoveHeader (type);
+    if (type.Get () == AOMDVTYPE_RREQ)
+      {
+        ++m_requests;
+      }
+  }
+
+  uint32_t m_requests = 0;  ///< route requests S has sent
+  uint32_t m_before = 0;    ///< of these, before the refused packet
 };
 
 class RouteUpdateTestSuite : public TestSuite

@@ -82,6 +82,7 @@ table. **[1]** above is `DDG04`; the thesis is `ducatelle2007`.
 | Hello beacons (1 s, 2 missed → remove) | 3.3 fn.1 | `helloInterval`, `allowedHelloLoss` | ✅ |
 | Link-failure detection + notification | 3.4 | detectors A/D (#19/#44/#54) | ✅ |
 | Bounded local repair (≤2 broadcasts, wait 5×) | 3.4 | `repairMaxBroadcasts`, `repairWaitFactor` | ✅ |
+| Notification only after a failed repair, for the destination under repair | 3.4 | `deferRepairNote` (#1465), default off | ❗ deviation: by default the note goes out with the repair ant |
 
 Every pinned-down parameter and its match/deviation status is tabulated in the
 [paper digest §3](publications/papers/2004-ppsn-anthocnet.md); the corresponding

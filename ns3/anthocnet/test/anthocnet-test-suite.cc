@@ -1193,6 +1193,7 @@ public:
             {"EnableReactive", static_cast<double>(c.enableReactive)},
             {"EnableRepair", static_cast<double>(c.enableRepair)},
             {"EnableLinkFail", static_cast<double>(c.enableLinkFail)},
+            {"DeferRepairNote", static_cast<double>(c.deferRepairNote)},
             {"EnableDirectedReactive", static_cast<double>(c.enableDirectedReactive)},
             {"ShareKinematics", static_cast<double>(c.shareKinematics)},
             {"EnableLinkLifetime", static_cast<double>(c.enableLinkLifetime)},

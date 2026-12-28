@@ -79,6 +79,7 @@ namespace {
     X(allowedHelloLoss)            \
     X(repairMaxBroadcasts)         \
     X(linkfailNotifyInterval)      \
+    X(deferRepairNote)             \
     X(txFailureThreshold)          \
     X(reactiveMaxBroadcasts)       \
     X(enableMultipath)             \

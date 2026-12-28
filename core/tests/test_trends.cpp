@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR GPL-2.0-only
-// Copyright (C) 2026 Daniel Henrique Joppi
+// Copyright (c) 2026 Daniel Joppi (https://github.com/swarm-routing)
 
 /*
  * Trend regressions on the discrete-event testbench (issue #155): claims the
@@ -47,17 +47,21 @@ void grid(Testbench& tb, int width, int height) {
 
 /// Reactive ants the network sends in the 6 s after link 5-6 of a line 0..7
 /// breaks, with a one-node detour (8) beside it, and the packets delivered in
-/// that time. Link-failure notes are off: they take the upstream routes away at
-/// once, and the source then floods whatever the repair does.
+/// that time. By default the link-failure note goes out with the repair ant and
+/// takes the upstream routes away, and the source then floods whatever the
+/// repair does; without notes, or with the note held back for the repair
+/// (deferRepairNote, #1465), it does not.
 struct AfterBreak {
     std::uint64_t reactive;
     std::uint64_t repair;
     int delivered;
 };
-AfterBreak breakWithDetour(bool enableRepair) {
+AfterBreak breakWithDetour(bool enableRepair, bool enableLinkFail = false,
+                           bool deferRepairNote = false) {
     Config cfg;
     cfg.enableRepair = enableRepair;
-    cfg.enableLinkFail = false;
+    cfg.enableLinkFail = enableLinkFail;
+    cfg.deferRepairNote = deferRepairNote;
     constexpr int kNodes = 9;
     Testbench tb(kNodes, cfg);
     for (int i = 0; i < 7; ++i) tb.linkUp(i, i + 1);
@@ -90,6 +94,18 @@ void testRepairReplacesFlood() {
     // txFailureThreshold of them may be lost finding the break.
     CHECK(with.delivered >= 20);
     CHECK(without.delivered >= 20);
+}
+
+/// Notes on: the repair spares the network the flood only if the note waits for
+/// its outcome ([1] §3.4, #1465).
+void testNoteWaitsForRepair() {
+    const AfterBreak now = breakWithDetour(true, true, false);
+    const AfterBreak deferred = breakWithDetour(true, true, true);
+    CHECK(now.repair > 0);
+    CHECK(deferred.repair > 0);
+    CHECK(now.reactive > 0);
+    CHECK_EQ(deferred.reactive, static_cast<std::uint64_t>(0));
+    CHECK(deferred.delivered >= now.delivered);
 }
 
 /// The default configuration, a break where the source already knows a second
@@ -187,12 +203,13 @@ void testDiffusionExtendsReach() {
     // proactiveMaxBroadcasts broadcasts. The adverts put a gradient one hop
     // further out for it to follow, so there is a distance that only diffusion
     // reaches. Find it by trend, not by a number: some distance works with it
-    // and not without, and none the other way round.
+    // and not without, and at none is it slower.
     int gained = 0;
     for (int hops = 2; hops <= 8; ++hops) {
         const double with = routeByProactiveAnts(hops, true);
         const double without = routeByProactiveAnts(hops, false);
         CHECK(with >= 0.0 || without < 0.0);
+        if (without >= 0.0) CHECK(with <= without);
         if (with >= 0.0) CHECK(with > 20.0);  // not before the destination joined
         if (with >= 0.0 && (without < 0.0 || with < without)) ++gained;
     }
@@ -245,6 +262,7 @@ void testNoEvaporationStaysSane() {
 
 int main() {
     testRepairReplacesFlood();
+    testNoteWaitsForRepair();
     testKnownAlternateNeedsNoFlood();
     testPartitionStaysBounded();
     testDiffusionExtendsReach();
