@@ -80,6 +80,7 @@ if [ "$minor" -lt 48 ]; then
     echo "canary: ns-3 3.$minor is older than the gates' checked releases (3.48+, #1222): suites and example only"
     exit 0
 fi
+echo "canary: ${SECONDS}s  install, suites and example done; gates start"
 
 # group|command, the slowest first (debug, measured 2026-11-24: gpsr3d-recovery
 # 21 min, arm-delivery 10, mesh-hwmp-shortest 3.5, the rest < 3 each), so
@@ -107,7 +108,9 @@ done
 
 # Each gate is one single-threaded simulation after another, and the tree is
 # built, so the gates run side by side, CANARY_JOBS at a time (default: the
-# CPU count); each gate's output is printed whole, in GATES order.
+# CPU count); each gate's output is printed whole, in GATES order, after the
+# last one. Until then a line says when each starts and ends, so a slow or a
+# hanging gate shows while it runs (swarm-routing/sim-containers#398).
 par=${CANARY_JOBS:-$(nproc)}
 [[ "$par" =~ ^[1-9][0-9]*$ ]] || { echo "canary: CANARY_JOBS must be a positive integer, not '$par'" >&2; exit 2; }
 out=$(mktemp -d)
@@ -117,9 +120,13 @@ for g in "${GATES[@]}"; do
     case " $want " in *" $group "*) ;; *) continue ;; esac
     while [ "$(jobs -rp | wc -l)" -ge "$par" ]; do wait -n || true; done
     (
-        start=$(date +%s)
+        start=$SECONDS
+        echo "canary: ${start}s  start  [$group] ${g#*|}"
         if (cd "$REPO" && ${g#*|}) > "$out/$n.log" 2>&1; then rc=0; else rc=$?; fi
-        echo "$rc $(( $(date +%s) - start ))" > "$out/$n.rc"
+        took=$((SECONDS - start))
+        echo "$rc $took" > "$out/$n.rc"
+        if [ "$rc" -eq 0 ]; then verdict=pass; else verdict="FAIL (exit $rc)"; fi
+        echo "canary: ${SECONDS}s  $verdict after ${took}s  [$group] ${g#*|}"
     ) &
     n=$((n + 1))
 done
