@@ -142,6 +142,18 @@ public:
     bool self(::anthocnet::core::Kinematics& out) const override;
 
     // Ipv4RoutingProtocol, over SwarmRoutingBase's
+    /// #1421: how an ICMP error (destination unreachable, time exceeded) is
+    /// routed. ns-3 asks RouteOutput for its route as for any packet.
+    enum IcmpErrorRouting {
+        ICMP_AS_DATA,          ///< as application data: a session, and a discovery without a route
+        ICMP_IF_ROUTE_EXISTS,  ///< sent on a route that exists, else dropped; no session
+        ICMP_NEVER             ///< never sent and never forwarded
+    };
+    /// Signature of the `IcmpError` trace: the error's destination, whether
+    /// this node is a relay for it (false: it wants to send it), and whether
+    /// the error got a route.
+    typedef void (*IcmpErrorCallback)(Ipv4Address dst, bool relayed, bool routed);
+
     Ptr<Ipv4Route> RouteOutput(Ptr<Packet> p, const Ipv4Header& header, Ptr<NetDevice> oif,
                                Socket::SocketErrno& sockerr) override;
     bool RouteInput(Ptr<const Packet> p, const Ipv4Header& header, Ptr<const NetDevice> idev,
@@ -418,7 +430,8 @@ private:
     /// hello ticks (1 = every tick, the default and the old behaviour); on
     /// the ticks in between, an up interface vouches for its peers.
     uint32_t m_p2pHelloEvery = 1;
-    uint64_t m_helloTicks = 0;  ///< hello ticks so far (#204)
+    IcmpErrorRouting m_icmpErrorRouting = ICMP_AS_DATA;  // #1421
+    uint64_t m_helloTicks = 0;                           ///< hello ticks so far (#204)
     bool m_enableMacFailureDetector;
     uint32_t m_maxReinjectPerPacket;  ///< #386 remedy: path-global re-injection cap (0 = unlimited)
     double m_repairWaitFactor;
@@ -451,6 +464,8 @@ private:
     /// SINR without scanning the window. Looked up only, never iterated.
     std::unordered_map<uint64_t, std::pair<double, uint32_t>> m_rxSinrIndex;
     std::map<::anthocnet::core::NodeAddress, double> m_neighborSinrDb;
+    /// #1421: fired once per ICMP error met (see IcmpErrorCallback).
+    TracedCallback<Ipv4Address, bool, bool> m_icmpErrorTrace;
     /// #918: decisions for DeferredRouteOutput, kept between packets so the
     /// data path does not allocate a vector per packet.
     std::vector<::anthocnet::core::RouteDecision> m_dataDecisions;

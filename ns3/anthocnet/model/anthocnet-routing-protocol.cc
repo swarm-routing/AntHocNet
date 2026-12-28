@@ -13,6 +13,9 @@
 #include "ns3/mobility-model.h"
 #include "ns3/boolean.h"
 #include "ns3/double.h"
+#include "ns3/enum.h"
+#include "ns3/icmpv4.h"
+#include "ns3/icmpv4-l4-protocol.h"
 #include "ns3/string.h"
 #include "ns3/wifi-phy.h"
 #include "ns3/pointer.h"
@@ -131,6 +134,17 @@ TypeId RoutingProtocol::GetTypeId() {
                           "The NS-2 adapter has always jittered these timers.",
                           DoubleValue(0.05), MakeDoubleAccessor(&RoutingProtocol::m_timerJitter),
                           MakeDoubleChecker<double>(0.0, 0.5))
+            .AddAttribute("IcmpErrorRouting",
+                          "How an ICMP error (destination unreachable, time exceeded) is "
+                          "routed (#1421). AsData: as application data, so its destination "
+                          "becomes a session and a missing route starts a discovery. "
+                          "IfRouteExists: only on a route that exists, else dropped, with no "
+                          "session and no discovery. Never: not sent and not forwarded. "
+                          "Default AsData, the behaviour before the attribute.",
+                          EnumValue(ICMP_AS_DATA),
+                          MakeEnumAccessor<IcmpErrorRouting>(&RoutingProtocol::m_icmpErrorRouting),
+                          MakeEnumChecker(ICMP_AS_DATA, "AsData", ICMP_IF_ROUTE_EXISTS,
+                                          "IfRouteExists", ICMP_NEVER, "Never"))
             .AddAttribute("Alpha",
                           "Evaporation retention factor per evaporation interval "
                           "(legacy ALFA, ADR-0012). NOT the thesis's alpha: that "
@@ -527,6 +541,12 @@ TypeId RoutingProtocol::GetTypeId() {
                             "processed (type, direction).",
                             MakeTraceSourceAccessor(&RoutingProtocol::m_rxAntTrace),
                             "ns3::anthocnet::RoutingProtocol::AntRxCallback")
+            .AddTraceSource("IcmpError",
+                            "This node met an ICMP error to send or to relay (#1421): "
+                            "its destination, whether it is relayed, and whether it got "
+                            "a route. Fires in every IcmpErrorRouting mode.",
+                            MakeTraceSourceAccessor(&RoutingProtocol::m_icmpErrorTrace),
+                            "ns3::anthocnet::RoutingProtocol::IcmpErrorCallback")
             .AddTraceSource("MacReinject",
                             "A MAC retry-limit-dropped data packet was "
                             "re-injected into the pending queue (#46/#386). "
@@ -1121,7 +1141,34 @@ Ptr<Ipv4Route> RoutingProtocol::LoopbackRoute(const Ipv4Header& header, Ptr<NetD
     return route;
 }
 
-Ptr<Ipv4Route> RoutingProtocol::RouteOutput(Ptr<Packet> /* p */, const Ipv4Header& header,
+namespace {
+
+// #1421: Icmpv4L4Protocol::SendMessage asks for an error's route before it adds
+// the ICMP header, so `p` starts with the error's body: 4 bytes, then the IPv4
+// header of the datagram it reports (20 bytes: ns-3 sends no options) and that
+// datagram's first 8 bytes. The error goes to that datagram's source. An echo
+// message fails that check.
+bool IsIcmpErrorToSend(Ptr<const Packet> p, const Ipv4Header& header) {
+    uint8_t b[32];
+    if (header.GetProtocol() != Icmpv4L4Protocol::PROT_NUMBER || !p || p->GetSize() < sizeof(b)) {
+        return false;
+    }
+    p->CopyData(b, sizeof(b));
+    return b[4] == 0x45 && Ipv4Address::Deserialize(b + 16) == header.GetDestination();
+}
+
+// The same for a packet to relay, which carries its ICMP header.
+bool IsIcmpErrorToRelay(Ptr<const Packet> p, const Ipv4Header& header) {
+    uint8_t type = 0;
+    if (header.GetProtocol() != Icmpv4L4Protocol::PROT_NUMBER || p->CopyData(&type, 1) != 1) {
+        return false;
+    }
+    return type == Icmpv4Header::ICMPV4_DEST_UNREACH || type == Icmpv4Header::ICMPV4_TIME_EXCEEDED;
+}
+
+}  // namespace
+
+Ptr<Ipv4Route> RoutingProtocol::RouteOutput(Ptr<Packet> p, const Ipv4Header& header,
                                             Ptr<NetDevice> oif, Socket::SocketErrno& sockerr) {
     sockerr = Socket::ERROR_NOTERROR;
     // A node the base's lifecycle took down routes nothing (#974 adds the
@@ -1134,8 +1181,17 @@ Ptr<Ipv4Route> RoutingProtocol::RouteOutput(Ptr<Packet> /* p */, const Ipv4Heade
     Ipv4Address dst = header.GetDestination();
     // Locally-originated data: mark this destination as an active session so
     // proactive ants monitor its path (item 04).
-    m_logic->noteDataSession(ToCore(dst));
+    // An ICMP error is not data, unless IcmpErrorRouting says so (#1421).
+    const bool icmpError = IsIcmpErrorToSend(p, header);
+    if (icmpError && m_icmpErrorRouting == ICMP_NEVER) {
+        m_icmpErrorTrace(dst, false, false);
+        sockerr = Socket::ERROR_NOROUTETOHOST;
+        return nullptr;
+    }
+    const bool asData = !icmpError || m_icmpErrorRouting == ICMP_AS_DATA;
+    if (asData) m_logic->noteDataSession(ToCore(dst));
     NodeAddress next = m_logic->nextHopForData(ToCore(dst));
+    if (icmpError) m_icmpErrorTrace(dst, false, next != kInvalidAddress);
     if (next != kInvalidAddress) {
         m_everRouted.insert(ToCore(dst));  // #21: this dest has been routed
         Ipv4Address gateway;
@@ -1149,6 +1205,11 @@ Ptr<Ipv4Route> RoutingProtocol::RouteOutput(Ptr<Packet> /* p */, const Ipv4Heade
         route->SetOutputDevice(dev);
         if (!m_sendingAnt) onDataDecision(ToCore(dst), RouteAction::Unicast);
         return route;
+    }
+
+    if (!asData) {
+        sockerr = Socket::ERROR_NOROUTETOHOST;
+        return nullptr;  // ns-3 drops the error
     }
 
     // No route yet: bounce through loopback so RouteInput can queue it and we
@@ -1223,7 +1284,14 @@ bool RoutingProtocol::RouteInput(Ptr<const Packet> p, const Ipv4Header& header,
     // TODO(A1): pass the L2 previous hop to exclude it (loop suppression). NS-3
     // RouteInput does not expose it cleanly (the IP source is the origin, not the
     // prev hop), so exclusion is NS-2-only for now; NS-3 still relies on TTL.
+    const bool icmpError = IsIcmpErrorToRelay(p, header);
+    if (icmpError && m_icmpErrorRouting == ICMP_NEVER) {
+        m_icmpErrorTrace(dst, true, false);
+        if (!ecb.IsNull()) ecb(p, header, Socket::ERROR_NOROUTETOHOST);
+        return true;
+    }
     NodeAddress next = m_logic->nextHopForData(ToCore(dst));
+    if (icmpError) m_icmpErrorTrace(dst, true, next != kInvalidAddress);
     if (next != kInvalidAddress) {
         m_everRouted.insert(ToCore(dst));  // #21: this dest has been routed
         Ipv4Address gateway;
@@ -1237,6 +1305,11 @@ bool RoutingProtocol::RouteInput(Ptr<const Packet> p, const Ipv4Header& header,
         route->SetOutputDevice(dev);
         onDataDecision(ToCore(dst), RouteAction::Unicast);
         ucb(route, p, header);
+        return true;
+    }
+
+    if (icmpError && m_icmpErrorRouting != ICMP_AS_DATA) {
+        if (!ecb.IsNull()) ecb(p, header, Socket::ERROR_NOROUTETOHOST);
         return true;
     }
 
