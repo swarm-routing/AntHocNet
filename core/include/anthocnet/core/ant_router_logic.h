@@ -246,15 +246,21 @@ public:
     /// that finds no route retries.
     void onPendingData(NodeAddress dest, std::vector<RouteDecision>& out);
 
+    /// #760: destinations with a remembered ant of another node (the retry
+    /// budget's table; for tests and diagnostics).
+    std::size_t heardReactiveCount() const { return heardReactive_.size(); }
+
 private:
     std::uint32_t nextSeq() { return seqNum_++; }
 
     /// Launch a reactive ant from this node toward `dest` now: the origin's
-    /// decision, steered when directed discovery is on.
-    RouteDecision launchReactive(NodeAddress dest);
+    /// decision, steered by the virtual table when `directed` and it has a hint.
+    RouteDecision launchReactive(NodeAddress dest, bool directed);
 
     struct RetryState;
-    /// #760: the back-off state for `dest`, started at the first wait.
+    /// #760: the back-off state for `dest`, which has data held or arriving now;
+    /// started at the first wait, again when nobody asked for it for longer
+    /// than reactiveRetryInterval.
     RetryState& retryState(NodeAddress dest);
 
     /// #760: a route to `dest` formed: its back-off, and the ants other nodes
@@ -374,12 +380,15 @@ private:
     struct RetryState {
         double wait = 0.0;      ///< current wait (s)
         bool launched = false;  ///< an ant went out in this outage
+        double asked = 0.0;     ///< last time data for it was held or arrived
     };
     std::map<NodeAddress, RetryState> retry_;
     /// #760: dest -> last reactive ant heard from another node. Filled only
     /// when Config::enableRetryBudget, by any ant received, so it holds at
-    /// most maxHistory destinations (golden rule 5); erased when a route forms.
+    /// most maxHistory destinations (golden rule 5), or with maxHistory 0 those
+    /// of the last two reactiveRetryInterval; erased when a route forms.
     std::map<NodeAddress, double> heardReactive_;
+    double heardSwept_ = 0.0;  ///< when heardReactive_ last dropped its old entries
     std::map<NodeAddress, double> repairDeadline_;  ///< dest -> repair wait expiry (D6)
     /// Destinations whose note waits for a repair (#1465): at most one per
     /// destination under repair, empty unless Config::deferRepairNote.
