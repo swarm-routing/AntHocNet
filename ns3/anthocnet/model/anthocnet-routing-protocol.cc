@@ -150,7 +150,9 @@ TypeId RoutingProtocol::GetTypeId() {
                           "routed (#1421). AsData: as application data, so its destination "
                           "becomes a session and a missing route starts a discovery. "
                           "IfRouteExists: only on a route that exists, else dropped, with no "
-                          "session and no discovery. Never: not sent and not forwarded. "
+                          "session, no discovery and no repair or re-injection when the MAC "
+                          "loses it. Never: not sent and not forwarded. A change during a run "
+                          "applies to packets that arrive after it, not to one already queued. "
                           "Default AsData, the behaviour before the attribute.",
                           EnumValue(ICMP_AS_DATA),
                           MakeEnumAccessor<IcmpErrorRouting>(&RoutingProtocol::m_icmpErrorRouting),
@@ -1173,7 +1175,11 @@ Ptr<Ipv4Route> RoutingProtocol::LoopbackRoute(const Ipv4Header& header, Ptr<NetD
 
 namespace {
 
-// #1421: Icmpv4L4Protocol::SendMessage asks for an error's route before it adds
+// #1421: which packets of the ns-3 stack this adapter offers to the core as data
+// is a host policy, as for the node's own ants (IsDataDatagram): the core knows no
+// ICMP. What a session, a discovery or a repair does is decided in the core.
+//
+// Icmpv4L4Protocol::SendMessage asks for an error's route before it adds
 // the ICMP header, so `p` starts with the error's body: 4 bytes, then the IPv4
 // header of the datagram it reports (20 bytes: ns-3 sends no options) and that
 // datagram's first 8 bytes. The error goes to that datagram's source. An echo
