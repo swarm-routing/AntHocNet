@@ -1,5 +1,5 @@
+# Copyright (c) 2026 Daniel Joppi (https://github.com/swarm-routing)
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
-# Copyright (C) 2026 Daniel Henrique Joppi
 """mkdocs hook: fail the build when two pages have one URL (#1491).
 
 `x.md` and `x/README.md` both build to `x/`, and mkdocs lets the last one win

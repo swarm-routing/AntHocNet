@@ -1,5 +1,5 @@
+# Copyright (c) 2026 Daniel Joppi (https://github.com/swarm-routing)
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
-# Copyright (C) 2026 Daniel Henrique Joppi
 """Tests of one_page_per_url.py (#1491); mkdocs loads the hook as a build does.
 
 Run: python3 docs/tools/test_one_page_per_url.py
