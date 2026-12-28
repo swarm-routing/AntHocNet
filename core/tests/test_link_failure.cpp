@@ -621,6 +621,35 @@ int main() {
             CHECK(!noted(late.onMaintenanceTick(), 9));  // once
         }
 
+        // A backward ant that restores a usable route cancels the held-back note
+        // at once: a later loss of that route is told by its own note only.
+        {
+            FakeClock clockB;
+            AntRouterLogic back(/*addr*/ 0, cfgF, clockB, rng);
+            back.learnNeighbor(5);
+            back.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 5, 4.0);
+            CHECK(!noted(back.reportTxFailure(/*next*/ 5, /*dataDest*/ 9), 9));
+            AntMessage ant;
+            ant.type = AntType::Repair;
+            ant.direction = AntDirection::Down;
+            ant.src = 9;
+            ant.dst = 0;
+            ant.seqNum = 1;
+            ant.visited.push(0, 1.0);
+            ant.history.push(6, 1.0);
+            back.onReceiveAnt(ant, /*prevHop*/ 6);
+            CHECK(back.table().bestRegular(9) > cfgF.minPheromone);
+            AntMessage loss;
+            loss.type = AntType::LinkFail;
+            loss.direction = AntDirection::Up;
+            loss.src = 6;
+            loss.seqNum = 1;
+            loss.broadcastBudget = 2;
+            loss.helloDests = {{9, 0.0}};
+            CHECK(noted(back.onReceiveAnt(loss, /*prevHop*/ 6), 9));
+            CHECK(!noted(back.onMaintenanceTick(), 9));
+        }
+
         // Over random histories of breaks, returning routes, weak backward ants
         // and ticks, two notes for one destination are never closer than
         // linkfailNotifyInterval, with the switch on or off.

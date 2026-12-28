@@ -1030,6 +1030,7 @@ std::vector<RouteDecision> AntRouterLogic::onReceiveAnt(AntMessage&& incoming,
     // repair waiting on that destination has succeeded ([1] §3.5, D6). With the
     // note held back (#1465), heldNotes_ still sends it if the route is not usable.
     repairDeadline_.erase(ant.src);
+    if (table_.bestRegular(ant.src) > config_.minPheromone) heldNotes_.erase(ant.src);
     if (config_.enableRetryBudget) endRetries(ant.src);
 
     if (ant.dst == address_) {
