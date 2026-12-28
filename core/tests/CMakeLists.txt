@@ -7,6 +7,7 @@ set(ANTHOCNET_TESTS
   test_ant_history
   test_codec
   test_router_logic
+  test_reset
   test_network_integration
   test_core_paths
   test_beta_selection

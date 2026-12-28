@@ -52,9 +52,39 @@ const ILinkMetric* AntRouterLogic::resolveMetric(const ILinkMetric* metric) cons
     return metric;
 }
 
+void AntRouterLogic::reset() {
+    if (running_ > 0) {
+        resetAsked_ = true;
+        return;
+    }
+    resetAsked_ = false;
+    table_.clear();
+    history_.clear();
+    genQuality_.clear();
+    activeSessions_.clear();
+    lastSeen_.clear();
+    neighborKinematics_.clear();
+    linkWeights_.clear();
+    hopEstimate_.clear();
+    lastReactive_.clear();
+    lastRepair_.clear();
+    retry_.clear();
+    heardReactive_.clear();
+    repairDeadline_.clear();
+    heldNotes_.clear();
+    txFailures_.clear();
+    lastLinkfailNotify_.clear();
+    quiet_.clear();
+    churn_.clear();
+    evapMultiplier_.clear();
+    lastEvaporation_ = clock_.now();  // nothing to decay for the time before
+    reportStateSize();
+}
+
 // --- neighbour learning -----------------------------------------------------
 
 void AntRouterLogic::learnNeighbor(NodeAddress neighbor) {
+    const Running running(*this);
     if (neighbor == address_ || neighbor == kInvalidAddress) return;
     const bool isNew = lastSeen_.find(neighbor) == lastSeen_.end();
     table_.addNeighbor(neighbor);
@@ -90,6 +120,7 @@ bool AntRouterLogic::neighborKinematics(NodeAddress neighbor, Kinematics& out) c
 }
 
 void AntRouterLogic::loseNeighbor(NodeAddress neighbor) {
+    const Running running(*this);
     const bool had = lastSeen_.find(neighbor) != lastSeen_.end();
     engine_.cleanNeighbor(table_, neighbor);
     lastSeen_.erase(neighbor);
@@ -271,6 +302,7 @@ std::uint64_t AntRouterLogic::controlPacketsSent() const {
 }
 
 std::vector<RouteDecision> AntRouterLogic::reportNeighborLoss(NodeAddress n) {
+    const Running running(*this);
     return reportNeighborLoss(n, kInvalidAddress);
 }
 
@@ -518,6 +550,7 @@ bool AntRouterLogic::shouldSendProactive(NodeAddress dest) const {
 }
 
 std::vector<AntMessage> AntRouterLogic::createProactiveAnts() {
+    const Running running(*this);
     std::vector<AntMessage> ants;
     if (!config_.enableProactive) return ants;
     const double now = clock_.now();
@@ -649,6 +682,7 @@ AntMessage AntRouterLogic::createForwardAnt(AntType type, NodeAddress dest) {
 AntMessage AntRouterLogic::createHelloAnt() { return createHelloAnt(config_.maxHelloAdverts); }
 
 AntMessage AntRouterLogic::createHelloAnt(std::size_t maxAdverts) {
+    const Running running(*this);
     // Never emit more adverts than the codec accepts on decode (#186): an
     // over-long list would make every receiver drop the whole hello.
     maxAdverts = std::min<std::size_t>(maxAdverts, codec::kMaxHelloOnWire);
@@ -1061,6 +1095,7 @@ std::vector<RouteDecision> AntRouterLogic::onDataPacket(NodeAddress dest, NodeAd
 
 void AntRouterLogic::onDataPacket(NodeAddress dest, NodeAddress prevHop,
                                   std::vector<RouteDecision>& out) {
+    const Running running(*this);
     out.clear();
     NodeAddress next = nextHopForData(dest, prevHop);
     if (next == kInvalidAddress) {
@@ -1125,6 +1160,7 @@ void AntRouterLogic::noteHeardReactive(NodeAddress dest) {
 }
 
 void AntRouterLogic::onPendingData(NodeAddress dest, std::vector<RouteDecision>& out) {
+    const Running running(*this);
     out.clear();
     const NodeAddress next = nextHopForData(dest);
     if (next != kInvalidAddress) {

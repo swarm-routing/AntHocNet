@@ -833,8 +833,55 @@ void RoutingProtocol::DoDispose() {
     SwarmRoutingBase::DoDispose();  // closes the control sockets
 }
 
+// --- shutdown, crash, restart (#974) -----------------------------------------
+
+// A leaving node sends nothing: the papers describe no message for it, and a
+// neighbour finds out as it does for any lost link, by the missing hellos or a
+// failed transmission (docs/fidelity.md, "Known deviations").
+void RoutingProtocol::DoNodeShutdown() {
+    ++m_downs;
+    Forget();
+}
+
+void RoutingProtocol::DoNodeCrash() {
+    ++m_downs;
+    Forget();
+}
+
+void RoutingProtocol::DoNodeStart() {
+    // Again: the MAC and the PHY may have reported something meanwhile, and the
+    // core's evaporation counts from here.
+    Forget();
+    m_startEvent = Simulator::GetEventCount();
+    if (m_logic) StartTimers();
+}
+
+void RoutingProtocol::Forget() {
+    m_helloTimer.Cancel();
+    m_proactiveTimer.Cancel();
+    m_reactiveRetryTimer.Cancel();
+    m_started = false;
+    m_helloTicks = 0;
+    m_ifaceNeighbors.clear();
+    m_everRouted.clear();
+    m_rxSinrByUid.clear();
+    m_rxSinrIndex.clear();
+    m_neighborSinrDb.clear();
+    m_macServiceEwmaSec = 0.0;
+    m_lastAckTime = Time();
+    m_backlogAtLastAck = false;
+    for (auto& kv : m_txQueues) {
+        const Ptr<Queue<Packet>> queue = kv.second.queue;
+        kv.second = TxQueueState();
+        kv.second.queue = queue;  // the device's, read as long as it is up
+    }
+    if (m_logic) m_logic->reset();  // last: it reports to the trace sinks
+}
+
 void RoutingProtocol::StartTimers() {
-    if (m_started) return;
+    // A node that is down gets its timers from DoNodeStart, not from an
+    // interface that comes up before it.
+    if (m_started || IsDown()) return;
     m_started = true;
 
     m_helloTimer.SetFunction(&RoutingProtocol::HelloTimerExpire, this);
@@ -1104,6 +1151,7 @@ void RoutingProtocol::NotifyInterfaceDown(uint32_t interface) {
     if (nbIt == m_ifaceNeighbors.end()) return;  // cannot attribute a next hop: no-op
     const std::set<NodeAddress> lost = nbIt->second;
     m_ifaceNeighbors.erase(nbIt);
+    const uint64_t downs = m_downs;
     for (NodeAddress nb : lost) {
         // Converge on the shared reportTxFailure seam (prune + LinkFail
         // notifications), like the wifi path. Its txFailureThreshold debounce
@@ -1114,10 +1162,13 @@ void RoutingProtocol::NotifyInterfaceDown(uint32_t interface) {
         // is in hand, so dataDest stays invalid: no repair ant here, and held
         // data re-routes through the normal reactive path.
         std::vector<RouteDecision> decisions = m_logic->reportTxFailure(nb, kInvalidAddress);
-        for (int k = 1; k < m_config.txFailureThreshold && decisions.empty(); ++k) {
+        for (int k = 1; k < m_config.txFailureThreshold && decisions.empty() && m_downs == downs;
+             ++k) {
             decisions = m_logic->reportTxFailure(nb, kInvalidAddress);
         }
+        if (m_downs != downs) return;
         ExecuteDecisions(decisions, kInvalidAddress);
+        if (m_downs != downs) return;
     }
 }
 
@@ -1198,18 +1249,24 @@ bool IsIcmpErrorToRelay(Ptr<const Packet> p, const Ipv4Header& header) {
 Ptr<Ipv4Route> RoutingProtocol::RouteOutput(Ptr<Packet> p, const Ipv4Header& header,
                                             Ptr<NetDevice> oif, Socket::SocketErrno& sockerr) {
     sockerr = Socket::ERROR_NOTERROR;
-    // A node the base's lifecycle took down routes nothing (#974 adds the
-    // protocol's own shutdown, crash and restart hooks).
+    // A node the base's lifecycle took down routes nothing (#974).
     if (!m_logic || m_ifaces.empty() || IsDown()) {
         sockerr = Socket::ERROR_NOROUTETOHOST;
         return nullptr;
     }
 
+    const uint64_t downs = m_downs;
     Ipv4Address dst = header.GetDestination();
     // Locally-originated data: mark this destination as an active session so
     // proactive ants monitor its path (item 04).
     // An ICMP error is not data, unless IcmpErrorRouting says so (#1421).
     const bool icmpError = IsIcmpErrorToSend(p, header);
+    if (icmpError && m_startEvent == Simulator::GetEventCount()) {
+        // The node went down and up inside this event (#974). ns-3 reports a
+        // packet the old life lost, and a node that was off reports nothing.
+        sockerr = Socket::ERROR_NOROUTETOHOST;
+        return nullptr;
+    }
     if (icmpError && m_icmpErrorRouting == ICMP_NEVER) {
         m_icmpErrorTrace(dst, false, false);
         sockerr = Socket::ERROR_NOROUTETOHOST;
@@ -1220,7 +1277,7 @@ Ptr<Ipv4Route> RoutingProtocol::RouteOutput(Ptr<Packet> p, const Ipv4Header& hea
     NodeAddress next = m_logic->nextHopForData(ToCore(dst));
     if (icmpError) {
         m_icmpErrorTrace(dst, false, next != kInvalidAddress);
-        if (IsDown()) {  // #1482: a trace sink took the node down
+        if (m_downs != downs) {  // #1482: a trace sink took the node down
             sockerr = Socket::ERROR_NOROUTETOHOST;
             return nullptr;
         }
@@ -1237,7 +1294,7 @@ Ptr<Ipv4Route> RoutingProtocol::RouteOutput(Ptr<Packet> p, const Ipv4Header& hea
         route->SetSource(m_ipv4->SourceAddressSelection(ifIdx, dst));
         route->SetOutputDevice(dev);
         if (!m_sendingAnt) onDataDecision(ToCore(dst), RouteAction::Unicast);
-        if (IsDown()) {  // #1482: a trace sink took the node down
+        if (m_downs != downs) {  // #1482: a trace sink took the node down
             sockerr = Socket::ERROR_NOROUTETOHOST;
             return nullptr;
         }
@@ -1286,6 +1343,7 @@ bool RoutingProtocol::RouteInput(Ptr<const Packet> p, const Ipv4Header& header,
                                  const MulticastForwardCallback& /* mcb */,
                                  const LocalDeliverCallback& lcb, const ErrorCallback& ecb) {
     if (!m_logic || m_ifaces.empty() || IsDown()) return false;
+    const uint64_t downs = m_downs;
 
     // Ipv4L3Protocol passes the same bound callbacks on every call; cache them
     // so OnTxFailure can re-inject a MAC-dropped data packet (issue #46).
@@ -1299,7 +1357,7 @@ bool RoutingProtocol::RouteInput(Ptr<const Packet> p, const Ipv4Header& header,
     if (m_ipv4->IsDestinationAddress(dst, iif)) {
         if (!lcb.IsNull()) {
             if (IsDataDatagram(p, header)) onDataDecision(ToCore(dst), RouteAction::Deliver);
-            if (IsDown()) return false;  // #1482: a trace sink took the node down
+            if (m_downs != downs) return false;  // #1482: a trace sink took the node down
             lcb(p, header, iif);
         }
         return true;
@@ -1329,7 +1387,10 @@ bool RoutingProtocol::RouteInput(Ptr<const Packet> p, const Ipv4Header& header,
         return true;
     }
     NodeAddress next = m_logic->nextHopForData(ToCore(dst));
-    if (icmpError) m_icmpErrorTrace(dst, true, next != kInvalidAddress);
+    if (icmpError) {
+        m_icmpErrorTrace(dst, true, next != kInvalidAddress);
+        if (m_downs != downs) return false;  // #1482: a trace sink took the node down
+    }
     if (next != kInvalidAddress) {
         m_everRouted.insert(ToCore(dst));  // #21: this dest has been routed
         Ipv4Address gateway;
@@ -1342,7 +1403,7 @@ bool RoutingProtocol::RouteInput(Ptr<const Packet> p, const Ipv4Header& header,
         route->SetSource(header.GetSource());
         route->SetOutputDevice(dev);
         onDataDecision(ToCore(dst), RouteAction::Unicast);
-        if (IsDown()) return false;  // #1482: a trace sink took the node down
+        if (m_downs != downs) return false;  // #1482: a trace sink took the node down
         ucb(route, p, header);
         return true;
     }
@@ -1368,18 +1429,28 @@ void RoutingProtocol::DeferredRouteOutput(Ptr<const Packet> p, const Ipv4Header&
                                           UnicastForwardCallback ucb, ErrorCallback ecb) {
     // The base holds it in the class HoldClassFor names, then calls
     // StartDiscovery: the core's onDataPacket.
+    m_downsAtDefer = m_downs;
     Defer(p, header, ucb, ecb);
 }
 
 void RoutingProtocol::StartDiscovery(Ipv4Address dst) {
+    // A packet the full queue dropped for this one had a sink that took the node
+    // down and up: this one belongs to the old life as well.
+    const uint64_t downs = m_downsAtDefer;
+    if (m_downs != downs) {
+        GetDeferredQueue()->Flush();
+        return;
+    }
     // Ask the core what to do; it returns Queue + a reactive forward ant.
     // #918: into the kept vector. Taken out of the member while it runs, so a
     // packet routed from inside ExecuteDecisions gets a vector of its own.
     std::vector<RouteDecision> decisions;
     decisions.swap(m_dataDecisions);
     m_logic->onDataPacket(ToCore(dst), kInvalidAddress, decisions);
-    if (decisions.size() == 1 && decisions[0].action == RouteAction::Unicast &&
-        !decisions[0].message) {
+    if (m_downs != downs) {
+        // #1482: a trace sink took the node down, and its queue with it
+    } else if (decisions.size() == 1 && decisions[0].action == RouteAction::Unicast &&
+               !decisions[0].message) {
         // A route formed since RouteOutput: send the packet Defer just queued,
         // and any older ones, now (#1038). onDataPacket reported its Unicast.
         FlushQueue(ToCore(dst), /*newestReported=*/true);
@@ -1410,9 +1481,7 @@ void RoutingProtocol::SendAnt(const AntMessage& msg, Ipv4Address dest) {
         // a broadcast: on each interface in device order (#362), whatever the
         // order the interfaces came up in (BroadcastControlOn,
         // swarm-routing/ns3-swarm-core#166).
-        for (const auto& kv : m_ifaces) {
-            BroadcastControlOn(packet->Copy(), kv.second.interface);
-        }
+        BroadcastAnt(packet, /*skipP2p=*/false);
         return;
     }
 
@@ -1439,9 +1508,28 @@ void RoutingProtocol::SendAnt(const AntMessage& msg, Ipv4Address dest) {
     }
 }
 
+void RoutingProtocol::BroadcastAnt(Ptr<const Packet> packet, bool skipP2p) {
+    // By key, not by iterator: a trace sink may take the node down, and its
+    // interfaces with it, during a send (#974).
+    const uint64_t downs = m_downs;
+    for (auto it = m_ifaces.begin(); it != m_ifaces.end();) {
+        const uint32_t key = it->first;
+        const uint32_t interface = it->second.interface;
+        if (!skipP2p || !m_ipv4->GetNetDevice(interface)->IsPointToPoint()) {
+            BroadcastControlOn(packet->Copy(), interface);
+            if (m_downs != downs) return;
+        }
+        it = m_ifaces.upper_bound(key);
+    }
+}
+
 void RoutingProtocol::ExecuteDecisions(const std::vector<RouteDecision>& decisions,
                                        NodeAddress flushDest) {
+    const uint64_t downs = m_downs;
     for (const RouteDecision& d : decisions) {
+        // #1482: a trace sink took the node down; what is left was decided by
+        // the old life, also when the node is up again.
+        if (m_downs != downs) return;
         switch (d.action) {
             case RouteAction::Unicast:
                 // Without an ant it is a data Unicast: onPendingData found a
@@ -1508,7 +1596,9 @@ void RoutingProtocol::RecvControl(Ptr<Packet> packet, Ipv4Address sender, Ipv4Ad
     // #918: the core takes the decoded ant itself; keep what is read after.
     const NodeAddress antSrc = incoming.src;
     const bool backward = incoming.isBackward();
+    const uint64_t downs = m_downs;
     std::vector<RouteDecision> decisions = m_logic->onReceiveAnt(std::move(incoming), prevHop);
+    if (m_downs != downs) return;  // #1482: a trace sink took the node down
 
     // A Deliver means a route to incoming.src was just discovered. And any
     // backward ant that traverses this node installs/refreshes a route toward
@@ -1528,6 +1618,7 @@ void RoutingProtocol::RecvControl(Ptr<Packet> packet, Ipv4Address sender, Ipv4Ad
     if (!flushed && backward) {
         FlushQueue(antSrc);
     }
+    if (m_downs != downs) return;
     ExecuteDecisions(decisions, antSrc);
 }
 
@@ -1550,8 +1641,9 @@ void RoutingProtocol::RecvStrayAnt(Ptr<Socket> socket) {
 
 void RoutingProtocol::FlushQueue(NodeAddress coreDest, bool newestReported) {
     // A node the base's lifecycle took down forwards nothing, from the retry
-    // timer or a MAC re-injection either (#974 adds the protocol's hooks).
+    // timer or a MAC re-injection either (#974).
     if (IsDown()) return;
+    const uint64_t downs = m_downs;
     Ipv4Address dst = ToIpv4(coreDest);
     // Expired packets go first (through their error callbacks), then every
     // packet to `dst`, in queue order.
@@ -1560,7 +1652,7 @@ void RoutingProtocol::FlushQueue(NodeAddress coreDest, bool newestReported) {
 
     std::vector<DeferredPacket> back;
     for (DeferredPacket& e : pending) {
-        NodeAddress next = IsDown() ? kInvalidAddress : m_logic->nextHopForData(coreDest);
+        NodeAddress next = m_downs != downs ? kInvalidAddress : m_logic->nextHopForData(coreDest);
         if (next == kInvalidAddress) {
             // Route vanished again; re-queue (below, in order, keeping its
             // first enqueue time and hold class).
@@ -1581,7 +1673,7 @@ void RoutingProtocol::FlushQueue(NodeAddress coreDest, bool newestReported) {
             if (!newestReported || &e != &pending.back()) {
                 onDataDecision(coreDest, RouteAction::Unicast);
             }
-            if (IsDown()) {  // #1482: a trace sink took the node down
+            if (m_downs != downs) {  // #1482: a trace sink took the node down
                 back.push_back(std::move(e));
                 continue;
             }
@@ -1590,7 +1682,8 @@ void RoutingProtocol::FlushQueue(NodeAddress coreDest, bool newestReported) {
         }
     }
     if (!back.empty()) GetDeferredQueue()->Requeue(std::move(back));
-    if (IsDown()) GetDeferredQueue()->Flush();  // lost as NodeDown, as the base does
+    // Lost as NodeDown, as the base does; the node may be up again by now.
+    if (m_downs != downs) GetDeferredQueue()->Flush();
 }
 
 void RoutingProtocol::DiscardQueue(NodeAddress coreDest) {
@@ -1612,12 +1705,19 @@ void RoutingProtocol::DiscardQueue(NodeAddress coreDest) {
 // --- timers -----------------------------------------------------------------
 
 void RoutingProtocol::HelloTimerExpire() {
+    // Whenever a trace sink took the node down (#1482), stop: what is left to
+    // send is the old life's, and the timer is DoNodeStart's to schedule.
+    const uint64_t downs = m_downs;
     if (m_logic) {
         // Liveness/maintenance tick first (ADR-0008 detector A) — the only way
         // NS-3 detects neighbour loss — then beacon a hello. The tick returns
         // LinkFail broadcasts and repair-timeout DiscardPending actions (D6).
-        ExecuteDecisions(m_logic->onMaintenanceTick(), kInvalidAddress);
+        const std::vector<RouteDecision> decisions = m_logic->onMaintenanceTick();
+        if (m_downs != downs) return;
+        ExecuteDecisions(decisions, kInvalidAddress);
+        if (m_downs != downs) return;
         AntMessage hello = m_logic->createHelloAnt();
+        if (m_downs != downs) return;
         const bool p2pTick = m_helloTicks++ % m_p2pHelloEvery == 0;
         // #204: with the throttle on, an ISL that is up vouches for the peers
         // heard on it (#260's per-interface names) on every tick, exactly as
@@ -1625,6 +1725,7 @@ void RoutingProtocol::HelloTimerExpire() {
         // the tick that sends one: the peer's own hello comes at another time,
         // and two intervals without a refresh is what detector A calls a loss.
         if (m_p2pHelloEvery > 1) RefreshP2pPeers();
+        if (m_downs != downs) return;
         if (p2pTick) {
             SendAnt(hello, Ipv4Address("255.255.255.255"));
         } else {
@@ -1633,31 +1734,35 @@ void RoutingProtocol::HelloTimerExpire() {
             Ptr<Packet> packet = Create<Packet>();
             packet->AddHeader(AntHeader(hello));
             const AntSendScope sending(m_sendingAnt);
-            for (const auto& kv : m_ifaces) {
-                const int32_t i = m_ipv4->GetInterfaceForAddress(kv.second.address.GetLocal());
-                if (i >= 0 && m_ipv4->GetNetDevice(i)->IsPointToPoint()) continue;
-                BroadcastControlOn(packet->Copy(), kv.second.interface);
-            }
+            BroadcastAnt(packet, /*skipP2p=*/true);
         }
+        if (m_downs != downs) return;
     }
     m_helloTimer.Schedule(TimerDelay(m_helloInterval, false));
 }
 
 void RoutingProtocol::RefreshP2pPeers() {
+    const uint64_t downs = m_downs;
     for (const auto& kv : m_ifaces) {
         const int32_t i = m_ipv4->GetInterfaceForAddress(kv.second.address.GetLocal());
         if (i < 0 || !m_ipv4->GetNetDevice(i)->IsPointToPoint() || !m_ipv4->IsUp(i)) continue;
         auto nit = m_ifaceNeighbors.find(static_cast<uint32_t>(i));
         if (nit == m_ifaceNeighbors.end()) continue;
-        for (NodeAddress n : nit->second) m_logic->learnNeighbor(n);
+        for (NodeAddress n : nit->second) {
+            m_logic->learnNeighbor(n);
+            if (m_downs != downs) return;  // #1482: a trace sink took the node down
+        }
     }
 }
 
 void RoutingProtocol::ProactiveTimerExpire() {
+    const uint64_t downs = m_downs;
     if (m_logic) {
         // One proactive ant per active data session (empty when proactive is
         // gated off or no session is active), each routed by combined pheromone.
-        for (AntMessage& prfa : m_logic->createProactiveAnts()) {
+        const std::vector<AntMessage> ants = m_logic->createProactiveAnts();
+        for (const AntMessage& prfa : ants) {
+            if (m_downs != downs) return;  // as in HelloTimerExpire
             NodeAddress next = m_logic->selectNextHop(prfa.dst, /*proactive=*/true);
             if (next == kInvalidAddress) {
                 SendAnt(prfa, Ipv4Address("255.255.255.255"));
@@ -1665,6 +1770,7 @@ void RoutingProtocol::ProactiveTimerExpire() {
                 SendAnt(prfa, ToIpv4(next));
             }
         }
+        if (m_downs != downs) return;
     }
     m_proactiveTimer.Schedule(TimerDelay(m_proactiveInterval, false));
 }
@@ -1678,10 +1784,12 @@ void RoutingProtocol::ReactiveRetryTimerExpire() {
     // by the pending queue: once a route forms the packets flush and the
     // destination stops being retried; unreachable destinations age out at
     // QueueTimeout. This timer only asks; the retry policy is the core's.
+    const uint64_t downs = m_downs;
     if (m_logic) {
         // Expired packets go first, then the destinations still held.
         GetDeferredQueue()->Purge();
         for (Ipv4Address dst : GetDeferredQueue()->Destinations()) {
+            if (m_downs != downs) return;  // as in HelloTimerExpire
             const NodeAddress coreDst = ToCore(dst);
             // The core decides (#760, #919): retry discovery, wait, or, when a
             // route formed without a Deliver or a traversing backward ant (a
@@ -1689,8 +1797,10 @@ void RoutingProtocol::ReactiveRetryTimerExpire() {
             // packets now rather than leave them to the 3 s purge (#21).
             std::vector<RouteDecision> decisions;
             m_logic->onPendingData(coreDst, decisions);
+            if (m_downs != downs) return;
             ExecuteDecisions(decisions, coreDst);
         }
+        if (m_downs != downs) return;
     }
     m_reactiveRetryTimer.Schedule(m_reactiveRetryInterval);
 }
@@ -1759,7 +1869,11 @@ void RoutingProtocol::OnTxFailure(Ipv4Address /*neighbor*/, Mac48Address mac, Pt
 
     // Converge on the shared core path: prune + LinkFail notifications + (for
     // data) a bounded, counted repair ant. ExecuteDecisions broadcasts them.
-    ExecuteDecisions(m_logic->reportTxFailure(next, dataDest), kInvalidAddress);
+    const uint64_t downs = m_downs;
+    const std::vector<RouteDecision> decisions = m_logic->reportTxFailure(next, dataDest);
+    if (m_downs != downs) return;  // #1482: a trace sink took the node down
+    ExecuteDecisions(decisions, kInvalidAddress);
+    if (m_downs != downs) return;  // the packet went down with the node
 
     // NS-2 parity (issue #46): re-inject the failed data packet through the
     // pending queue so it is retransmitted once a route exists, instead of
@@ -1816,7 +1930,10 @@ void RoutingProtocol::OnTxFailure(Ipv4Address /*neighbor*/, Mac48Address mac, Pt
         // Into the base's queue directly, not Defer: no discovery here, the
         // flush below retries at once.
         GetDeferredQueue()->Enqueue(entry);
-        if (IsDown()) GetDeferredQueue()->Flush();  // #1482: a trace sink took the node down
+        if (m_downs != downs) {  // #1482: a trace sink took the node down
+            GetDeferredQueue()->Flush();
+            return;
+        }
         FlushQueue(dataDest);
     }
 }

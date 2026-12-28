@@ -234,8 +234,9 @@ The types are not just a design abstraction — they are counted and traceable:
   ([#20](https://github.com/swarm-routing/AntHocNet/issues/20)) and pheromone-table
   gauges ([#133](https://github.com/swarm-routing/AntHocNet/issues/133)).
 - **ns-3 trace sources** `Tx` and `Rx` on
-  `ns3::anthocnet::RoutingProtocol` carry `(type, direction, broadcast)` per ant,
-  so an experiment can histogram the control plane without patching the core.
+  `ns3::anthocnet::RoutingProtocol` carry `(type, direction, broadcast)` and
+  `(type, direction)` per ant, so an experiment can histogram the control plane
+  without patching the core.
   `StrayAnt` reports, as `(type, direction, interface)`, each ant that a
   multi-interface node drops because it arrived over another link than its
   address's ([#1420](https://github.com/swarm-routing/AntHocNet/issues/1420)).

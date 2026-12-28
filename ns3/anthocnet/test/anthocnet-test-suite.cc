@@ -56,6 +56,7 @@
 #include "anthocnet/core/ant_message_codec.h"
 #include "anthocnet/core/config.h"
 #include "ns3/anthocnet-helper.h"
+#include "ns3/swarm-lifecycle-helper.h"
 #include "ns3/anthocnet-routing-protocol.h"
 #include "ns3/anthocnet-rqueue.h"
 
@@ -670,14 +671,17 @@ private:
 //
 // Node 0 meets one ICMP error, its own or one to relay, for its neighbour or for
 // an address nobody holds, and crashes in the trace. It must not forward the error,
-// hold it or start a discovery for it afterwards.
+// hold it or start a discovery for it afterwards; nor when it starts again at
+// once (#974).
 class IcmpErrorSinkTestCase : public TestCase {
 public:
-    IcmpErrorSinkTestCase(bool relay, bool route)
-        : TestCase(std::string("Crash from an IcmpError sink, ") + (relay ? "relayed" : "own") +
+    IcmpErrorSinkTestCase(bool relay, bool route, bool restart)
+        : TestCase(std::string(restart ? "Crash and restart" : "Crash") +
+                   " from an IcmpError sink, " + (relay ? "relayed" : "own") +
                    (route ? " error with" : " error without") + " a route (#1482)"),
           m_relay(relay),
-          m_route(route) {}
+          m_route(route),
+          m_restart(restart) {}
 
     void DoRun() override {
         RngSeedManager::SetSeed(1);
@@ -709,16 +713,15 @@ public:
             m_relay ? Relay(dev, peer, target) : Report(n0, target);
             m_held = m_protocol->GetDeferredQueue()->Size();
         });
-        // Before the next hello: the timers outlive a crash until #974.
-        Simulator::Stop(Seconds(5.1));
+        Simulator::Stop(Seconds(8.0));  // hellos would have gone out by then
         Simulator::Run();
         m_protocol = nullptr;
         Simulator::Destroy();
 
         NS_TEST_EXPECT_MSG_EQ(m_errors, 1u, "the node met one error");
         NS_TEST_EXPECT_MSG_EQ(m_routed, m_route, "whether it had a route");
-        NS_TEST_EXPECT_MSG_EQ(m_held, 0u, "the node held the error while it was down");
-        NS_TEST_EXPECT_MSG_EQ(m_sent, 0u, "the node sent something while it was down");
+        NS_TEST_EXPECT_MSG_EQ(m_held, 0u, "the node held the error");
+        NS_TEST_EXPECT_MSG_EQ(m_sent, 0u, "the node sent something for the error");
     }
 
 private:
@@ -749,16 +752,23 @@ private:
         ++m_errors;
         m_routed = routed;
         m_protocol->Crash();
+        if (m_restart) {
+            m_protocol->Start();
+            m_event = Simulator::GetEventCount();
+        }
     }
     void Forward(Ptr<Ipv4Route>, Ptr<const Packet>, const Ipv4Header&) { ++m_sent; }
     void Ant(uint8_t, uint8_t, bool) { Count(); }
     void IpTx(Ptr<const Packet>, Ptr<Ipv4>, uint32_t) { Count(); }
     void Count() {
         if (m_protocol && m_protocol->IsDown()) ++m_sent;
+        if (m_event != 0 && Simulator::GetEventCount() == m_event) ++m_sent;
     }
 
     bool m_relay;
     bool m_route;
+    bool m_restart;
+    uint64_t m_event = 0;  // the event the node restarted in
     Ptr<ns3::anthocnet::RoutingProtocol> m_protocol;
     uint32_t m_errors = 0;
     bool m_routed = false;
@@ -1711,7 +1721,8 @@ private:
 // A trace sink may take its own node down and up again (Shutdown, Crash, Start),
 // in the middle of whatever the protocol was doing (#1482). From the sink's call
 // on, the node sends nothing and holds nothing until it starts; afterwards it
-// works again. A three-node wifi line with data 0 -> 2; node 2 walks away for a
+// works again. A restart inside the sink's event ends that life as well: what the
+// node was handling does not leave it, and it knows no route (#974). A three-node wifi line with data 0 -> 2; node 2 walks away for a
 // while, so that the MAC-failure and drop sources of the relay fire too.
 class LifecycleFromSinkTestCase : public TestCase {
 public:
@@ -1766,6 +1777,8 @@ public:
         ipv4->GetObject<Ipv4L3Protocol>()->TraceConnectWithoutContext(
             "Tx", MakeCallback(&LifecycleFromSinkTestCase::IpTx, this));
 
+        for (uint32_t i = 0; i < 3; ++i) m_addresses.push_back(ifs.GetAddress(i));
+
         const uint16_t port = 9;
         Ptr<Socket> rx = Socket::CreateSocket(nodes.Get(2), UdpSocketFactory::GetTypeId());
         rx->Bind(InetSocketAddress(Ipv4Address::GetAny(), port));
@@ -1792,6 +1805,9 @@ public:
         NS_TEST_ASSERT_MSG_EQ(m_sentDown, 0u, "the node sent a packet while it was down");
         NS_TEST_ASSERT_MSG_EQ(m_heldDown, 0u, "the node held a packet while it was down");
         NS_TEST_ASSERT_MSG_EQ(m_rxDown, 0u, "the node delivered a packet while it was down");
+        NS_TEST_ASSERT_MSG_EQ(m_sentOld, 0u, "the restarted node sent what the old life handled");
+        NS_TEST_ASSERT_MSG_EQ(m_heldOld, 0u, "the restarted node held what the old life handled");
+        NS_TEST_ASSERT_MSG_EQ(m_routesOld, 0u, "a route outlived the restart");
         NS_TEST_ASSERT_MSG_GT(m_rxLate, 0u, "nothing was delivered after the restart");
     }
 
@@ -1864,6 +1880,8 @@ private:
     void StartAsAsked() {
         if (m_startNow) {
             m_protocol->Start();
+            m_restart = Simulator::GetEventCount();
+            Simulator::ScheduleNow(&LifecycleFromSinkTestCase::LookBack, this);
         } else {
             Simulator::Schedule(Seconds(1.0), &LifecycleFromSinkTestCase::StartLater, this);
         }
@@ -1872,8 +1890,20 @@ private:
         m_heldDown = m_protocol->GetDeferredQueue()->Size();
         m_protocol->Start();
     }
+    // The event with the restart is over.
+    void LookBack() {
+        m_heldOld = m_protocol->GetDeferredQueue()->Size();
+        for (const Ipv4Address& dest : m_addresses) {
+            for (const Ipv4Address& next : m_addresses) {
+                double regular = 0.0, virt = 0.0;
+                m_protocol->GetPheromoneDiag(dest, next, regular, virt);
+                if (regular > 0.0 || virt > 0.0) ++m_routesOld;
+            }
+        }
+    }
     void IpTx(Ptr<const Packet>, Ptr<Ipv4>, uint32_t) {
         if (m_protocol && m_protocol->IsDown()) ++m_sentDown;
+        if (m_restart != 0 && Simulator::GetEventCount() == m_restart) ++m_sentOld;
     }
     static void Send(Ptr<Socket> s) { s->Send(Create<Packet>(64)); }
     void Receive(Ptr<Socket> s) {
@@ -1894,6 +1924,234 @@ private:
     uint32_t m_heldDown = 0;
     uint32_t m_rxDown = 0;
     uint32_t m_rxLate = 0;
+    std::vector<Ipv4Address> m_addresses;
+    uint64_t m_restart = 0;  // the event the node restarted in
+    uint32_t m_sentOld = 0;
+    uint32_t m_heldOld = 0;
+    uint32_t m_routesOld = 0;
+};
+
+// #974 — the relay of a three-node wifi line goes down for 5 s, by
+// SwarmLifecycleHelper: node, interfaces and radio. No route of its first life
+// survives, data 0 -> 2 flows again after the restart, and the same seed with the
+// same schedule gives the same run.
+class RelayRestartTestCase : public TestCase {
+public:
+    explicit RelayRestartTestCase(SwarmLifecycleOp op)
+        : TestCase(op == SwarmLifecycleOp::Crash ? "Relay crash and restart (#974)"
+                                                 : "Relay shutdown and restart (#974)"),
+          m_op(op) {}
+
+    void DoRun() override {
+        const std::string first = Life(true);
+        const std::string second = Life(false);
+        NS_TEST_ASSERT_MSG_EQ((first == second), true, "the same schedule gave another run");
+    }
+
+private:
+    std::string Life(bool check) {
+        m_log.str("");
+        m_received.clear();
+        m_downSends = 0;
+        RngSeedManager::SetSeed(1);
+        RngSeedManager::SetRun(1);
+        RngSeedManager::ResetNextStreamIndex();  // the first run used some
+        NodeContainer nodes;
+        nodes.Create(3);
+        WifiHelper wifi;
+        wifi.SetStandard(WIFI_STANDARD_80211b);
+        YansWifiChannelHelper channel;
+        channel.SetPropagationDelay("ns3::ConstantSpeedPropagationDelayModel");
+        channel.AddPropagationLoss("ns3::RangePropagationLossModel", "MaxRange",
+                                   DoubleValue(120.0));
+        YansWifiPhyHelper phy;
+        phy.SetChannel(channel.Create());
+        WifiMacHelper mac;
+        mac.SetType("ns3::AdhocWifiMac");
+        NetDeviceContainer devices = wifi.Install(phy, mac, nodes);
+        MobilityHelper mobility;
+        Ptr<ListPositionAllocator> pos = CreateObject<ListPositionAllocator>();
+        for (double x : {0.0, 80.0, 160.0}) pos->Add(Vector(x, 0.0, 0.0));
+        mobility.SetPositionAllocator(pos);
+        mobility.SetMobilityModel("ns3::ConstantPositionMobilityModel");
+        mobility.Install(nodes);
+        AntHocNetHelper anthocnet;
+        InternetStackHelper internet;
+        internet.SetRoutingHelper(anthocnet);
+        internet.Install(nodes);
+        Ipv4AddressHelper address;
+        address.SetBase("10.1.0.0", "255.255.255.0");
+        Ipv4InterfaceContainer ifs = address.Assign(devices);
+        for (uint32_t i = 0; i < nodes.GetN(); ++i) {
+            nodes.Get(i)->GetObject<Ipv4L3Protocol>()->TraceConnectWithoutContext(
+                "Tx", MakeCallback(&RelayRestartTestCase::IpTx, this));
+        }
+        m_relay = DynamicCast<ns3::anthocnet::RoutingProtocol>(
+            nodes.Get(1)->GetObject<Ipv4>()->GetRoutingProtocol());
+
+        const uint16_t port = 9;
+        Ptr<Socket> rx = Socket::CreateSocket(nodes.Get(2), UdpSocketFactory::GetTypeId());
+        rx->Bind(InetSocketAddress(Ipv4Address::GetAny(), port));
+        rx->SetRecvCallback(MakeCallback(&RelayRestartTestCase::Receive, this));
+        Ptr<Socket> tx = Socket::CreateSocket(nodes.Get(0), UdpSocketFactory::GetTypeId());
+        tx->Connect(InetSocketAddress(ifs.GetAddress(2), port));
+        for (double t = 5.0; t < 30.0; t += 0.1) {
+            Simulator::Schedule(Seconds(t), &RelayRestartTestCase::Send, tx);
+        }
+
+        const SwarmLifecycleHelper lifecycle;
+        lifecycle.Schedule(Seconds(12.03), nodes.Get(1), m_op);
+        lifecycle.Schedule(Seconds(17.03), nodes.Get(1), SwarmLifecycleOp::Start);
+        std::vector<int> routes;  // the relay's, before, down, and just restarted
+        for (double t : {12.02, 14.0, 17.0300001}) {
+            Simulator::Schedule(Seconds(t), [this, &routes, ifs]() {
+                int n = 0;
+                for (uint32_t dest : {0, 2}) {
+                    for (uint32_t next : {0, 2}) {
+                        double regular = 0.0, virt = 0.0;
+                        m_relay->GetPheromoneDiag(ifs.GetAddress(dest), ifs.GetAddress(next),
+                                                  regular, virt);
+                        n += regular > 0.0 || virt > 0.0;
+                    }
+                }
+                routes.push_back(n);
+            });
+        }
+        Simulator::Stop(Seconds(31.0));
+        Simulator::Run();
+        m_relay = nullptr;
+        Simulator::Destroy();
+
+        const auto received = [this](double from, double to) {
+            uint32_t n = 0;
+            for (double t : m_received) n += t >= from && t < to;
+            return n;
+        };
+        if (check) {
+            NS_TEST_EXPECT_MSG_EQ(routes.size(), 3u, "three looks at the relay's table");
+            NS_TEST_EXPECT_MSG_GT(routes[0], 0, "the relay had no route to forget");
+            NS_TEST_EXPECT_MSG_EQ(routes[1], 0, "the relay kept a route while it was down");
+            NS_TEST_EXPECT_MSG_EQ(routes[2], 0, "a route outlived the restart");
+            NS_TEST_EXPECT_MSG_GT(received(6.0, 12.0), 50u, "delivery before");
+            NS_TEST_EXPECT_MSG_EQ(received(12.1, 17.0), 0u, "delivery without a relay");
+            NS_TEST_EXPECT_MSG_GT(received(20.0, 31.0), 90u, "delivery did not recover");
+            NS_TEST_EXPECT_MSG_EQ(m_downSends, 0u, "the relay sent while it was down");
+        }
+        return m_log.str();
+    }
+
+    static void Send(Ptr<Socket> s) { s->Send(Create<Packet>(64)); }
+    void Receive(Ptr<Socket> s) {
+        while (s->Recv()) m_received.push_back(Simulator::Now().GetSeconds());
+    }
+    void IpTx(Ptr<const Packet> p, Ptr<Ipv4> ipv4, uint32_t iface) {
+        const Ptr<Ipv4RoutingProtocol> rp = ipv4->GetRoutingProtocol();
+        if (rp == m_relay && m_relay->IsDown()) ++m_downSends;
+        m_log << Simulator::Now().GetTimeStep() << ' ' << ipv4->GetObject<Node>()->GetId() << ' '
+              << iface << ' ' << p->ToString() << '\n';
+    }
+
+    SwarmLifecycleOp m_op;
+    Ptr<ns3::anthocnet::RoutingProtocol> m_relay;
+    std::ostringstream m_log;
+    std::vector<double> m_received;
+    uint32_t m_downSends = 0;
+};
+
+// #974 — a packet held at a node that goes down, with its interfaces still up, is
+// lost with the node: neither it nor a hello or a discovery leaves before Start,
+// though the destination comes into reach meanwhile. Afterwards the node beacons
+// again, and a new packet arrives.
+class HeldPacketDownTestCase : public TestCase {
+public:
+    explicit HeldPacketDownTestCase(SwarmLifecycleOp op)
+        : TestCase(op == SwarmLifecycleOp::Crash ? "Held packet at a crash (#974)"
+                                                 : "Held packet at a shutdown (#974)"),
+          m_op(op) {}
+
+    void DoRun() override {
+        RngSeedManager::SetSeed(1);
+        RngSeedManager::SetRun(1);
+        NodeContainer nodes;
+        nodes.Create(2);
+        SimpleNetDeviceHelper devHelper;
+        Ptr<SimpleChannel> channel = CreateObject<SimpleChannel>();
+        NetDeviceContainer devs = devHelper.Install(nodes, channel);
+        const auto cut = [&devs, channel](bool apart) {
+            for (uint32_t i : {0, 1}) {
+                Ptr<SimpleNetDevice> a = DynamicCast<SimpleNetDevice>(devs.Get(i));
+                Ptr<SimpleNetDevice> b = DynamicCast<SimpleNetDevice>(devs.Get(1 - i));
+                apart ? channel->BlackList(a, b) : channel->UnBlackList(a, b);
+            }
+        };
+        cut(true);
+        AntHocNetHelper anthocnet;
+        InternetStackHelper internet;
+        internet.SetRoutingHelper(anthocnet);
+        internet.Install(nodes);
+        Ipv4AddressHelper address;
+        address.SetBase("10.1.1.0", "255.255.255.0");
+        const Ipv4Address peer = address.Assign(devs).GetAddress(1);
+        m_protocol = DynamicCast<ns3::anthocnet::RoutingProtocol>(
+            nodes.Get(0)->GetObject<Ipv4>()->GetRoutingProtocol());
+        nodes.Get(0)->GetObject<Ipv4L3Protocol>()->TraceConnectWithoutContext(
+            "Tx", MakeCallback(&HeldPacketDownTestCase::IpTx, this));
+
+        const uint16_t port = 9;
+        Ptr<Socket> rx = Socket::CreateSocket(nodes.Get(1), UdpSocketFactory::GetTypeId());
+        rx->Bind(InetSocketAddress(Ipv4Address::GetAny(), port));
+        rx->SetRecvCallback(MakeCallback(&HeldPacketDownTestCase::Receive, this));
+        Ptr<Socket> tx = Socket::CreateSocket(nodes.Get(0), UdpSocketFactory::GetTypeId());
+        tx->Connect(InetSocketAddress(peer, port));
+
+        Simulator::Schedule(Seconds(5.0), [tx]() { tx->Send(Create<Packet>(64)); });
+        Simulator::Schedule(Seconds(5.1), [this]() {
+            m_heldBefore = m_protocol->GetDeferredQueue()->Size();
+            m_op == SwarmLifecycleOp::Crash ? m_protocol->Crash() : m_protocol->Shutdown();
+            m_heldAfter = m_protocol->GetDeferredQueue()->Size();
+        });
+        Simulator::Schedule(Seconds(5.2), [cut]() { cut(false); });
+        Simulator::Schedule(Seconds(7.0), [this]() {
+            m_sentBeforeStart = m_sentDown;
+            m_receivedBefore = m_received;
+            m_protocol->Start();
+            m_sent = 0;
+        });
+        Simulator::Schedule(Seconds(9.9), [this]() { m_receivedOld = m_received; });
+        Simulator::Schedule(Seconds(10.0), [tx]() { tx->Send(Create<Packet>(64)); });
+        Simulator::Stop(Seconds(12.0));
+        Simulator::Run();
+        m_protocol = nullptr;
+        Simulator::Destroy();
+
+        NS_TEST_EXPECT_MSG_EQ(m_heldBefore, 1u, "the node did not hold the packet");
+        NS_TEST_EXPECT_MSG_EQ(m_heldAfter, 0u, "the packet stayed in the queue");
+        NS_TEST_EXPECT_MSG_EQ(m_sentBeforeStart, 0u, "the node sent something while it was down");
+        NS_TEST_EXPECT_MSG_EQ(m_receivedBefore, 0u, "the packet left a node that was down");
+        NS_TEST_EXPECT_MSG_EQ(m_receivedOld, 0u, "the packet came back with the node");
+        NS_TEST_EXPECT_MSG_GT(m_sent, 2u, "the restarted node does not beacon");
+        NS_TEST_EXPECT_MSG_EQ(m_received, 1u, "the packet sent after the restart");
+    }
+
+private:
+    void IpTx(Ptr<const Packet>, Ptr<Ipv4>, uint32_t) {
+        ++m_sent;
+        if (m_protocol->IsDown()) ++m_sentDown;
+    }
+    void Receive(Ptr<Socket> s) {
+        while (s->Recv()) ++m_received;
+    }
+
+    SwarmLifecycleOp m_op;
+    Ptr<ns3::anthocnet::RoutingProtocol> m_protocol;
+    uint32_t m_heldBefore = 0;
+    uint32_t m_heldAfter = 0;
+    uint32_t m_sent = 0;
+    uint32_t m_sentDown = 0;
+    uint32_t m_sentBeforeStart = 0;
+    uint32_t m_received = 0;
+    uint32_t m_receivedBefore = 0;
+    uint32_t m_receivedOld = 0;
 };
 
 class AntHocNetTestSuite : public TestSuite {
@@ -1914,7 +2172,10 @@ public:
         AddTestCase(new StrayAntTestCase(true), TestCase::Duration::QUICK);
         for (bool relay : {false, true}) {
             for (bool route : {false, true}) {
-                AddTestCase(new IcmpErrorSinkTestCase(relay, route), TestCase::Duration::QUICK);
+                for (bool restart : {false, true}) {
+                    AddTestCase(new IcmpErrorSinkTestCase(relay, route, restart),
+                                TestCase::Duration::QUICK);
+                }
             }
         }
         AddTestCase(new P2pHelloThrottleTestCase(), TestCase::Duration::QUICK);
@@ -1934,6 +2195,10 @@ public:
                                 TestCase::Duration::QUICK);
                 }
             }
+        }
+        for (auto op : {SwarmLifecycleOp::Crash, SwarmLifecycleOp::Shutdown}) {
+            AddTestCase(new RelayRestartTestCase(op), TestCase::Duration::QUICK);
+            AddTestCase(new HeldPacketDownTestCase(op), TestCase::Duration::QUICK);
         }
         // A data decision at the source and at the destination.
         for (uint32_t node : {0, 2}) {

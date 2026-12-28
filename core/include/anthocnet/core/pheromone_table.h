@@ -48,6 +48,16 @@ public:
     using NeighborSet = std::set<NodeAddress>;
     using DestinationSet = std::set<NodeAddress>;
 
+    /// Forget every entry, neighbour and destination; the settings
+    /// (setLinkWeights, setDeterministicMath) stay.
+    void clear() {
+        regular_.clear();
+        virtual_.clear();
+        neighborTable_.clear();
+        destRegular_.clear();
+        destVirtual_.clear();
+    }
+
     // --- entry management -------------------------------------------------
     void addPheromoneRegular(NodeAddress dest, NodeAddress neighbor, double value);
     void addPheromoneVirtual(NodeAddress dest, NodeAddress neighbor, double value);
