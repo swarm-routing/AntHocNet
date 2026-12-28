@@ -1229,7 +1229,13 @@ Ptr<Ipv4Route> RoutingProtocol::RouteOutput(Ptr<Packet> p, const Ipv4Header& hea
     const bool asData = !icmpError || m_icmpErrorRouting == ICMP_AS_DATA;
     if (asData) m_logic->noteDataSession(ToCore(dst));
     NodeAddress next = m_logic->nextHopForData(ToCore(dst));
-    if (icmpError) m_icmpErrorTrace(dst, false, next != kInvalidAddress);
+    if (icmpError) {
+        m_icmpErrorTrace(dst, false, next != kInvalidAddress);
+        if (IsDown()) {  // #1482: a trace sink took the node down
+            sockerr = Socket::ERROR_NOROUTETOHOST;
+            return nullptr;
+        }
+    }
     if (next != kInvalidAddress) {
         m_everRouted.insert(ToCore(dst));  // #21: this dest has been routed
         Ipv4Address gateway;
@@ -1568,7 +1574,10 @@ void RoutingProtocol::RecvStrayAnt(Ptr<Socket> socket) {
         const bool deliver = prevHop != Ipv4Address::GetAny();
         m_strayAntTrace(static_cast<uint8_t>(ant.type), static_cast<uint8_t>(ant.direction),
                         interface, deliver);
-        if (deliver) RecvControl(packet, prevHop, m_ipv4->GetAddress(interface, 0).GetLocal());
+        // #1482: unless a trace sink took the node down
+        if (deliver && !IsDown()) {
+            RecvControl(packet, prevHop, m_ipv4->GetAddress(interface, 0).GetLocal());
+        }
     }
 }
 
