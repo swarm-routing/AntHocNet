@@ -1602,6 +1602,194 @@ private:
     }
 };
 
+// A trace sink may take its own node down and up again (Shutdown, Crash, Start),
+// in the middle of whatever the protocol was doing (#1482). From the sink's call
+// on, the node sends nothing and holds nothing until it starts; afterwards it
+// works again. A three-node wifi line with data 0 -> 2; node 2 walks away for a
+// while, so that the MAC-failure and drop sources of the relay fire too.
+class LifecycleFromSinkTestCase : public TestCase {
+public:
+    LifecycleFromSinkTestCase(const std::string& source, SwarmLifecycleOp op, bool startNow,
+                              uint32_t node = 1, Time from = Seconds(10.0))
+        : TestCase((op == SwarmLifecycleOp::Crash ? "Crash" : "Shutdown") + std::string(" and ") +
+                   (startNow ? "restart" : "later start") + " from a " + source + " sink, node " +
+                   std::to_string(node) + " from " + std::to_string(from.GetMilliSeconds()) +
+                   " ms (#1482)"),
+          m_source(source),
+          m_op(op),
+          m_startNow(startNow),
+          m_node(node),
+          m_from(from) {}
+
+    void DoRun() override {
+        RngSeedManager::SetSeed(1);
+        RngSeedManager::SetRun(1);
+        NodeContainer nodes;
+        nodes.Create(3);
+        WifiHelper wifi;
+        wifi.SetStandard(WIFI_STANDARD_80211b);
+        YansWifiChannelHelper channel;
+        channel.SetPropagationDelay("ns3::ConstantSpeedPropagationDelayModel");
+        channel.AddPropagationLoss("ns3::RangePropagationLossModel", "MaxRange",
+                                   DoubleValue(120.0));
+        YansWifiPhyHelper phy;
+        phy.SetChannel(channel.Create());
+        WifiMacHelper mac;
+        mac.SetType("ns3::AdhocWifiMac");
+        NetDeviceContainer devices = wifi.Install(phy, mac, nodes);
+        MobilityHelper mobility;
+        Ptr<ListPositionAllocator> pos = CreateObject<ListPositionAllocator>();
+        for (double x : {0.0, 80.0, 160.0}) pos->Add(Vector(x, 0.0, 0.0));
+        mobility.SetPositionAllocator(pos);
+        mobility.SetMobilityModel("ns3::ConstantPositionMobilityModel");
+        mobility.Install(nodes);
+
+        AntHocNetHelper anthocnet;
+        // A cap, so that a packet's second MAC failure reaches the skip source.
+        if (m_source == "MacReinjectSkip") anthocnet.Set("MaxReinjectPerPacket", UintegerValue(1));
+        InternetStackHelper internet;
+        internet.SetRoutingHelper(anthocnet);
+        internet.Install(nodes);
+        Ipv4AddressHelper address;
+        address.SetBase("10.1.0.0", "255.255.255.0");
+        Ipv4InterfaceContainer ifs = address.Assign(devices);
+
+        Ptr<Ipv4> ipv4 = nodes.Get(m_node)->GetObject<Ipv4>();
+        m_protocol = DynamicCast<ns3::anthocnet::RoutingProtocol>(ipv4->GetRoutingProtocol());
+        Connect();
+        ipv4->GetObject<Ipv4L3Protocol>()->TraceConnectWithoutContext(
+            "Tx", MakeCallback(&LifecycleFromSinkTestCase::IpTx, this));
+
+        const uint16_t port = 9;
+        Ptr<Socket> rx = Socket::CreateSocket(nodes.Get(2), UdpSocketFactory::GetTypeId());
+        rx->Bind(InetSocketAddress(Ipv4Address::GetAny(), port));
+        rx->SetRecvCallback(MakeCallback(&LifecycleFromSinkTestCase::Receive, this));
+        Ptr<Socket> tx = Socket::CreateSocket(nodes.Get(0), UdpSocketFactory::GetTypeId());
+        tx->Connect(InetSocketAddress(ifs.GetAddress(2), port));
+        for (double t = 5.0; t < 35.0; t += 0.1) {
+            Simulator::Schedule(Seconds(t), &LifecycleFromSinkTestCase::Send, tx);
+        }
+        Ptr<MobilityModel> far = nodes.Get(2)->GetObject<MobilityModel>();
+        Simulator::Schedule(Seconds(15.0), &MobilityModel::SetPosition, far, Vector(5000, 0, 0));
+        Simulator::Schedule(Seconds(22.0), &MobilityModel::SetPosition, far, Vector(160, 0, 0));
+        if (m_source == "Lifecycle") {
+            Simulator::Schedule(Seconds(12.0), &LifecycleFromSinkTestCase::GoDown, this);
+        }
+        Simulator::Stop(Seconds(36.0));
+        Simulator::Run();
+        const bool up = !m_protocol->IsDown();
+        m_protocol = nullptr;
+        Simulator::Destroy();
+
+        NS_TEST_ASSERT_MSG_EQ(m_fired, true, "the " << m_source << " source never fired");
+        NS_TEST_ASSERT_MSG_EQ(up, true, "the node did not come back");
+        NS_TEST_ASSERT_MSG_EQ(m_sentDown, 0u, "the node sent a packet while it was down");
+        NS_TEST_ASSERT_MSG_EQ(m_heldDown, 0u, "the node held a packet while it was down");
+        NS_TEST_ASSERT_MSG_EQ(m_rxDown, 0u, "the node delivered a packet while it was down");
+        NS_TEST_ASSERT_MSG_GT(m_rxLate, 0u, "nothing was delivered after the restart");
+    }
+
+private:
+    void Connect() {
+        bool ok = false;
+        if (m_source == "Tx") {
+            ok = m_protocol->TraceConnectWithoutContext(
+                "Tx", MakeCallback(&LifecycleFromSinkTestCase::OnTx, this));
+        } else if (m_source == "Rx") {
+            ok = m_protocol->TraceConnectWithoutContext(
+                "Rx", MakeCallback(&LifecycleFromSinkTestCase::OnRx, this));
+        } else if (m_source == "MacReinject" || m_source == "MacReinjectSkip") {
+            ok = m_protocol->TraceConnectWithoutContext(
+                m_source, MakeCallback(&LifecycleFromSinkTestCase::OnReinject, this));
+        } else if (m_source == "ControlTx") {
+            ok = m_protocol->TraceConnectWithoutContext(
+                "ControlTx", MakeCallback(&LifecycleFromSinkTestCase::OnControlTx, this));
+        } else if (m_source == "ControlRx") {
+            ok = m_protocol->TraceConnectWithoutContext(
+                "ControlRx", MakeCallback(&LifecycleFromSinkTestCase::OnControlRx, this));
+        } else if (m_source == "RouteChanged") {
+            ok = m_protocol->TraceConnectWithoutContext(
+                "RouteChanged", MakeCallback(&LifecycleFromSinkTestCase::OnRoute, this));
+        } else if (m_source == "DataDecision") {
+            ok = m_protocol->TraceConnectWithoutContext(
+                "DataDecision", MakeCallback(&LifecycleFromSinkTestCase::OnDecision, this));
+        } else if (m_source == "StateSize") {
+            ok = m_protocol->TraceConnectWithoutContext(
+                "StateSize", MakeCallback(&LifecycleFromSinkTestCase::OnState, this));
+        } else if (m_source == "Lifecycle") {
+            ok = m_protocol->TraceConnectWithoutContext(
+                "Lifecycle", MakeCallback(&LifecycleFromSinkTestCase::OnLifecycle, this));
+        } else if (m_source == "Drop") {
+            ok = m_protocol->GetDeferredQueue()->TraceConnectWithoutContext(
+                "Drop", MakeCallback(&LifecycleFromSinkTestCase::OnDrop, this));
+        }
+        NS_TEST_ASSERT_MSG_EQ(ok, true, "no trace source " << m_source);
+    }
+
+    void OnTx(uint8_t, uint8_t, bool) { Fire(); }
+    void OnRx(uint8_t, uint8_t) { Fire(); }
+    void OnReinject(const Ipv4Header&, Ptr<const Packet>) { Fire(); }
+    void OnControlTx(uint8_t, bool, uint32_t) { Fire(); }
+    void OnControlRx(uint8_t, uint32_t) { Fire(); }
+    void OnRoute(Ipv4Address, Ipv4Address, bool) { Fire(); }
+    void OnDecision(Ipv4Address, swarm::core::RouteAction) { Fire(); }
+    void OnState(uint32_t, uint32_t) { Fire(); }
+    void OnDrop(Ptr<const Packet>, const Ipv4Header&, DeferredDropReason) { Fire(); }
+    void OnLifecycle(SwarmNodeState state, SwarmLifecycleOp) {
+        if (state != SwarmNodeState::Down || m_fired) return;
+        m_fired = true;
+        StartAsAsked();
+    }
+
+    // The first event from m_from on: 10 s, when data flows, or later.
+    void Fire() {
+        if (m_fired || Simulator::Now() < m_from) return;
+        m_fired = true;
+        GoDown();
+        StartAsAsked();
+    }
+    void GoDown() {
+        if (m_op == SwarmLifecycleOp::Crash) {
+            m_protocol->Crash();
+        } else {
+            m_protocol->Shutdown();
+        }
+    }
+    void StartAsAsked() {
+        if (m_startNow) {
+            m_protocol->Start();
+        } else {
+            Simulator::Schedule(Seconds(1.0), &LifecycleFromSinkTestCase::StartLater, this);
+        }
+    }
+    void StartLater() {
+        m_heldDown = m_protocol->GetDeferredQueue()->Size();
+        m_protocol->Start();
+    }
+    void IpTx(Ptr<const Packet>, Ptr<Ipv4>, uint32_t) {
+        if (m_protocol && m_protocol->IsDown()) ++m_sentDown;
+    }
+    static void Send(Ptr<Socket> s) { s->Send(Create<Packet>(64)); }
+    void Receive(Ptr<Socket> s) {
+        while (s->Recv()) {
+            if (m_node == 2 && m_protocol && m_protocol->IsDown()) ++m_rxDown;
+            if (Simulator::Now() > Seconds(28.0)) ++m_rxLate;
+        }
+    }
+
+    std::string m_source;
+    SwarmLifecycleOp m_op;
+    bool m_startNow;
+    uint32_t m_node;
+    Time m_from;
+    Ptr<ns3::anthocnet::RoutingProtocol> m_protocol;
+    bool m_fired = false;
+    uint32_t m_sentDown = 0;
+    uint32_t m_heldDown = 0;
+    uint32_t m_rxDown = 0;
+    uint32_t m_rxLate = 0;
+};
+
 class AntHocNetTestSuite : public TestSuite {
 public:
     AntHocNetTestSuite() : TestSuite("anthocnet", TestSuite::Type::UNIT) {
@@ -1626,6 +1814,27 @@ public:
             AddTestCase(new IcmpErrorMacFailureTestCase(mode), TestCase::Duration::QUICK);
         }
         AddTestCase(new ObserverTracesTestCase(), TestCase::Duration::QUICK);
+        for (const char* source :
+             {"Tx", "Rx", "MacReinject", "MacReinjectSkip", "ControlTx", "ControlRx",
+              "RouteChanged", "DataDecision", "StateSize", "Lifecycle", "Drop"}) {
+            for (auto op : {SwarmLifecycleOp::Crash, SwarmLifecycleOp::Shutdown}) {
+                for (bool startNow : {true, false}) {
+                    AddTestCase(new LifecycleFromSinkTestCase(source, op, startNow),
+                                TestCase::Duration::QUICK);
+                }
+            }
+        }
+        // A data decision at the source and at the destination.
+        for (uint32_t node : {0, 2}) {
+            AddTestCase(
+                new LifecycleFromSinkTestCase("DataDecision", SwarmLifecycleOp::Crash, false, node),
+                TestCase::Duration::QUICK);
+        }
+        // Node 2 is back in reach at 22 s: just after that send, the source flushes
+        // the two packets it held, and the sink hears of the first one.
+        AddTestCase(new LifecycleFromSinkTestCase("DataDecision", SwarmLifecycleOp::Crash, false, 0,
+                                                  MilliSeconds(22001)),
+                    TestCase::Duration::QUICK);
         AddTestCase(new RequestQueueInPlaceTestCase(), TestCase::Duration::QUICK);
         AddTestCase(new ConfigDefaultsMatchCoreTestCase(), TestCase::Duration::QUICK);
     }

@@ -170,6 +170,9 @@ std::vector<RouteDecision> AntRouterLogic::onMaintenanceTick() {
         }
 
         out.push_back(noPathNote(dest));
+        // The observer heard of the note and may have called back into this
+        // router, which can erase the entry `it` stands on: find it again.
+        it = repairDeadline_.upper_bound(dest);
     }
 
     // #1465: a note held back for a repair is due once that repair is over. It
@@ -190,8 +193,9 @@ std::vector<RouteDecision> AntRouterLogic::onMaintenanceTick() {
             continue;
         }
         if (config_.linkfailNotifyInterval > 0.0) lastLinkfailNotify_[dest] = now;
+        heldNotes_.erase(it);  // before the observer hears of the note, as above
         out.push_back(noPathNote(dest));
-        it = heldNotes_.erase(it);
+        it = heldNotes_.upper_bound(dest);
     }
     return out;
 }
@@ -523,17 +527,19 @@ std::vector<AntMessage> AntRouterLogic::createProactiveAnts() {
             it = activeSessions_.erase(it);  // expired session
             continue;
         }
-        if (!shouldSendProactive(it->first) || !quietAllows(it->first)) {
+        const NodeAddress dest = it->first;
+        if (!shouldSendProactive(dest) || !quietAllows(dest)) {
             ++it;  // session stays active; we just skip this tick's ant
             continue;
         }
-        ants.push_back(createForwardAnt(AntType::Proactive, it->first));
+        ants.push_back(createForwardAnt(AntType::Proactive, dest));
         // Origination: the adapter sends these directly (they don't pass
         // through a RouteDecision here), so count them at the source.
         antsSent_[AntType::Proactive] += 1;
         if (observer_) observer_->onAntSent(AntType::Proactive, AntDirection::Up, false);
         reportControlSent(ants.back(), false);
-        ++it;
+        // Not ++it: an observer that called back may have ended the session.
+        it = activeSessions_.upper_bound(dest);
     }
     return ants;
 }
