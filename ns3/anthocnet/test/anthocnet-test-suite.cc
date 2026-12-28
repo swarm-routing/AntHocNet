@@ -1270,14 +1270,16 @@ private:
 class LifecycleFromSinkTestCase : public TestCase {
 public:
     LifecycleFromSinkTestCase(const std::string& source, SwarmLifecycleOp op, bool startNow,
-                              uint32_t node = 1)
+                              uint32_t node = 1, Time from = Seconds(10.0))
         : TestCase((op == SwarmLifecycleOp::Crash ? "Crash" : "Shutdown") + std::string(" and ") +
                    (startNow ? "restart" : "later start") + " from a " + source + " sink, node " +
-                   std::to_string(node) + " (#1482)"),
+                   std::to_string(node) + " from " + std::to_string(from.GetMilliSeconds()) +
+                   " ms (#1482)"),
           m_source(source),
           m_op(op),
           m_startNow(startNow),
-          m_node(node) {}
+          m_node(node),
+          m_from(from) {}
 
     void DoRun() override {
         RngSeedManager::SetSeed(1);
@@ -1399,9 +1401,9 @@ private:
         StartAsAsked();
     }
 
-    // The first event after 10 s, when data flows.
+    // The first event from m_from on: 10 s, when data flows, or later.
     void Fire() {
-        if (m_fired || Simulator::Now() < Seconds(10.0)) return;
+        if (m_fired || Simulator::Now() < m_from) return;
         m_fired = true;
         GoDown();
         StartAsAsked();
@@ -1439,6 +1441,7 @@ private:
     SwarmLifecycleOp m_op;
     bool m_startNow;
     uint32_t m_node;
+    Time m_from;
     Ptr<ns3::anthocnet::RoutingProtocol> m_protocol;
     bool m_fired = false;
     uint32_t m_sentDown = 0;
@@ -1479,6 +1482,11 @@ public:
                 new LifecycleFromSinkTestCase("DataDecision", SwarmLifecycleOp::Crash, false, node),
                 TestCase::Duration::QUICK);
         }
+        // Node 2 is back in reach at 22 s: just after that send, the source flushes
+        // the two packets it held, and the sink hears of the first one.
+        AddTestCase(new LifecycleFromSinkTestCase("DataDecision", SwarmLifecycleOp::Crash, false, 0,
+                                                  MilliSeconds(22001)),
+                    TestCase::Duration::QUICK);
         AddTestCase(new RequestQueueInPlaceTestCase(), TestCase::Duration::QUICK);
         AddTestCase(new ConfigDefaultsMatchCoreTestCase(), TestCase::Duration::QUICK);
     }
