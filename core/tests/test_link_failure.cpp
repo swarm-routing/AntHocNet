@@ -393,6 +393,31 @@ int main() {
         CHECK_EQ(router.repairDiscards(), static_cast<std::uint64_t>(0));
     }
 
+    // 12b. One with an unknown previous hop and no path at all (malformed,
+    // #1420) proves nothing: the repair stays pending and runs out.
+    {
+        Config cfg1 = cfg;
+        cfg1.txFailureThreshold = 1;
+        FakeClock clock;
+        ScriptedRng rng({0.5});
+        AntRouterLogic router(/*addr*/ 0, cfg1, clock, rng);
+        router.learnNeighbor(5);
+        router.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 5, 0.8);
+        router.reportTxFailure(/*next*/ 5, /*dataDest*/ 9);
+
+        AntMessage back;
+        back.type = AntType::Repair;
+        back.direction = AntDirection::Down;
+        back.src = 9;
+        back.dst = 0;
+        back.seqNum = 7;
+        CHECK(router.onReceiveAnt(back, kInvalidAddress).at(0).action == RouteAction::Drop);
+
+        clock.advance(cfg1.repairWaitFactor / 0.8 + 1.0);
+        router.onMaintenanceTick();
+        CHECK_EQ(router.repairDiscards(), static_cast<std::uint64_t>(1));
+    }
+
     // 13. A route restored by other means (reactive ant, diffusion) also
     //     defuses the deadline: it lapses without a discard or notification.
     {

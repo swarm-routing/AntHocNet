@@ -1022,9 +1022,10 @@ std::vector<RouteDecision> AntRouterLogic::onReceiveAnt(AntMessage&& incoming,
     // Backward ant. Its path starts with the hop it just came over. An ant whose
     // previous hop is unknown (relayed below the protocol, #1420) does not show
     // that hop to be alive: the route it would lay over a node that is no
-    // neighbour never expires with one, so it ends here.
-    if (prevHop == kInvalidAddress && !ant.history.empty() &&
-        lastSeen_.find(ant.history.back().node) == lastSeen_.end()) {
+    // neighbour never expires with one, so it ends here. So does one that names
+    // no hop at all, which is no proof of a route.
+    if (prevHop == kInvalidAddress &&
+        (ant.history.empty() || lastSeen_.find(ant.history.back().node) == lastSeen_.end())) {
         return {RouteDecision::drop()};
     }
 
