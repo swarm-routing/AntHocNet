@@ -401,3 +401,12 @@ date,commit,cpu,case,ns_per_op,min_ns,max_ns
 2026-12-27,64e6d1f1cdb3,INTEL(R) XEON(R) PLATINUM 8573C,history_dedup,75.98,75.54,77.80
 2026-12-27,64e6d1f1cdb3,INTEL(R) XEON(R) PLATINUM 8573C,evaporate_all,11770.26,11694.33,11976.73
 2026-12-27,64e6d1f1cdb3,INTEL(R) XEON(R) PLATINUM 8573C,create_hello,5576.68,5513.75,5632.00
+2026-12-28,7dc86e3c9f36,AMD EPYC 9V74 80-Core Processor,pheromone_update,60.77,60.72,61.48
+2026-12-28,7dc86e3c9f36,AMD EPYC 9V74 80-Core Processor,select_next_hop_4,76.85,76.74,76.98
+2026-12-28,7dc86e3c9f36,AMD EPYC 9V74 80-Core Processor,select_next_hop_16,261.99,261.23,263.13
+2026-12-28,7dc86e3c9f36,AMD EPYC 9V74 80-Core Processor,select_next_hop_64,991.80,989.27,1039.31
+2026-12-28,7dc86e3c9f36,AMD EPYC 9V74 80-Core Processor,codec_encode_full_ant,1011.84,982.83,1017.48
+2026-12-28,7dc86e3c9f36,AMD EPYC 9V74 80-Core Processor,codec_decode_full_ant,174.70,174.32,176.96
+2026-12-28,7dc86e3c9f36,AMD EPYC 9V74 80-Core Processor,history_dedup,79.76,79.50,81.80
+2026-12-28,7dc86e3c9f36,AMD EPYC 9V74 80-Core Processor,evaporate_all,10242.35,10207.25,10303.79
+2026-12-28,7dc86e3c9f36,AMD EPYC 9V74 80-Core Processor,create_hello,5602.94,5342.85,5622.06
