@@ -27,18 +27,7 @@
 #include "ns3/mac48-address.h"
 #include "ns3/queue.h"
 #include "ns3/wifi-mac.h"
-
-// ns-3 renamed WifiMacQueueItem -> WifiMpdu (and wifi-mac-queue-item.h ->
-// wifi-mpdu.h) in ns-3.37; the WifiMac "DroppedMpdu" trace carries this type.
-// ANTHOCNET_NS3_WIFI_QUEUE_ITEM is defined by the module's CMakeLists for
-// ns-3 <= 3.36; default to the modern name.
-#ifdef ANTHOCNET_NS3_WIFI_QUEUE_ITEM
-#include "ns3/wifi-mac-queue-item.h"
-#define AHN_WIFI_MPDU ns3::WifiMacQueueItem
-#else
 #include "ns3/wifi-mpdu.h"
-#define AHN_WIFI_MPDU ns3::WifiMpdu
-#endif
 
 #include <deque>
 #include <map>
@@ -51,16 +40,6 @@
 #include "anthocnet/core/ant_router_logic.h"
 #include "anthocnet/core/config.h"
 #include "anthocnet-rqueue.h"
-
-// ns-3 changed Ipv4RoutingProtocol::RouteInput's forwarding-callback parameters
-// from by-value (<= ns-3.36) to const-reference (ns-3.37+). The override must
-// match exactly or the class stays abstract. ANTHOCNET_NS3_ROUTEINPUT_BYVALUE is
-// defined by the module's CMakeLists for ns-3 <= 3.36; default to const-ref.
-#ifdef ANTHOCNET_NS3_ROUTEINPUT_BYVALUE
-#define AHN_RI_CB(T) T
-#else
-#define AHN_RI_CB(T) const T&
-#endif
 
 namespace ns3 {
 namespace anthocnet {
@@ -166,8 +145,8 @@ public:
     Ptr<Ipv4Route> RouteOutput(Ptr<Packet> p, const Ipv4Header& header, Ptr<NetDevice> oif,
                                Socket::SocketErrno& sockerr) override;
     bool RouteInput(Ptr<const Packet> p, const Ipv4Header& header, Ptr<const NetDevice> idev,
-                    AHN_RI_CB(UnicastForwardCallback) ucb, AHN_RI_CB(MulticastForwardCallback) mcb,
-                    AHN_RI_CB(LocalDeliverCallback) lcb, AHN_RI_CB(ErrorCallback) ecb) override;
+                    const UnicastForwardCallback& ucb, const MulticastForwardCallback& mcb,
+                    const LocalDeliverCallback& lcb, const ErrorCallback& ecb) override;
     void NotifyInterfaceUp(uint32_t interface) override;
     void NotifyInterfaceDown(uint32_t interface) override;
     void NotifyAddAddress(uint32_t interface, Ipv4InterfaceAddress address) override;
@@ -326,7 +305,7 @@ private:
 
     /// Issue #68: successful-transmission hook — samples the measured
     /// per-packet MAC service time for the A2 congestion metric.
-    void NotifyAckedMpdu(Ptr<const AHN_WIFI_MPDU> mpdu);
+    void NotifyAckedMpdu(Ptr<const WifiMpdu> mpdu);
     // Resolve a failed next-hop MAC to a core address via the ARP caches.
     bool MapMacToCore(const Mac48Address& mac, ::anthocnet::core::NodeAddress& out) const;
 

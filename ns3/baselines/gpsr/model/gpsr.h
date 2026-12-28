@@ -57,38 +57,10 @@
 #include "ns3/udp-header.h"
 #include "ns3/random-variable-stream.h"
 #include "ns3/wifi-mac.h"
+#include "ns3/wifi-mpdu.h"
 
 #include <map>
 #include <complex>
-
-// ns-3 renamed WifiMacQueueItem -> WifiMpdu (and wifi-mac-queue-item.h ->
-// wifi-mpdu.h) in ns-3.37; the WifiMac "DroppedMpdu" trace carries this type.
-// GPSR_NS3_WIFI_QUEUE_ITEM is defined by the module's CMakeLists for
-// ns-3 <= 3.36 (same pattern as the anthocnet module's
-// ANTHOCNET_NS3_WIFI_QUEUE_ITEM gate) — but that definition is
-// directory-scoped, so translation units OUTSIDE contrib/gpsr that include
-// this header (e.g. contrib/anthocnet's anthocnet-compare example) never see
-// it. Fall back to probing for the modern header itself: gpsr links wifi, so
-// ns3/wifi-mpdu.h is present exactly on ns-3.37+.
-#if defined(GPSR_NS3_WIFI_QUEUE_ITEM) || !__has_include("ns3/wifi-mpdu.h")
-#include "ns3/wifi-mac-queue-item.h"
-#define GPSR_WIFI_MPDU ns3::WifiMacQueueItem
-#else
-#include "ns3/wifi-mpdu.h"
-#define GPSR_WIFI_MPDU ns3::WifiMpdu
-#endif
-
-// ns-3 changed Ipv4RoutingProtocol::RouteInput's forwarding-callback parameters
-// from by-value (<= ns-3.36) to const-reference (ns-3.37+). The override must
-// match exactly or the class stays abstract. GPSR_NS3_ROUTEINPUT_BYVALUE is
-// defined by the module's CMakeLists for ns-3 <= 3.36; like the gate above it
-// is directory-scoped, so out-of-module includers fall back to the same
-// ns3/wifi-mpdu.h probe — both APIs changed in the same release (ns-3.37).
-#if defined(GPSR_NS3_ROUTEINPUT_BYVALUE) || !__has_include("ns3/wifi-mpdu.h")
-#define GPSR_RI_CB(T) T
-#else
-#define GPSR_RI_CB(T) const T&
-#endif
 
 namespace ns3 {
 namespace gpsr {
@@ -114,8 +86,8 @@ public:
   //
   Ptr<Ipv4Route> RouteOutput (Ptr<Packet> p, const Ipv4Header &header, Ptr<NetDevice> oif, Socket::SocketErrno &sockerr);
   bool RouteInput (Ptr<const Packet> p, const Ipv4Header &header, Ptr<const NetDevice> idev,
-                   GPSR_RI_CB (UnicastForwardCallback) ucb, GPSR_RI_CB (MulticastForwardCallback) mcb,
-                   GPSR_RI_CB (LocalDeliverCallback) lcb, GPSR_RI_CB (ErrorCallback) ecb);
+                   const UnicastForwardCallback &ucb, const MulticastForwardCallback &mcb,
+                   const LocalDeliverCallback &lcb, const ErrorCallback &ecb);
   virtual void NotifyInterfaceUp (uint32_t interface);
   int GetProtocolNumber (void) const;
   virtual void AddHeaders (Ptr<Packet> p, Ipv4Address source, Ipv4Address destination, uint8_t protocol, Ptr<Ipv4Route> route);
@@ -226,7 +198,7 @@ private:
    * versions) and removed from the position table, per GPSR §3.2 (Karp &
    * Kung 2000: MAC-layer feedback removes unreachable neighbours).
    */
-  void NotifyTxError (WifiMacDropReason reason, Ptr<const GPSR_WIFI_MPDU> mpdu);
+  void NotifyTxError (WifiMacDropReason reason, Ptr<const WifiMpdu> mpdu);
 
   /// \name GPCR mode (#709; see the file header and README.md)
   //\{

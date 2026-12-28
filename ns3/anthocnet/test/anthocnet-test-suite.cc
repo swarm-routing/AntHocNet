@@ -1247,37 +1247,24 @@ private:
     }
 };
 
-// ns-3 made the TestSuite/TestCase enums scoped in ns-3.42 (enum class Type /
-// Duration) and removed the deprecated unscoped aliases in ns-3.47. So the
-// scoped form is required from 3.47, the unscoped form is the only one before
-// 3.42, and 3.42–3.46 accept both. ANTHOCNET_NS3_SCOPED_TEST_ENUMS is defined
-// by the module's CMakeLists for ns-3 >= 3.42.
-#ifdef ANTHOCNET_NS3_SCOPED_TEST_ENUMS
-#define AHN_TEST_TYPE_UNIT TestSuite::Type::UNIT
-#define AHN_TEST_QUICK TestCase::Duration::QUICK
-#else
-#define AHN_TEST_TYPE_UNIT UNIT
-#define AHN_TEST_QUICK TestCase::QUICK
-#endif
-
 class AntHocNetTestSuite : public TestSuite {
 public:
-    AntHocNetTestSuite() : TestSuite("anthocnet", AHN_TEST_TYPE_UNIT) {
-        AddTestCase(new AntHeaderRoundTripTestCase(), AHN_TEST_QUICK);
-        AddTestCase(new AntHeaderKinematicsTestCase(), AHN_TEST_QUICK);
-        AddTestCase(new AddressMappingTestCase(), AHN_TEST_QUICK);
-        AddTestCase(new AntHocNetDeliveryTestCase(), AHN_TEST_QUICK);
-        AddTestCase(new UnicastAntTtlTestCase(), AHN_TEST_QUICK);
-        AddTestCase(new DeferredDataWithRouteTestCase(), AHN_TEST_QUICK);
-        AddTestCase(new MultiInterfaceDeliveryTestCase(), AHN_TEST_QUICK);
-        AddTestCase(new DeviceOrderBroadcastTestCase(), AHN_TEST_QUICK);
-        AddTestCase(new P2pHelloThrottleTestCase(), AHN_TEST_QUICK);
-        AddTestCase(new StrongestNextHopTestCase(), AHN_TEST_QUICK);
-        AddTestCase(new PerHopCongestionSignalTestCase(), AHN_TEST_QUICK);
-        AddTestCase(new RepairAntOnLinkBreakTestCase(), AHN_TEST_QUICK);
-        AddTestCase(new ObserverTracesTestCase(), AHN_TEST_QUICK);
-        AddTestCase(new RequestQueueInPlaceTestCase(), AHN_TEST_QUICK);
-        AddTestCase(new ConfigDefaultsMatchCoreTestCase(), AHN_TEST_QUICK);
+    AntHocNetTestSuite() : TestSuite("anthocnet", TestSuite::Type::UNIT) {
+        AddTestCase(new AntHeaderRoundTripTestCase(), TestCase::Duration::QUICK);
+        AddTestCase(new AntHeaderKinematicsTestCase(), TestCase::Duration::QUICK);
+        AddTestCase(new AddressMappingTestCase(), TestCase::Duration::QUICK);
+        AddTestCase(new AntHocNetDeliveryTestCase(), TestCase::Duration::QUICK);
+        AddTestCase(new UnicastAntTtlTestCase(), TestCase::Duration::QUICK);
+        AddTestCase(new DeferredDataWithRouteTestCase(), TestCase::Duration::QUICK);
+        AddTestCase(new MultiInterfaceDeliveryTestCase(), TestCase::Duration::QUICK);
+        AddTestCase(new DeviceOrderBroadcastTestCase(), TestCase::Duration::QUICK);
+        AddTestCase(new P2pHelloThrottleTestCase(), TestCase::Duration::QUICK);
+        AddTestCase(new StrongestNextHopTestCase(), TestCase::Duration::QUICK);
+        AddTestCase(new PerHopCongestionSignalTestCase(), TestCase::Duration::QUICK);
+        AddTestCase(new RepairAntOnLinkBreakTestCase(), TestCase::Duration::QUICK);
+        AddTestCase(new ObserverTracesTestCase(), TestCase::Duration::QUICK);
+        AddTestCase(new RequestQueueInPlaceTestCase(), TestCase::Duration::QUICK);
+        AddTestCase(new ConfigDefaultsMatchCoreTestCase(), TestCase::Duration::QUICK);
     }
 };
 

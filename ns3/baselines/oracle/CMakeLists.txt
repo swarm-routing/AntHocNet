@@ -1,4 +1,4 @@
-# Oracle shortest-path control module (ns-3.36+ CMake build) — the
+# Oracle shortest-path control module (ns-3.46+ CMake build) — the
 # global-knowledge upper bound for the AntHocNet comparison harnesses
 # (#296 item 1, #216).
 #
@@ -11,23 +11,6 @@
 # installer copies just that pair of files under core/ here, the same way the
 # anthocnet module carries the algorithm core.
 include_directories($<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/core/include>)
-
-# Adapt to ns-3 API drift by release, as the anthocnet and gpsr modules do.
-# NS3_VER is set by ns-3 (e.g. "3.41"); anything non-numeric (e.g. "3-dev")
-# falls through to the modern defaults.
-#  - RouteInput callbacks went from by-value to const-reference in ns-3.37.
-#  - TestSuite/TestCase enums became scoped (enum class) in ns-3.42, and the
-#    deprecated unscoped aliases were removed in ns-3.47.
-if(NS3_VER MATCHES "^3\\.([0-9]+)")
-  if(CMAKE_MATCH_1 LESS 37)
-    add_compile_definitions(ORACLE_NS3_ROUTEINPUT_BYVALUE)
-  endif()
-  if(CMAKE_MATCH_1 GREATER_EQUAL 42)
-    add_compile_definitions(ORACLE_NS3_SCOPED_TEST_ENUMS)
-  endif()
-else()
-  add_compile_definitions(ORACLE_NS3_SCOPED_TEST_ENUMS)
-endif()
 
 # ADR-0027 (#768): this module's arm(s) of the comparison harness, compiled in
 # only when routing-bench is installed and enabled beside it. The library is

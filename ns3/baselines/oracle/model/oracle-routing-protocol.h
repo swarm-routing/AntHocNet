@@ -39,20 +39,6 @@
 #include "ns3/ipv4-routing-protocol.h"
 #include "ns3/node.h"
 
-// ns-3 changed Ipv4RoutingProtocol::RouteInput's forwarding-callback parameters
-// from by-value (<= ns-3.36) to const-reference (ns-3.37+). The override must
-// match exactly or the class stays abstract. ORACLE_NS3_ROUTEINPUT_BYVALUE is
-// defined by the module's CMakeLists for ns-3 <= 3.36, but that definition is
-// directory-scoped: an out-of-module includer (anthocnet-compare, isl-grid)
-// does not see it and would fail to compile this header on 3.36. So fall back
-// to the same ns3/wifi-mpdu.h probe the gpsr module uses — WifiMacQueueItem
-// became WifiMpdu in ns-3.37, the same release that changed RouteInput.
-#if defined(ORACLE_NS3_ROUTEINPUT_BYVALUE) || !__has_include("ns3/wifi-mpdu.h")
-#define ORACLE_RI_CB(T) T
-#else
-#define ORACLE_RI_CB(T) const T&
-#endif
-
 namespace ns3
 {
 namespace oracle
@@ -85,10 +71,10 @@ class RoutingProtocol : public Ipv4RoutingProtocol
     bool RouteInput(Ptr<const Packet> p,
                     const Ipv4Header& header,
                     Ptr<const NetDevice> idev,
-                    ORACLE_RI_CB(UnicastForwardCallback) ucb,
-                    ORACLE_RI_CB(MulticastForwardCallback) mcb,
-                    ORACLE_RI_CB(LocalDeliverCallback) lcb,
-                    ORACLE_RI_CB(ErrorCallback) ecb) override;
+                    const UnicastForwardCallback& ucb,
+                    const MulticastForwardCallback& mcb,
+                    const LocalDeliverCallback& lcb,
+                    const ErrorCallback& ecb) override;
     void NotifyInterfaceUp(uint32_t interface) override;
     void NotifyInterfaceDown(uint32_t interface) override;
     void NotifyAddAddress(uint32_t interface, Ipv4InterfaceAddress address) override;

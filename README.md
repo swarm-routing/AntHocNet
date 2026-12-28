@@ -41,8 +41,7 @@ on the [learn site](https://swarm-routing.github.io/AntHocNet/); the project's f
 
 The repository does not bundle a copy of any simulator. You install AntHocNet
 onto *your own* NS-3 tree as an additive `contrib/` module (ns-3.46+: the core
-is C++23, the standard of the ns-3 release we support; a `wscript` from the
-waf era is kept, unsupported).
+is C++23, the standard of the ns-3 release we support).
 
 > [!NOTE]
 > **NS-2 support was removed in v2.0.0**

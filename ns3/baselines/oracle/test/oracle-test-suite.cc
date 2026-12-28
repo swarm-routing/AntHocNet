@@ -30,18 +30,6 @@
 
 #include <cmath>
 
-// TestSuite/TestCase enums became scoped (enum class) in ns-3.42 and the
-// unscoped aliases were removed in ns-3.47. ORACLE_NS3_SCOPED_TEST_ENUMS is
-// defined by the module's CMakeLists for ns-3 >= 3.42 (same pattern as the
-// anthocnet and aomdv modules).
-#ifdef ORACLE_NS3_SCOPED_TEST_ENUMS
-#define ORACLE_TEST_TYPE_UNIT TestSuite::Type::UNIT
-#define ORACLE_TEST_QUICK TestCase::Duration::QUICK
-#else
-#define ORACLE_TEST_TYPE_UNIT UNIT
-#define ORACLE_TEST_QUICK TestCase::QUICK
-#endif
-
 namespace ns3
 {
 namespace oracle
@@ -398,14 +386,14 @@ class OracleTestSuite : public TestSuite
 {
   public:
     OracleTestSuite()
-        : TestSuite("oracle", ORACLE_TEST_TYPE_UNIT)
+        : TestSuite("oracle", TestSuite::Type::UNIT)
     {
-        AddTestCase(new TwoRayDecodeRadiusTest, ORACLE_TEST_QUICK);
-        AddTestCase(new TwoRayRxPowerTest, ORACLE_TEST_QUICK);
-        AddTestCase(new GammaQTest, ORACLE_TEST_QUICK);
-        AddTestCase(new NakagamiMedianTest, ORACLE_TEST_QUICK);
-        AddTestCase(new DelayMetricTest, ORACLE_TEST_QUICK);
-        AddTestCase(new PredictedKnowledgeTest, ORACLE_TEST_QUICK);
+        AddTestCase(new TwoRayDecodeRadiusTest, TestCase::Duration::QUICK);
+        AddTestCase(new TwoRayRxPowerTest, TestCase::Duration::QUICK);
+        AddTestCase(new GammaQTest, TestCase::Duration::QUICK);
+        AddTestCase(new NakagamiMedianTest, TestCase::Duration::QUICK);
+        AddTestCase(new DelayMetricTest, TestCase::Duration::QUICK);
+        AddTestCase(new PredictedKnowledgeTest, TestCase::Duration::QUICK);
     }
 };
 

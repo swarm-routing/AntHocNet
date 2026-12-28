@@ -51,7 +51,7 @@ modules contrib/aomdv, contrib/gpsr, contrib/oracle, contrib/adaptive and the ha
 module contrib/routing-bench ($(python3 "$repo/tools/ns3_tools.py" pin), from
 ns3-tools.lock). Delete those five to
 build AntHocNet alone; ns-3 then skips the comparison harnesses.
-Tested on ns-3.36 to ns-3.48. Docs: https://swarm-routing.github.io/AntHocNet/docs/
+Needs ns-3.46 or later. Docs: https://swarm-routing.github.io/AntHocNet/docs/
 TXT
 
 epoch=$(git -C "$repo" log -1 --format=%ct 2>/dev/null || echo 0)
@@ -80,7 +80,7 @@ $pkg $ver (from AntHocNet $ver): $what.
   ./ns3 configure --enable-examples --enable-tests && ./ns3 build
   $check
 
-Needs only stock ns-3 (3.36 to 3.48). Install it beside routing-bench, the
+Needs only stock ns-3 (3.46 or later). Install it beside routing-bench, the
 comparison harness from swarm-routing/sim-tools (its routing-bench-<ver>.tar.gz
 release asset; this release was built with $(python3 "$repo/tools/ns3_tools.py" pin)):
 with both present, routing-compare also offers the adaptive arms.

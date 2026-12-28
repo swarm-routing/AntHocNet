@@ -82,7 +82,7 @@ private:
     /// t = min_z Q_x(d, z): what this node reports for d (0 at d itself).
     double BestEstimate(Ipv4Address dst);
     void HelloTimer();
-    void NotifyAcked(Ptr<const ADAPTIVE_WIFI_MPDU> mpdu);
+    void NotifyAcked(Ptr<const WifiMpdu> mpdu);
     void PurgePending();
 
     double m_eta;

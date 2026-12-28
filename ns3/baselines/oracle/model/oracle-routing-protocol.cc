@@ -166,10 +166,10 @@ bool
 RoutingProtocol::RouteInput(Ptr<const Packet> p,
                             const Ipv4Header& header,
                             Ptr<const NetDevice> idev,
-                            ORACLE_RI_CB(UnicastForwardCallback) ucb,
-                            ORACLE_RI_CB(MulticastForwardCallback) mcb,
-                            ORACLE_RI_CB(LocalDeliverCallback) lcb,
-                            ORACLE_RI_CB(ErrorCallback) ecb)
+                            const UnicastForwardCallback& ucb,
+                            const MulticastForwardCallback& mcb,
+                            const LocalDeliverCallback& lcb,
+                            const ErrorCallback& ecb)
 {
     NS_ABORT_MSG_IF(!m_ipv4, "oracle: RouteInput before SetIpv4");
     (void)mcb;

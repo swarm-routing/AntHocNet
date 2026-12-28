@@ -43,26 +43,11 @@
 #include "ns3/timer.h"
 #include "ns3/traced-callback.h"
 #include "ns3/wifi-mac.h"
+#include "ns3/wifi-mpdu.h"
 
 #include <deque>
 #include <map>
 #include <set>
-
-// ns-3 changed Ipv4RoutingProtocol::RouteInput's forwarding-callback parameters
-// from by-value (<= ns-3.36) to const-reference (ns-3.37+), and renamed
-// WifiMacQueueItem to WifiMpdu in the same release. The module's CMakeLists
-// defines ADAPTIVE_NS3_ROUTEINPUT_BYVALUE for <= 3.36, but that definition is
-// directory-scoped; an out-of-module includer (anthocnet-compare) probes the
-// ns3/wifi-mpdu.h header instead, the gpsr/oracle pattern.
-#if defined(ADAPTIVE_NS3_ROUTEINPUT_BYVALUE) || !__has_include("ns3/wifi-mpdu.h")
-#define ADAPTIVE_RI_CB(T) T
-#include "ns3/wifi-mac-queue-item.h"
-#define ADAPTIVE_WIFI_MPDU ns3::WifiMacQueueItem
-#else
-#define ADAPTIVE_RI_CB(T) const T&
-#include "ns3/wifi-mpdu.h"
-#define ADAPTIVE_WIFI_MPDU ns3::WifiMpdu
-#endif
 
 namespace ns3 {
 namespace adaptive {
@@ -167,10 +152,10 @@ public:
     Ptr<Ipv4Route> RouteOutput(Ptr<Packet> p, const Ipv4Header& header, Ptr<NetDevice> oif,
                                Socket::SocketErrno& sockerr) override;
     bool RouteInput(Ptr<const Packet> p, const Ipv4Header& header, Ptr<const NetDevice> idev,
-                    ADAPTIVE_RI_CB(UnicastForwardCallback) ucb,
-                    ADAPTIVE_RI_CB(MulticastForwardCallback) mcb,
-                    ADAPTIVE_RI_CB(LocalDeliverCallback) lcb,
-                    ADAPTIVE_RI_CB(ErrorCallback) ecb) override;
+                    const UnicastForwardCallback& ucb,
+                    const MulticastForwardCallback& mcb,
+                    const LocalDeliverCallback& lcb,
+                    const ErrorCallback& ecb) override;
     void NotifyInterfaceUp(uint32_t interface) override;
     void NotifyInterfaceDown(uint32_t interface) override;
     void NotifyAddAddress(uint32_t interface, Ipv4InterfaceAddress address) override;
@@ -287,7 +272,7 @@ private:
                  ErrorCallback ecb, bool recovered = false);
     void PurgeQueue();
     void RecvSocket(Ptr<Socket> socket);
-    void NotifyTxError(WifiMacDropReason reason, Ptr<const ADAPTIVE_WIFI_MPDU> mpdu);
+    void NotifyTxError(WifiMacDropReason reason, Ptr<const WifiMpdu> mpdu);
     void NotifyArpDrop(Ptr<const Packet> packet);
     /// Route a recovered data packet again (alternative link, back, or hold).
     void Reroute(Ptr<Packet> pkt, const Ipv4Header& ip);

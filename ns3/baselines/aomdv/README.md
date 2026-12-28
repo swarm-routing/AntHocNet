@@ -50,11 +50,9 @@ All original copyright headers are preserved in the vendored files.
 - **`TxErrHeader` → `DroppedMpdu`**: the fork's ns-3.26 MAC-failure hook used
   the removed `TxErrHeader` trace; the rebase inherits stock ns-3.36's
   `DroppedMpdu` + `WifiMacQueueItem` path for free (the spike's known API fix).
-- **Cross-version gates** for the CI matrix (ns-3.36/3.41/3.42/3.47/3.48),
-  mirroring the anthocnet module's macros: `AOMDV_NS3_ROUTEINPUT_BYVALUE`
-  (RouteInput callbacks by-value ≤3.36, const-ref 3.37+),
-  `AOMDV_NS3_WIFI_QUEUE_ITEM` (`WifiMacQueueItem`→`WifiMpdu` rename in 3.37),
-  `AOMDV_NS3_SCOPED_TEST_ENUMS` (scoped TestSuite/TestCase enums 3.42+).
+- **Newer ns-3 API** (the module needs ns-3.46 or later): `RouteInput`'s
+  callbacks are const references, `WifiMacQueueItem` is `WifiMpdu` (both since
+  ns-3.37), and the test enums are scoped (since ns-3.42).
 - **3.36-base behaviours kept over fork regressions**: the fork (being
   3.26-based) predates several stock aodv fixes; the rebase keeps the 3.36 side
   wherever the fork's difference was not AOMDV semantics — notably the
