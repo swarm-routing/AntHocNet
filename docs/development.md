@@ -115,17 +115,18 @@ gcovr --root . core/build-coverage --filter 'core/src/' --filter 'core/include/'
       --exclude 'core/tests/' --txt --print-summary   # pip install gcovr
 ```
 
-CI's `core-coverage` job reports the same line/branch numbers **on every PR**
-(per-file table in the job log, HTML + Cobertura XML as a downloadable
-artifact). It is **report-only — there is no threshold** ([#162](https://github.com/swarm-routing/AntHocNet/issues/162)); a floor gets
+Add `--html-details coverage/index.html` (into an existing directory) for the
+line-by-line view. CI measures coverage in `quality.yml`, below. Everywhere it
+is **report-only — there is no threshold** ([#162](https://github.com/swarm-routing/AntHocNet/issues/162)); a floor gets
 chosen from evidence later. Read it as a map of untested paths to aim tests at,
 not as a number to chase (CLAUDE.md rule 2).
 
-`quality.yml` (Quality) measures the wider picture on every push to `main` and
+`quality.yml` (Quality) measures it on every push to `main` and
 every non-prose PR: the core **plus** the ns-3 module (`test.py -s anthocnet`,
 `-s routing-bench` in `ns3-dev:latest-debug`, gcov on the anthocnet module
 only through `ns3-build-contrib --coverage`; the routing-bench harness is
-ns3-tools' code and measured there), merged into one gcovr report that goes to
+ns3-tools' code and measured there), merged into one gcovr report (per-file table in
+the job log, Cobertura XML as its `coverage` artifact) that goes to
 [Codecov](https://codecov.io/gh/swarm-routing/AntHocNet) (`.codecov.yml`) and,
 with the merged compilation database, to
 [SonarQube Cloud](https://sonarcloud.io/summary/new_code?id=swarm-routing_AntHocNet)
