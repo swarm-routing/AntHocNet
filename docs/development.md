@@ -110,7 +110,7 @@ suite.
 ```bash
 cmake -S core -B core/build-coverage -DCMAKE_BUILD_TYPE=Debug -DANTHOCNET_COVERAGE=ON
 cmake --build core/build-coverage -j
-cd core/build-coverage && ctest --output-on-failure && cd -
+cd core/build-coverage && ctest --output-on-failure --no-tests=error && cd -
 gcovr --root . core/build-coverage --filter 'core/src/' --filter 'core/include/' \
       --exclude 'core/tests/' --txt --print-summary   # pip install gcovr
 ```
