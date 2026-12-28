@@ -4,6 +4,7 @@
 // Item 15: ant/route counters and the optional IRouterObserver fire at the
 // expected events, and are zero-cost (unset observer) by construction.
 #include <cstring>
+#include <functional>
 #include <set>
 #include <string>
 #include <vector>
@@ -45,6 +46,30 @@ struct SwarmRecorder : IRouterObserver {
     void onDataDecision(NodeAddress d, RouteAction a) override { decisions.push_back({d, a}); }
     void onStateSize(std::uint32_t e, std::uint32_t b) override { sizes.push_back({e, b}); }
 };
+
+// Calls back into the router from the first ant of `type` it hears of.
+struct ReentrantObserver : IRouterObserver {
+    AntType type = AntType::LinkFail;
+    std::function<void()> callback;
+    int heard = 0;
+
+    void onAntSent(AntType t, AntDirection, bool) override {
+        if (t == type && heard++ == 0) callback();
+    }
+};
+
+// A backward repair ant from `dest`, arriving over neighbour 6.
+AntMessage repaired(NodeAddress dest) {
+    AntMessage back;
+    back.type = AntType::Repair;
+    back.direction = AntDirection::Down;
+    back.src = dest;
+    back.dst = 0;
+    back.seqNum = 1;
+    back.visited = anthocnet::test::path({{0, 0.0}});
+    back.history = anthocnet::test::path({{dest, 0.01}, {6, 0.01}});
+    return back;
+}
 
 // What a run leaves behind: every node's counters and pheromone table, in
 // table order, so two runs compare exactly.
@@ -308,6 +333,55 @@ int main() {
         std::size_t decisions = 0;
         for (const SwarmRecorder& o : observers) decisions += o.decisions.size();
         CHECK(decisions > 0);
+    }
+
+    // An observer may call the router again: no loop that reports an ant may
+    // hold an iterator over it (a use after free, seen under ASan).
+    for (const bool defer : {false, true}) {
+        // The repairs of 7, 8 and 9 have failed. While the router reports the
+        // note for 7, the backward ants of 7 and 8 arrive after all.
+        Config cfgR = cfg;
+        cfgR.txFailureThreshold = 1;
+        cfgR.deferRepairNote = defer;
+        FakeClock clock;
+        ScriptedRng rng({0.5});
+        AntRouterLogic router(/*addr*/ 0, cfgR, clock, rng);
+        for (NodeAddress d : {7, 8, 9}) {
+            router.learnNeighbor(5);
+            router.table().setPheromoneRegular(d, /*neighbor*/ 5, 4.0);
+            router.reportTxFailure(/*next*/ 5, /*dataDest*/ d);
+        }
+        clock.advance(100.0);  // past every repair window and the #20 cooldown
+        ReentrantObserver obs;
+        obs.callback = [&] {
+            router.onReceiveAnt(repaired(7), /*prevHop*/ 6);
+            router.onReceiveAnt(repaired(8), /*prevHop*/ 6);
+        };
+        router.setObserver(&obs);
+        std::vector<NodeAddress> noted;
+        for (const RouteDecision& d : router.onMaintenanceTick()) {
+            if (d.message && d.message->type == AntType::LinkFail) {
+                noted.push_back(d.message->helloDests[0].node);
+            }
+        }
+        CHECK(noted == (std::vector<NodeAddress>{7, 9}));  // 8 is repaired
+        CHECK_EQ(obs.heard, 2);
+    }
+    {
+        // The sessions of 7, 8 and 9 end while the ant for 7 is reported.
+        FakeClock clock;
+        ScriptedRng rng({0.5});
+        AntRouterLogic router(/*addr*/ 0, cfg, clock, rng);
+        for (NodeAddress d : {7, 8, 9}) router.noteDataSession(d);
+        ReentrantObserver obs;
+        obs.type = AntType::Proactive;
+        obs.callback = [&] {
+            clock.advance(cfg.sessionTtl + 1.0);
+            CHECK(router.createProactiveAnts().empty());
+        };
+        router.setObserver(&obs);
+        CHECK_EQ(router.createProactiveAnts().size(), static_cast<std::size_t>(1));
+        CHECK_EQ(obs.heard, 1);
     }
 
     return RUN_TESTS();
