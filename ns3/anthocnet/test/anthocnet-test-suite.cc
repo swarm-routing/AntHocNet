@@ -665,6 +665,120 @@ private:
     uint32_t m_refusedBeforeEcho = 0;
 };
 
+// #1420 — an ant that arrives over another link than its address's.
+//
+// Node 0 -- node 1 -- node 2, a link and a subnet each. Node 0 sends two
+// reactive forward ants to node 1 by its address on the far link, which node 1
+// receives on the near one: once under node 0's own address there, once under
+// an address of no link of node 1. Neither reaches the core by default; with
+// DeliverStrayAnts both do, and node 1 names node 0, the neighbour on the
+// arrival link, as the previous hop: the far sender never becomes a neighbour.
+class StrayAntTestCase : public TestCase {
+public:
+    explicit StrayAntTestCase(bool deliver)
+        : TestCase(std::string("An ant for another link's address is ") +
+                   (deliver ? "delivered" : "dropped") + " (#1420)"),
+          m_deliver(deliver) {}
+
+    void DoRun() override {
+        RngSeedManager::SetSeed(1);
+        RngSeedManager::SetRun(1);
+        NodeContainer nodes;
+        nodes.Create(3);
+        SimpleNetDeviceHelper devHelper;
+        NetDeviceContainer near = devHelper.Install(NodeContainer(nodes.Get(0), nodes.Get(1)),
+                                                    CreateObject<SimpleChannel>());
+        NetDeviceContainer far = devHelper.Install(NodeContainer(nodes.Get(1), nodes.Get(2)),
+                                                   CreateObject<SimpleChannel>());
+        AntHocNetHelper anthocnet;
+        anthocnet.Set("DeliverStrayAnts", BooleanValue(m_deliver));
+        InternetStackHelper internet;
+        internet.SetRoutingHelper(anthocnet);
+        internet.Install(nodes);
+        Ipv4AddressHelper address;
+        address.SetBase("10.1.1.0", "255.255.255.0");
+        Ipv4InterfaceContainer nearIfs = address.Assign(near);
+        address.SetBase("10.1.2.0", "255.255.255.0");
+        const Ipv4Address target = address.Assign(far).GetAddress(0);
+
+        Ptr<ns3::anthocnet::RoutingProtocol> rp = DynamicCast<ns3::anthocnet::RoutingProtocol>(
+            nodes.Get(1)->GetObject<Ipv4>()->GetRoutingProtocol());
+        rp->TraceConnectWithoutContext("StrayAnt", MakeCallback(&StrayAntTestCase::Stray, this));
+        rp->TraceConnectWithoutContext("Rx", MakeCallback(&StrayAntTestCase::Rx, this));
+
+        const Ipv4Address nearAddress = nearIfs.GetAddress(0);
+        const Ptr<Node> n0 = nodes.Get(0);
+        const Ptr<NetDevice> out = near.Get(0);
+        const Address mac = near.Get(1)->GetAddress();
+        Simulator::Schedule(Seconds(5.0),
+                            [=]() { SendAnt(n0, out, mac, nearAddress, target, "10.7.7.1"); });
+        Simulator::Schedule(Seconds(5.1), [=]() {
+            SendAnt(n0, out, mac, Ipv4Address("10.8.8.8"), target, "10.7.7.2");
+        });
+        Simulator::Schedule(Seconds(5.2), [this, rp, nearAddress]() {
+            const Ipv4Address stranger("10.8.8.8");
+            double virt = 0.0;
+            rp->GetPheromoneDiag(nearAddress, nearAddress, m_neighbor, virt);
+            rp->GetPheromoneDiag(stranger, stranger, m_stranger, virt);
+        });
+        Simulator::Stop(Seconds(6.0));
+        Simulator::Run();
+        Simulator::Destroy();
+
+        const uint32_t reached = m_deliver ? 2 : 0;
+        NS_TEST_EXPECT_MSG_EQ(m_stray, 2u, "the trace counts each stray ant once");
+        NS_TEST_EXPECT_MSG_EQ(m_delivered, reached, "stray ants reported as delivered");
+        NS_TEST_EXPECT_MSG_EQ(m_received, reached, "stray ants the core processed");
+        NS_TEST_EXPECT_MSG_EQ(m_badInterface, 0u, "the trace names the arrival interface");
+        NS_TEST_EXPECT_MSG_GT(m_neighbor, 0.0, "node 0 is a neighbour of node 1");
+        NS_TEST_EXPECT_MSG_EQ(m_stranger, 0.0, "a relayed ant's sender became a neighbour");
+    }
+
+private:
+    // Puts the ant on the wire from node `n`, addressed at the link layer to
+    // `mac`, as the relay that hands it on would.
+    static void SendAnt(Ptr<Node> n, Ptr<NetDevice> out, const Address& mac, Ipv4Address source,
+                        Ipv4Address target, const char* origin) {
+        AntMessage ant;
+        ant.type = ::anthocnet::core::AntType::Reactive;
+        ant.direction = AntDirection::Up;
+        ant.src = static_cast<::anthocnet::core::NodeAddress>(Ipv4Address(origin).Get());
+        ant.dst = static_cast<::anthocnet::core::NodeAddress>(Ipv4Address("10.7.7.9").Get());
+        ant.seqNum = 1;
+        ant.visited.push(ant.src);
+        Ptr<Packet> p = Create<Packet>();
+        p->AddHeader(ns3::anthocnet::AntHeader(ant));
+        UdpHeader udp;
+        udp.SetSourcePort(ns3::anthocnet::RoutingProtocol::ANT_PORT);
+        udp.SetDestinationPort(ns3::anthocnet::RoutingProtocol::ANT_PORT);
+        p->AddHeader(udp);
+        Ipv4Header ip;
+        ip.SetSource(source);
+        ip.SetDestination(target);
+        ip.SetProtocol(17);
+        ip.SetTtl(60);
+        ip.SetPayloadSize(p->GetSize());
+        p->AddHeader(ip);
+        out->Send(p, mac, Ipv4L3Protocol::PROT_NUMBER);
+    }
+    void Stray(uint8_t, uint8_t, uint32_t interface, bool delivered) {
+        ++m_stray;
+        m_delivered += delivered ? 1 : 0;
+        if (interface != 1) ++m_badInterface;
+    }
+    void Rx(uint8_t type, uint8_t) {
+        if (type == 2) ++m_received;  // AntType::Reactive
+    }
+
+    bool m_deliver;
+    uint32_t m_stray = 0;
+    uint32_t m_delivered = 0;
+    uint32_t m_received = 0;
+    uint32_t m_badInterface = 0;
+    double m_neighbor = 0.0;
+    double m_stranger = 0.0;
+};
+
 // #204 — hellos on point-to-point links every N ticks, liveness from the up
 // interface in between.
 //
@@ -1390,6 +1504,8 @@ public:
         AddTestCase(new IcmpErrorRoutingTestCase("AsData"), TestCase::Duration::QUICK);
         AddTestCase(new IcmpErrorRoutingTestCase("IfRouteExists"), TestCase::Duration::QUICK);
         AddTestCase(new IcmpErrorRoutingTestCase("Never"), TestCase::Duration::QUICK);
+        AddTestCase(new StrayAntTestCase(false), TestCase::Duration::QUICK);
+        AddTestCase(new StrayAntTestCase(true), TestCase::Duration::QUICK);
         AddTestCase(new P2pHelloThrottleTestCase(), TestCase::Duration::QUICK);
         AddTestCase(new StrongestNextHopTestCase(), TestCase::Duration::QUICK);
         AddTestCase(new PerHopCongestionSignalTestCase(), TestCase::Duration::QUICK);

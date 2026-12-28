@@ -134,6 +134,16 @@ TypeId RoutingProtocol::GetTypeId() {
                           "The NS-2 adapter has always jittered these timers.",
                           DoubleValue(0.05), MakeDoubleAccessor(&RoutingProtocol::m_timerJitter),
                           MakeDoubleChecker<double>(0.0, 0.5))
+            .AddAttribute("DeliverStrayAnts",
+                          "Give the core an ant that arrived over another link than the "
+                          "one its destination address belongs to (#1420): a multi-interface "
+                          "node can get one from a sender without a link to it. Its previous "
+                          "hop is the neighbour on the link it arrived on; without exactly "
+                          "one candidate the ant is dropped. Default off: every such ant is "
+                          "dropped, as before. The StrayAnt trace counts them either way.",
+                          BooleanValue(false),
+                          MakeBooleanAccessor(&RoutingProtocol::m_deliverStrayAnts),
+                          MakeBooleanChecker())
             .AddAttribute("IcmpErrorRouting",
                           "How an ICMP error (destination unreachable, time exceeded) is "
                           "routed (#1421). AsData: as application data, so its destination "
@@ -541,6 +551,13 @@ TypeId RoutingProtocol::GetTypeId() {
                             "processed (type, direction).",
                             MakeTraceSourceAccessor(&RoutingProtocol::m_rxAntTrace),
                             "ns3::anthocnet::RoutingProtocol::AntRxCallback")
+            .AddTraceSource("StrayAnt",
+                            "An ant for this node arrived over another link than the one "
+                            "its destination address belongs to (#1420): its type and "
+                            "direction, the interface it arrived on, and whether the core "
+                            "got it (DeliverStrayAnts).",
+                            MakeTraceSourceAccessor(&RoutingProtocol::m_strayAntTrace),
+                            "ns3::anthocnet::RoutingProtocol::StrayAntCallback")
             .AddTraceSource("IcmpError",
                             "This node met an ICMP error to send or to relay (#1421): "
                             "its destination, whether it is relayed, and whether it got "
@@ -988,6 +1005,7 @@ void RoutingProtocol::NotifyInterfaceUp(uint32_t interface) {
     ci.address = iface;
     if (!ci.unicast) {  // #1080: unicast ants at the default TTL, see ControlIface
         ci.unicast = Socket::CreateSocket(GetObject<Node>(), UdpSocketFactory::GetTypeId());
+        ci.unicast->SetRecvCallback(MakeCallback(&RoutingProtocol::RecvStrayAnt, this));
         ci.unicast->BindToNetDevice(l3->GetNetDevice(interface));
         ci.unicast->Bind(InetSocketAddress(Ipv4Address::GetAny(), ANT_PORT));
     }
@@ -1490,6 +1508,42 @@ void RoutingProtocol::RecvControl(Ptr<Packet> packet, Ipv4Address sender, Ipv4Ad
         FlushQueue(antSrc);
     }
     ExecuteDecisions(decisions, antSrc);
+}
+
+Ipv4Address RoutingProtocol::StrayPreviousHop(uint32_t interface, Ipv4Address sender) const {
+    const Ipv4InterfaceAddress link = m_ipv4->GetAddress(interface, 0);
+    if (link.IsInSameSubnet(sender)) return sender;
+    Ipv4Address only = Ipv4Address::GetAny();
+    const auto heard = m_ifaceNeighbors.find(interface);
+    if (heard == m_ifaceNeighbors.end()) return only;
+    for (const NodeAddress name : heard->second) {
+        const Ipv4Address peer = ToIpv4(name);
+        if (!link.IsInSameSubnet(peer)) continue;  // its canonical name, not its address here
+        if (only != Ipv4Address::GetAny()) return Ipv4Address::GetAny();  // two: cannot tell
+        only = peer;
+    }
+    return only;
+}
+
+void RoutingProtocol::RecvStrayAnt(Ptr<Socket> socket) {
+    Address from;
+    while (Ptr<Packet> packet = socket->RecvFrom(from)) {
+        const Ipv4Address sender = InetSocketAddress::ConvertFrom(from).GetIpv4();
+        const int32_t i = m_ipv4->GetInterfaceForDevice(socket->GetBoundNetDevice());
+        if (!m_logic || IsDown() || i < 0 || m_ipv4->GetInterfaceForAddress(sender) >= 0) continue;
+        AntHeader header;
+        packet->PeekHeader(header);
+        const AntMessage& ant = header.Message();
+        const uint32_t interface = static_cast<uint32_t>(i);
+        // A hello says who is on a link, so one that was relayed is worthless.
+        const Ipv4Address prevHop = m_deliverStrayAnts && ant.type != AntType::Hello
+                                        ? StrayPreviousHop(interface, sender)
+                                        : Ipv4Address::GetAny();
+        const bool deliver = prevHop != Ipv4Address::GetAny();
+        m_strayAntTrace(static_cast<uint8_t>(ant.type), static_cast<uint8_t>(ant.direction),
+                        interface, deliver);
+        if (deliver) RecvControl(packet, prevHop, m_ipv4->GetAddress(interface, 0).GetLocal());
+    }
 }
 
 void RoutingProtocol::FlushQueue(NodeAddress coreDest, bool newestReported) {
