@@ -17,6 +17,7 @@
 #define ANTHOCNET_CORE_ANT_ROUTER_LOGIC_H
 
 #include <map>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -263,6 +264,14 @@ private:
     /// Observer (#917): onStateSize when the table's entry count changed since
     /// the last report.
     void reportStateSize();
+    /// reportNeighborLoss, with the note for `repairing` left to the outcome of
+    /// its repair when no other path to it is left (Config::deferRepairNote);
+    /// kInvalidAddress: advertise everything now.
+    std::vector<RouteDecision> reportNeighborLoss(NodeAddress n, NodeAddress repairing);
+
+    /// The link-failure note that says no path to `dest` is left, broadcast.
+    RouteDecision noPathNote(NodeAddress dest);
+
     /// Calls reportStateSize() when an entry point returns, by any path.
     class StateReport {
     public:
@@ -342,6 +351,9 @@ private:
     /// most maxHistory destinations (golden rule 5); erased when a route forms.
     std::map<NodeAddress, double> heardReactive_;
     std::map<NodeAddress, double> repairDeadline_;  ///< dest -> repair wait expiry (D6)
+    /// Destinations whose note waits for a repair (#1465): at most one per
+    /// destination under repair, empty unless Config::deferRepairNote.
+    std::set<NodeAddress> heldNotes_;
     std::map<NodeAddress, int>
         txFailures_;  ///< next hop -> consecutive MAC tx-failures (detector D debounce)
     double lastEvaporation_ = 0.0;  ///< last evaporateAll time

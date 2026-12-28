@@ -334,6 +334,19 @@ struct Config {
     /// 10 s starts costing PDR/delay. 0 disables the cooldown (the original
     /// spec has no rate limit).
     double linkfailNotifyInterval = 5.0;
+    /// #1465: hold back the link-failure note for a destination this node has
+    /// just started to repair. [1] §3.4 sends it only "in the case of a failed
+    /// path repair"; without this gate it goes out with the repair ant, so the
+    /// nodes upstream drop their routes and the source floods even when the
+    /// repair succeeds. With the gate, the initial note is not sent, and the
+    /// note after a failed repair is, on the first maintenance tick after the
+    /// wait (one tick is helloInterval, times up to 1 + TimerJitter in ns-3).
+    /// linkfailNotifyInterval, which [1] does not have, delays a held-back note
+    /// that falls inside it. Without the gate, the note after a failed repair is
+    /// dropped if it falls inside the interval the initial note started. Destinations
+    /// not under repair are advertised at once. Default off: byte-identical
+    /// when off.
+    bool deferRepairNote = false;
     /// Consecutive MAC transmit-failures to the same next hop (with no reception
     /// from it in between) before the adapter's fast-path detector (ADR-0008
     /// detector D) treats the link as broken. Debounces transient congestion

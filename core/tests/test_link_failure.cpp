@@ -12,6 +12,8 @@
 #include "anthocnet/core/config.h"
 #include "test_support.h"
 
+#include <random>
+
 using namespace anthocnet::core;
 using anthocnet::test::FakeClock;
 using anthocnet::test::ScriptedRng;
@@ -475,6 +477,198 @@ int main() {
         note2.seqNum = 2;
         auto decs2 = routerP.onReceiveAnt(note2, /*prevHop*/ 6);
         CHECK(hasLinkFail(decs2));
+    }
+
+    // 16. #1465 Config::deferRepairNote: the note for a destination under local
+    //     repair waits for the repair's outcome ([1] §3.4); every other lost
+    //     destination is advertised at once. Off, the note goes out with the
+    //     repair ant.
+    {
+        auto noted = [](const std::vector<RouteDecision>& decs, NodeAddress dest) {
+            for (const RouteDecision& d : decs) {
+                if (d.action != RouteAction::Broadcast || d.message->type != AntType::LinkFail)
+                    continue;
+                for (const HelloDest& a : d.message->helloDests) {
+                    if (a.node == dest) return true;
+                }
+            }
+            return false;
+        };
+        for (const bool defer : {false, true}) {
+            Config cfgD = cfg;
+            cfgD.txFailureThreshold = 1;
+            cfgD.deferRepairNote = defer;
+            FakeClock clock;
+            ScriptedRng rng({0.5});
+            AntRouterLogic router(/*addr*/ 0, cfgD, clock, rng);
+            router.learnNeighbor(5);
+            router.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 5, 0.8);
+            router.table().setPheromoneRegular(/*dest*/ 8, /*neighbor*/ 5, 0.8);
+
+            const auto broke = router.reportTxFailure(/*next*/ 5, /*dataDest*/ 9);
+            CHECK_EQ(router.antsSent(AntType::Repair), static_cast<std::uint64_t>(1));
+            CHECK_EQ(noted(broke, 9), !defer);
+            CHECK(noted(broke, 8));
+
+            // A second break inside reactiveRetryInterval starts no repair, so
+            // nothing is left to wait for.
+            router.learnNeighbor(6);
+            router.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 6, 0.8);
+            clock.advance(0.1);
+            const auto again = router.reportTxFailure(/*next*/ 6, /*dataDest*/ 9);
+            CHECK_EQ(router.antsSent(AntType::Repair), static_cast<std::uint64_t>(1));
+            CHECK_EQ(noted(again, 9), defer);  // off: held back by the #20 cooldown
+        }
+
+        // A failed repair sends the note it held back, once: the break did not
+        // start the #20 cooldown.
+        Config cfgF = cfg;
+        cfgF.txFailureThreshold = 1;
+        cfgF.deferRepairNote = true;
+        FakeClock clock;
+        ScriptedRng rng({0.5});
+        AntRouterLogic router(/*addr*/ 0, cfgF, clock, rng);
+        router.learnNeighbor(5);
+        router.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 5, 4.0);
+        CHECK(!noted(router.reportTxFailure(/*next*/ 5, /*dataDest*/ 9), 9));
+        clock.advance(cfgF.repairWaitFactor / 4.0 + 0.01);  // well inside the cooldown
+        CHECK(noted(router.onMaintenanceTick(), 9));
+        CHECK(!noted(router.onMaintenanceTick(), 9));
+
+        // A repair that worked sends none.
+        router.learnNeighbor(5);
+        router.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 5, 4.0);
+        clock.advance(cfgF.reactiveRetryInterval);
+        CHECK(!noted(router.reportTxFailure(/*next*/ 5, /*dataDest*/ 9), 9));
+        router.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 6, 4.0);
+        clock.advance(cfgF.repairWaitFactor / 4.0 + 0.01);
+        CHECK(!noted(router.onMaintenanceTick(), 9));
+
+        // A backward ant whose deposit leaves the route below the usable
+        // threshold has repaired nothing: the note stays due. (With the
+        // default threshold no path is slow enough for that.)
+        {
+            Config cfgW = cfgF;
+            cfgW.minPheromone = 1.0;
+            FakeClock clockW;
+            AntRouterLogic weak(/*addr*/ 0, cfgW, clockW, rng);
+            weak.learnNeighbor(5);
+            weak.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 5, 4.0);
+            CHECK(!noted(weak.reportTxFailure(/*next*/ 5, /*dataDest*/ 9), 9));
+            clockW.advance(0.5);
+            AntMessage back;
+            back.type = AntType::Repair;
+            back.direction = AntDirection::Down;
+            back.src = 9;
+            back.dst = 0;
+            back.seqNum = 1;
+            back.visited.push(0, 10.0);
+            back.history.push(6, 10.0);
+            weak.onReceiveAnt(back, /*prevHop*/ 6);
+            CHECK(weak.table().bestRegular(9) > 0.0);
+            CHECK(weak.table().bestRegular(9) <= cfgW.minPheromone);
+            // The ant ended the wait, so nothing is discarded, as with the
+            // switch off; only the note is left.
+            const auto due = weak.onMaintenanceTick();
+            CHECK(noted(due, 9));
+            for (const RouteDecision& d : due) CHECK(d.action != RouteAction::DiscardPending);
+
+            // A later outage inside reactiveRetryInterval starts no repair. Its
+            // packets are not discarded at the first repair's deadline.
+            FakeClock clockL;
+            AntRouterLogic later(/*addr*/ 0, cfgW, clockL, rng);
+            later.learnNeighbor(5);
+            later.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 5, 4.0);
+            later.reportTxFailure(/*next*/ 5, /*dataDest*/ 9);
+            clockL.advance(0.1);
+            later.onReceiveAnt(back, /*prevHop*/ 6);
+            later.learnNeighbor(7);
+            later.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 7, 4.0);
+            clockL.advance(0.1);
+            CHECK(noted(later.reportTxFailure(/*next*/ 7, /*dataDest*/ 9), 9));
+            CHECK_EQ(later.antsSent(AntType::Repair), static_cast<std::uint64_t>(1));
+            clockL.advance(cfgW.repairWaitFactor / 4.0);
+            for (const RouteDecision& d : later.onMaintenanceTick()) {
+                CHECK(d.action != RouteAction::DiscardPending);
+                CHECK(d.action != RouteAction::Broadcast ||
+                      d.message->type != AntType::LinkFail);  // said at the break
+            }
+        }
+
+        // The #20 cooldown delays the note of a second failed repair; it does
+        // not swallow it, and two notes stay linkfailNotifyInterval apart.
+        {
+            FakeClock clockC;
+            AntRouterLogic late(/*addr*/ 0, cfgF, clockC, rng);
+            late.learnNeighbor(5);
+            late.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 5, 2.0);
+            late.reportTxFailure(/*next*/ 5, /*dataDest*/ 9);
+            clockC.advance(cfgF.repairWaitFactor / 2.0 + 0.01);
+            CHECK(noted(late.onMaintenanceTick(), 9));
+            const double sentAt = clockC.now();
+
+            late.learnNeighbor(6);
+            late.table().setPheromoneRegular(/*dest*/ 9, /*neighbor*/ 6, 4.0);
+            clockC.advance(cfgF.reactiveRetryInterval);
+            CHECK(!noted(late.reportTxFailure(/*next*/ 6, /*dataDest*/ 9), 9));
+            clockC.advance(cfgF.repairWaitFactor / 4.0 + 0.01);
+            CHECK(!noted(late.onMaintenanceTick(), 9));  // failed, but too soon
+            clockC.advance(sentAt + cfgF.linkfailNotifyInterval - 0.01 - clockC.now());
+            CHECK(!noted(late.onMaintenanceTick(), 9));
+            clockC.advance(0.02);
+            CHECK(noted(late.onMaintenanceTick(), 9));
+            clockC.advance(cfgF.linkfailNotifyInterval + 0.01);
+            CHECK(!noted(late.onMaintenanceTick(), 9));  // once
+        }
+
+        // Over random histories of breaks, returning routes, weak backward ants
+        // and ticks, two notes for one destination are never closer than
+        // linkfailNotifyInterval, with the switch on or off.
+        for (const bool defer : {false, true}) {
+            Config cfgR = cfgF;
+            cfgR.minPheromone = 1.0;
+            cfgR.deferRepairNote = defer;
+            std::mt19937 gen(1465);
+            auto draw = [&gen](unsigned n) { return static_cast<unsigned>(gen() % n); };
+            int notes = 0;
+            for (int history = 0; history < 200; ++history) {
+                FakeClock clockR;
+                AntRouterLogic any(/*addr*/ 0, cfgR, clockR, rng);
+                double last[2] = {-1e9, -1e9};
+                for (int step = 0; step < 200; ++step) {
+                    const unsigned dest = 8 + draw(2);
+                    const unsigned via = 5 + draw(2);
+                    const unsigned event = draw(6);
+                    clockR.advance(0.1 * draw(8));
+                    std::vector<RouteDecision> decs;
+                    if (event == 0) {
+                        any.learnNeighbor(via);
+                        any.table().setPheromoneRegular(dest, via, 2.0 + draw(4));
+                    } else if (event == 1) {
+                        decs = any.reportTxFailure(via, dest);
+                    } else if (event == 2) {
+                        AntMessage back;
+                        back.type = AntType::Repair;
+                        back.direction = AntDirection::Down;
+                        back.src = dest;
+                        back.dst = 0;
+                        back.seqNum = static_cast<std::uint32_t>(step + 1);
+                        back.visited.push(0, 10.0);
+                        back.history.push(via, 10.0);
+                        decs = any.onReceiveAnt(back, via);
+                    } else {
+                        decs = any.onMaintenanceTick();
+                    }
+                    for (const unsigned d : {8U, 9U}) {
+                        if (!noted(decs, d)) continue;
+                        CHECK(clockR.now() - last[d - 8] >= cfgR.linkfailNotifyInterval);
+                        last[d - 8] = clockR.now();
+                        ++notes;
+                    }
+                }
+            }
+            CHECK(notes > 200);
+        }
     }
 
     return RUN_TESTS();
