@@ -1094,6 +1094,11 @@ std::vector<RouteDecision> AntRouterLogic::onDataPacket(NodeAddress dest, NodeAd
     return out;
 }
 
+namespace {
+/// #760: an ask at exactly the end of a wait must not miss it by a rounding error.
+constexpr double kSlack = 1e-9;
+}  // namespace
+
 void AntRouterLogic::onDataPacket(NodeAddress dest, NodeAddress prevHop,
                                   std::vector<RouteDecision>& out) {
     const Running running(*this);
@@ -1113,6 +1118,7 @@ void AntRouterLogic::onDataPacket(NodeAddress dest, NodeAddress prevHop,
             // that ended; the first wait still bounds a route that flaps.
             const RetryState& r = retryState(dest);
             if (!r.launched) limit = r.wait;
+            limit -= kSlack;
         }
         auto it = lastReactive_.find(dest);
         if (it == lastReactive_.end() || now - it->second >= limit) {
@@ -1195,8 +1201,6 @@ void AntRouterLogic::onPendingData(NodeAddress dest, std::vector<RouteDecision>&
     if (!config_.enableReactive) return;  // ablation gate: hold, never discover
 
     RetryState& r = retryState(dest);
-    // A timer period equal to the wait must not miss it by a rounding error.
-    constexpr double kSlack = 1e-9;
     const double now = clock_.now();
     auto own = lastReactive_.find(dest);
     if (own != lastReactive_.end()) {

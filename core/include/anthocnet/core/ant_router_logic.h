@@ -385,8 +385,9 @@ private:
     std::map<NodeAddress, RetryState> retry_;
     /// #760: dest -> last reactive ant heard from another node. Filled only
     /// when Config::enableRetryBudget, by any ant received, so it holds at
-    /// most maxHistory destinations (golden rule 5), or with maxHistory 0 those
-    /// of the last two reactiveRetryInterval; erased when a route forms.
+    /// most maxHistory destinations (golden rule 5), with maxHistory 0 without
+    /// a limit. Each ant heard drops the spent entries, at most once per
+    /// reactiveRetryInterval; a formed route erases its own.
     std::map<NodeAddress, double> heardReactive_;
     double heardSwept_ = 0.0;  ///< when heardReactive_ last dropped its old entries
     std::map<NodeAddress, double> repairDeadline_;  ///< dest -> repair wait expiry (D6)

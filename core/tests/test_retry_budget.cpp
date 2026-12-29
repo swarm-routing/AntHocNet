@@ -261,24 +261,27 @@ int main() {
     // A route found and lost again: the first packet of the new outage launches
     // an ant once the first wait has passed since the last one, not before, and
     // spends the full limit from then on. Without the budget it waits 1 s.
-    for (const Config& cfg : {Config{}, budgetOn()}) {
-        FakeClock clock;
-        ScriptedRng rng({0.5});
-        AntRouterLogic router(0, cfg, clock, rng);
-        CHECK_EQ(reactiveAnts(router.onDataPacket(kDest)), 1);
-        const auto flap = [&router] {
-            router.table().setPheromoneRegular(kDest, 5, 0.8);
-            CHECK(router.onDataPacket(kDest)[0].action == RouteAction::Unicast);
-            router.table().setPheromoneRegular(kDest, 5, 0.0);
-        };
-        clock.advance(0.125);
-        flap();
-        CHECK_EQ(reactiveAnts(router.onDataPacket(kDest)), 0);
-        clock.advance(0.125);
-        CHECK_EQ(reactiveAnts(router.onDataPacket(kDest)), cfg.enableRetryBudget ? 1 : 0);
-        clock.advance(0.5);
-        CHECK_EQ(reactiveAnts(router.onDataPacket(kDest)), 0);
-    }
+    // From 0.45 s on, the first wait measures 0.24999999999999994 s.
+    for (const double start : {0.0, 0.45})
+        for (const Config& cfg : {Config{}, budgetOn()}) {
+            FakeClock clock;
+            clock.set(start);
+            ScriptedRng rng({0.5});
+            AntRouterLogic router(0, cfg, clock, rng);
+            CHECK_EQ(reactiveAnts(router.onDataPacket(kDest)), 1);
+            const auto flap = [&router] {
+                router.table().setPheromoneRegular(kDest, 5, 0.8);
+                CHECK(router.onDataPacket(kDest)[0].action == RouteAction::Unicast);
+                router.table().setPheromoneRegular(kDest, 5, 0.0);
+            };
+            clock.advance(0.125);
+            flap();
+            CHECK_EQ(reactiveAnts(router.onDataPacket(kDest)), 0);
+            clock.set(start + 0.25);
+            CHECK_EQ(reactiveAnts(router.onDataPacket(kDest)), cfg.enableRetryBudget ? 1 : 0);
+            clock.advance(0.5);
+            CHECK_EQ(reactiveAnts(router.onDataPacket(kDest)), 0);
+        }
 
     // With directed discovery the data path's ant follows a virtual hint; a
     // retry is a broadcast.
