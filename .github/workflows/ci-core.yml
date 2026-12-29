@@ -53,6 +53,12 @@ jobs:
         # setup-vcpkg exports VCPKG_ROOT; the Makefile then configures with
         # vcpkg's toolchain, in core/build-vcpkg (its vcpkg_installed is reused below)
         run: make test
+      - name: Release with -fPIC, as the vcpkg port is built (swarm-routing/.github#922)
+        uses: swarm-routing/.github/.github/actions/core-release@d890a12b674b9b43ac4078d8daa2b83befaf4201 # main@2026-12-29
+        timeout-minutes: 10
+        with:
+          toolchain: ${{ steps.vcpkg.outputs.toolchain }}
+          installed-dir: core/build-vcpkg/vcpkg_installed  # make test's, as below
       - name: The CMake package anthocnet-core (find_package, on the swarm-core port; #1037)
         env:
           TOOLCHAIN: ${{ steps.vcpkg.outputs.toolchain }}
