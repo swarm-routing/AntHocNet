@@ -293,12 +293,22 @@ public:
     }
 
 private:
-    /// Starts the periodic timers, once (the first interface up).
+    // SwarmRoutingBase's lifecycle hooks (#974): Shutdown, Crash and Start.
+    void DoNodeShutdown() override;
+    void DoNodeCrash() override;
+    void DoNodeStart() override;
+    /// Stops the timers and drops everything this node learned or measured, in
+    /// the core and here. The run's counters stay.
+    void Forget();
+    /// Starts the periodic timers, once (the first interface up, or a restart).
     void StartTimers();
     Ptr<Ipv4Route> LoopbackRoute(const Ipv4Header& header, Ptr<NetDevice> oif) const;
 
     // ant I/O
     void SendAnt(const ::anthocnet::core::AntMessage& msg, Ipv4Address dest);
+    /// `packet` as a broadcast on each interface, in device order; without the
+    /// point-to-point ones if asked (#204).
+    void BroadcastAnt(Ptr<const Packet> packet, bool skipP2p);
     void ExecuteDecisions(const std::vector<::anthocnet::core::RouteDecision>& decisions,
                           ::anthocnet::core::NodeAddress flushDest);
 
@@ -386,6 +396,13 @@ private:
     ::anthocnet::core::Config m_config;
     std::unique_ptr<::anthocnet::core::AntRouterLogic> m_logic;
     bool m_started;
+    /// How often this node went down (#974). A trace sink may take the node down
+    /// and up again inside one event, after which IsDown() says nothing: code
+    /// that calls out compares this with the value it began with, and stops if
+    /// it moved, because what it holds is the old life's.
+    uint64_t m_downs = 0;
+    uint64_t m_startEvent = 0;    ///< the simulator event of the last Start (0: none)
+    uint64_t m_downsAtDefer = 0;  ///< m_downs when DeferredRouteOutput called Defer
 
     Timer m_helloTimer;
     Timer m_proactiveTimer;

@@ -57,6 +57,18 @@ public:
     const PheromoneTable& table() const { return table_; }
     PheromoneEngine& engine() { return engine_; }
 
+    /// Forget everything this node learned (#974), as a node does that was
+    /// switched off: routes, neighbours, sessions, duplicates, repairs, timers'
+    /// memory. Kept: the configuration, the ports and the observer; the sent and
+    /// received counters, which describe the run; and the sequence counter,
+    /// since the other nodes still hold this node's old (src, seq) pairs and
+    /// would drop its new ants as duplicates if it began again at 0.
+    ///
+    /// Called from an observer, in the middle of a call into this object, it
+    /// takes effect when that call returns; the decisions it returns are the
+    /// old life's, for the caller to discard.
+    void reset();
+
     // --- observability (item 15) -----------------------------------------
     /// Attach an optional observer for ant/route events (nullptr to detach).
     /// Zero-overhead when unset; the observer only reports, never decides.
@@ -272,15 +284,31 @@ private:
     /// The link-failure note that says no path to `dest` is left, broadcast.
     RouteDecision noPathNote(NodeAddress dest);
 
+    /// Marks a call that may reach the observer: a reset() it asks for waits
+    /// until the outermost such call returns, so no loop loses its container.
+    class Running {
+    public:
+        explicit Running(AntRouterLogic& logic) : logic_(logic) { ++logic_.running_; }
+        Running(const Running&) = delete;
+        Running& operator=(const Running&) = delete;
+        ~Running() {
+            if (--logic_.running_ == 0 && logic_.resetAsked_) logic_.reset();
+        }
+
+    private:
+        AntRouterLogic& logic_;
+    };
+
     /// Calls reportStateSize() when an entry point returns, by any path.
     class StateReport {
     public:
-        explicit StateReport(AntRouterLogic& logic) : logic_(logic) {}
+        explicit StateReport(AntRouterLogic& logic) : running_(logic), logic_(logic) {}
         StateReport(const StateReport&) = delete;
         StateReport& operator=(const StateReport&) = delete;
         ~StateReport() { logic_.reportStateSize(); }
 
     private:
+        Running running_;  ///< ends after the report, which is a call out too
         AntRouterLogic& logic_;
     };
     /// Apply a received LinkFail notification and, if it costs this node its own
@@ -315,7 +343,9 @@ private:
     const ILinkQuality* linkQuality_;    ///< per-neighbour SINR (#181), optional
     swarm::core::DedupHistory history_;  ///< (src, seq) duplicates, bounded
     GenerationTracker genQuality_;       ///< multipath acceptance filter (#96)
-    std::uint32_t seqNum_ = 0;
+    std::uint32_t seqNum_ = 0;           ///< survives reset()
+    int running_ = 0;                    ///< calls in progress (Running)
+    bool resetAsked_ = false;            ///< reset() waits for them
     std::map<NodeAddress, double> activeSessions_;  ///< dest -> last data-send time
     std::map<NodeAddress, double> lastSeen_;        ///< neighbor -> last reception time
     const IKinematics* kinematics_ = nullptr;       ///< own position (ADR-0025), optional

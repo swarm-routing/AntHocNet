@@ -199,7 +199,9 @@ Three relationships carry the architecture:
 - **`AntHistoryTracker`** — `(src, seqNum)` duplicate detection, FIFO-capped.
 - **`AntRouterLogic`** — owns the above plus the node address and sequence
   counter. It is pure: `onReceiveAnt()` / `onDataPacket()` return
-  `RouteDecision`s; they never touch a simulator.
+  `RouteDecision`s; they never touch a simulator. `reset()` forgets all it
+  learned and keeps the sequence counter and the run's counters; asked for by
+  an observer in the middle of a call, it waits until that call returns.
 
 ### Pluggable link metrics
 
@@ -288,7 +290,15 @@ The adapters do only what is intrinsically simulator-specific:
 - convert packet headers ⇄ `AntMessage`;
 - carry out `RouteDecision`s (send/queue/deliver/drop);
 - own the periodic timers (hello, proactive, maintenance);
-- hold the pending-packet queue.
+- hold the pending-packet queue;
+- stop and forget when the node goes down, and begin again when it starts.
+
+The last point is swarm-core's node lifecycle
+([#974](https://github.com/swarm-routing/AntHocNet/issues/974)): schedule it with
+swarm-adapter-ns3's `SwarmLifecycleHelper` (`Shutdown`, `Crash`, `Start`), which
+also takes the interfaces and the Wi-Fi radios down and up. No scenario uses it
+unless it asks for it. AntHocNet sends nothing in either way down
+([fidelity.md](fidelity.md), "Known deviations", item 11).
 
 The comparison harness is not part of the adapter: it measures the adapter
 beside other protocols. Since v2.6.0 it is its own ns-3 module,

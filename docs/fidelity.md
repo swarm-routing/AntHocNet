@@ -339,6 +339,16 @@ be split before anyone deviates per ant type.
    families × 20 seeds) read noise, the one difference a 2-transmission change
    at static-mesh seed 17
    ([decision](https://github.com/swarm-routing/AntHocNet/issues/1294#issuecomment-7267172401)).
+11. **A node that is switched off and on again**
+   ([#974](https://github.com/swarm-routing/AntHocNet/issues/974)). [1] covers a
+   neighbour that appears (its first hello adds it) and one that is lost (a
+   failed unicast or two missed hellos, §3.3 and §3.4). The digests in
+   `docs/publications/` have nothing on a node's own shutdown or restart, so
+   this is a `repo choice`: a node that shuts down sends no message, its
+   neighbours treat it as a lost link, and it comes back with empty tables. Its
+   sequence counter goes on, because the other nodes still hold its old (source,
+   sequence) pairs and would drop its new ants as duplicates if it began again
+   at 0. Only a scenario that schedules the lifecycle meets this.
 
 ## Verification status
 
