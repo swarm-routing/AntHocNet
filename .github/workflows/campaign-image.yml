@@ -207,7 +207,7 @@ jobs:
       packages: write       # push the image
       id-token: write       # cosign keyless signature
       attestations: write   # build provenance and the SBOM
-    uses: swarm-routing/.github/.github/workflows/reusable-ns3-image.yml@ce4e26404fb39608c51fa7db4e753c7478958c49 # main@2026-12-28
+    uses: swarm-routing/.github/.github/workflows/reusable-ns3-image.yml@2dffe534dbf6ff87a8afdeb80fe073455609da18 # main@2026-12-28
     with:
       # The reusable workflow checks out the dispatched commit; the stage moves
       # to the requested one first (a public repo: an anonymous fetch), then
