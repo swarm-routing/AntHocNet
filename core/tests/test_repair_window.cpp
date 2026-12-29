@@ -39,6 +39,10 @@ bool discards(AntRouterLogic& router) {
     return found;
 }
 
+// The registry's metric. Its own get() takes a std::string: with a reference to
+// its result, GCC 13 warns of a dangling one (-Wdangling-reference).
+const ILinkMetric& metricOf(const char* name) { return metrics::get(name); }
+
 // Break the only path to node 9, which carries `pheromone`, and check that the
 // failed repair is given up at `window` seconds: not before, and not later.
 void checkWindow(const std::string& metric, double pheromone, double window) {
@@ -64,9 +68,9 @@ void checkWindow(const std::string& metric, double pheromone, double window) {
 
 int main() {
     const Config cfg;
-    const ILinkMetric& classic = metrics::get(metrics::kClassic);
-    const ILinkMetric& sinr = metrics::get(metrics::kSinr);
-    const ILinkMetric& energy = metrics::get(metrics::kEnergy);
+    const ILinkMetric& classic = metricOf(metrics::kClassic);
+    const ILinkMetric& sinr = metricOf(metrics::kSinr);
+    const ILinkMetric& energy = metricOf(metrics::kEnergy);
     const double t = cfg.hopTimeSec;
 
     // 1. The unit of 1 / pheromone, for a 3-hop path of unloaded good links:
