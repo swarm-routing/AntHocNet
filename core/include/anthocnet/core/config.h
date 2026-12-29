@@ -141,7 +141,11 @@ struct Config {
     /// destination, doubling up to reactiveRetryInterval while no route forms,
     /// and also waits while another node's reactive ant for the same
     /// destination was heard within that wait. Once reactiveRetryInterval has
-    /// passed, the adapter's next ask retries whatever was heard. Meant for
+    /// passed, the adapter's next ask retries whatever was heard. A retry is
+    /// always a broadcast, also with enableDirectedReactive. The waits
+    /// start again when a route has formed, or when nobody held or sent data for
+    /// the destination for reactiveRetryInterval; the first data packet after
+    /// that needs only the first wait since the last ant. Meant for
     /// large fields: it costs delivery in a field that splits
     /// (docs/configuration.md). Default off: byte-identical when off.
     bool enableRetryBudget = false;

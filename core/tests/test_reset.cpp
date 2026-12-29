@@ -212,12 +212,14 @@ void resetIsAsNew(const IKinematics& here) {
         old.setKinematics(&here);
         std::minstd_rand past(seed);
         for (int i = 0; i < 150; ++i) step(old, clock, past);
+        const std::uint32_t seq = old.createHelloAnt().seqNum;
         const std::uint64_t sent = old.controlPacketsSent();
         old.reset();
         CHECK_EQ(old.table().numEntries(), 0u);
         CHECK(old.table().neighbors().empty());
         CHECK(old.activeDestinations().empty());
-        CHECK_EQ(old.controlPacketsSent(), sent);  // the counters describe the run
+        CHECK_EQ(old.controlPacketsSent(), sent);        // the counters describe the run
+        CHECK_EQ(old.createHelloAnt().seqNum, seq + 1);  // the neighbours know the old ones
 
         compared += sameAsNew(old, rngOld, clock, here, seed);
     }

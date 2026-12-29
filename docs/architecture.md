@@ -300,6 +300,12 @@ also takes the interfaces and the Wi-Fi radios down and up. No scenario uses it
 unless it asks for it. AntHocNet sends nothing in either way down
 ([fidelity.md](fidelity.md), "Known deviations", item 11).
 
+A trace sink should not take the node down and start it again from inside its
+own call; schedule the restart as an event of its own (`Simulator::ScheduleNow`
+will do). The node survives it, but the sink runs in the middle of the
+protocol's work, which only then finishes: the tables are cleared once it has,
+so what the new life learned or queued meanwhile can be lost with the old.
+
 The comparison harness is not part of the adapter: it measures the adapter
 beside other protocols. Since v2.6.0 it is its own ns-3 module,
 `routing-bench` (`routing-compare`, alias `anthocnet-compare`), since v2.7.0

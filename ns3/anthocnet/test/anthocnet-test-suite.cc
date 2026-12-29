@@ -2063,7 +2063,9 @@ private:
         const Ptr<Ipv4RoutingProtocol> rp = ipv4->GetRoutingProtocol();
         if (rp == m_relay && m_relay->IsDown()) ++m_downSends;
         m_log << Simulator::Now().GetTimeStep() << ' ' << ipv4->GetObject<Node>()->GetId() << ' '
-              << iface << ' ' << p->ToString() << '\n';
+              << iface << ' ';
+        p->CopyData(&m_log, p->GetSize());  // the bytes: a printed ant leaves fields out
+        m_log << '\n';
     }
 
     SwarmLifecycleOp m_op;
