@@ -22,8 +22,10 @@ doxyfile = "api/Doxyfile"
 # their numbers), so the org-rules section is not managed here; the other
 # managed AGENTS.md sections are. The ADR template is skipped too: AntHocNet's
 # ADRs predate it and its NNNN-title.md placeholder link fails the docs build
-# (mkdocs --strict) and check-links.py.
-skip = ["AGENTS.md#org-rules", "docs/adr/0000-template.md"]
+# (mkdocs --strict) and check-links.py. pr-title.yml is this repository's own:
+# its job is `lint-title` and it skips an `edited` event that left the title
+# alone (the org template: swarm-routing/.github#131).
+skip = ["AGENTS.md#org-rules", "docs/adr/0000-template.md", ".github/workflows/pr-title.yml"]
 # CodeRabbit skips generated data: committed benchmark results, the charts
 # charts.yml renders, and the hash-pinned uv lockfiles (#838).
 coderabbit_path_filters = ["!results/**", "!docs/benchmarks/charts/*.png", "!docs/benchmarks/sweep-*.png", "!requirements/*.txt"]
