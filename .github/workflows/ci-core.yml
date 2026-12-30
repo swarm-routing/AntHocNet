@@ -41,7 +41,7 @@ jobs:
           sudo apt-get install -y cmake g++
       - name: vcpkg (swarm-routing/.github#489)
         id: vcpkg
-        uses: swarm-routing/.github/.github/actions/setup-vcpkg@3f7575ea36f21747dd92df41b3bcaaa11ca4257d # main@2026-12-29
+        uses: swarm-routing/.github/.github/actions/setup-vcpkg@ac293d0f9beba27fee340faf083355f1fd05a14c # main@2026-12-29
         timeout-minutes: 8
         with:
           # The NuGet cache needs mono on the runner (28-50 s to install); the
@@ -54,7 +54,7 @@ jobs:
         # vcpkg's toolchain, in core/build-vcpkg (its vcpkg_installed is reused below)
         run: make test
       - name: Release with -fPIC, as the vcpkg port is built (swarm-routing/.github#922)
-        uses: swarm-routing/.github/.github/actions/core-release@3f7575ea36f21747dd92df41b3bcaaa11ca4257d # main@2026-12-29
+        uses: swarm-routing/.github/.github/actions/core-release@ac293d0f9beba27fee340faf083355f1fd05a14c # main@2026-12-29
         timeout-minutes: 10
         with:
           toolchain: ${{ steps.vcpkg.outputs.toolchain }}
@@ -105,7 +105,7 @@ jobs:
           sudo apt-get install -y cmake g++
       - name: vcpkg (swarm-routing/.github#489)
         id: vcpkg
-        uses: swarm-routing/.github/.github/actions/setup-vcpkg@3f7575ea36f21747dd92df41b3bcaaa11ca4257d # main@2026-12-29
+        uses: swarm-routing/.github/.github/actions/setup-vcpkg@ac293d0f9beba27fee340faf083355f1fd05a14c # main@2026-12-29
         timeout-minutes: 8
         with:
           # The NuGet cache needs mono on the runner (28-50 s to install); the
