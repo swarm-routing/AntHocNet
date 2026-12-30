@@ -59,6 +59,7 @@ jobs:
         with:
           toolchain: ${{ steps.vcpkg.outputs.toolchain }}
           installed-dir: core/build-vcpkg/vcpkg_installed  # make test's, as below
+          warnings-as-errors: 'true'  # core/CMakeLists.txt sets no -Werror, so users' builds have none
       - name: The CMake package anthocnet-core (find_package, on the swarm-core port; #1037)
         env:
           TOOLCHAIN: ${{ steps.vcpkg.outputs.toolchain }}
