@@ -4,6 +4,8 @@
 #include "anthocnet/core/ant_message_codec.h"
 
 #include <cmath>
+#include <cstring>
+#include <span>
 
 #include "swarm-wire.h"
 
@@ -13,7 +15,7 @@ namespace codec {
 
 namespace {
 
-// The little-endian field writers and readers are swarm-core's WireWriter and
+// The little-endian field writers and readers are swarm-core's WireFields and
 // WireReader (swarm-routing/ns3-swarm-core#14, S6): the same bytes the private
 // Writer/Reader produced (every field little-endian, a double as its IEEE-754
 // bits), so kWireVersion is unchanged. The decoder keeps its per-section checks
@@ -27,6 +29,23 @@ constexpr std::size_t kHelloSize = 4 + 8;  // int32 node + double pheromone
 // pheromone are reconstructed locally — ADR-0009 — and not serialized).
 constexpr std::size_t kFixedSize = 1 + 1 + 4 + 4 + 4 + 8 + 8 + 4;
 constexpr std::size_t kCountFields = 2 + 2 + 2;  // visited, history, hello counts
+
+// swarm-core's field encoders over a buffer that already has its final size
+// (#918): a full ant is some 200 small fields, and WireWriter grows its vector
+// for each of them. A field that does not fit is not written.
+class SizedWriter : public swarm::core::WireFields<SizedWriter> {
+public:
+    explicit SizedWriter(std::span<std::uint8_t> out) : left_(out) {}
+
+    void append(const std::uint8_t* data, std::size_t n) {
+        if (n > left_.size()) return;
+        std::memcpy(left_.data(), data, n);
+        left_ = left_.subspan(n);
+    }
+
+private:
+    std::span<std::uint8_t> left_;
+};
 
 bool validType(std::uint8_t v) {
     return v == static_cast<std::uint8_t>(AntType::Hello) ||
@@ -50,9 +69,8 @@ std::size_t serializedSize(const AntMessage& msg) {
 }
 
 void serialize(const AntMessage& msg, std::vector<std::uint8_t>& out) {
-    out.clear();
-    swarm::core::WireWriter w(out);
-    w.reserve(serializedSize(msg));  // one allocation per frame (#655)
+    out.resize(serializedSize(msg));  // one allocation per frame (#655)
+    SizedWriter w(out);
 
     w.version(kWireVersion);
     w.u8(static_cast<std::uint8_t>(msg.type));

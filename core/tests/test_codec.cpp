@@ -24,6 +24,13 @@ int main() {
     std::vector<std::uint8_t> bytes;
     codec::serialize(m, bytes);
     CHECK_EQ(bytes.size(), codec::serializedSize(m));
+    // A reused buffer, longer or shorter, holds this ant's bytes and no others (#918).
+    std::vector<std::uint8_t> longer(bytes.size() + 50, 0xAA);
+    std::vector<std::uint8_t> shorter(3, 0xAA);
+    codec::serialize(m, longer);
+    codec::serialize(m, shorter);
+    CHECK(longer == bytes);
+    CHECK(shorter == bytes);
 
     AntMessage out;
     CHECK(codec::deserialize(bytes, out));
