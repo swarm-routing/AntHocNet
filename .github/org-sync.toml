@@ -39,6 +39,13 @@ homepage = "https://swarm-routing.github.io/projects/AntHocNet/"
 topics = ["aco", "ad-hoc-networks", "ad-hoc-routing", "ant-colony-optimization", "anthocnet", "leo-satellite", "manet", "network-simulation", "ns-3", "routing-protocol", "satellite-networking", "swarm-intelligence", "webassembly"]
 ruleset = "protocol"
 required_checks = ["CI gate", "check / org-sync", "review / coderabbit"]  # check / org-sync: org-sync.yml (#929)
+# Not required by name: the jobs CI gate judges (core, ns3, web, the allowlists, what changed),
+# reports (Scorecard, CodeQL, Sonar, Codecov, clang-tidy, doxygen, links), CodeRabbit's own check
+# run (review / coderabbit gates), what runs on main only or on demand (benchmarks, images,
+# tables, bots), and clang-format, ruff, headers / licence and swarm-core / pin, which run on
+# every PR but are not required yet (swarm-routing/.github#177).
+# The release, label and dispatched jobs run on main's head too when they are started.
+optional_checks = ["analysis / Scorecard analysis", "anchors", "autofix / *", "bake configure *", "benchmark (*)", "C++ formatting (clang-format)", "C++ static checks (clang-tidy, warn-only)", "cell / *", "cell-build / *", "changed", "Check external links (docs, READMEs)", "check the inputs", "codecov/patch", "CodeQL (*)", "CodeRabbit", "core / *", "Core speed benchmarks", "coverage (core + ns-3 module) and SonarQube Cloud", "create campaign/*", "dev-images / sweep", "doxygen / doxygen", "headers / licence", "image / *", "images / *", "labels / *", "module build + test against ns-3-dev", "module/arm/marker allowlist consistency", "notify", "ns3 / *", "Open a PR with the cell", "Open or update the benchmark PR", "propose", "publish", "Python tools (ruff)", "record", "record the replay trace", "release", "Render charts from committed data", "rescue campaign result artifacts", "resolve", "scenario_check verdict", "SonarCloud Code Analysis", "swarm-core / pin", "tables", "tick", "upload to Codecov", "vcpkg", "web / *", "what changed (docs-only PRs skip the heavy jobs)"]
 code_scanning = true  # CodeQL results come from codeql.yml
 merge_queue = true  # PRs merge through a merge queue; ci.yml, codeql.yml and org-sync.yml run on merge_group
 
