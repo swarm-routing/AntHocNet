@@ -2,8 +2,9 @@
 
 - **Status:** Accepted — governs
   [#302](https://github.com/swarm-routing/AntHocNet/issues/302), targeted at
-  **v3.0.0**; no code yet (phase 0 of that epic is the threat-model ADR that
-  will follow this one)
+  **v3.0.0**; no code yet. Phase 0 of that epic, the threat-model and design
+  ADR, is [ADR-0030](0030-the-security-profile-trust-seam-authenticated-ants-replay-window.md)
+  (accepted 2026-12-26)
 - **Date:** 2026-08-03
 
 ## Context
@@ -53,7 +54,11 @@ Four binding constraints:
    `kWireVersion` bumps and the codec round-trip and fuzz coverage extend with
    them ([ADR-0006](0006-on-wire-protocol-version.md), golden rule 4). The
    authenticated layout is part of the documented wire format, not a private
-   extension.
+   extension. *Amended 2026-12-26 by
+   [ADR-0030](0030-the-security-profile-trust-seam-authenticated-ants-replay-window.md)
+   section 4:* authenticated frames get their own version constant,
+   `kAuthWireVersion`, and `kWireVersion` does not move, so that constraint 2
+   holds. The codec and fuzz coverage still extend to both.
 4. **Fidelity claims never cite a security-on run.** `docs/fidelity.md` marks
    the profile as an extension; the paper-faithful subject of every fidelity
    statement remains the default configuration.
@@ -65,6 +70,11 @@ about it, and a trust factor is exactly such a notion. This is a design
 preference, not a constraint — the epic's phase-0 ADR will decide it against the
 alternative of a trust term in the goodness composition, with the reasoning
 recorded there.
+
+**Outcome (2026-12-26):**
+[ADR-0030](0030-the-security-profile-trust-seam-authenticated-ants-replay-window.md)
+decided against the `ILinkMetric` seam. Trust is a per-neighbour weight at
+next-hop selection; its section 3 has the reasons.
 
 ## Why a new major version
 
